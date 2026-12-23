@@ -8,7 +8,7 @@
     </header>
 
     <section class="about-page__card">
-      <h2 class="about-page__card-title">My idea</h2>
+      <h2 class="about-page__card-title">The idea</h2>
       <p>
         Pretupid Launcher exists because modern Minecraft launchers are slow, bloated, full of ads and filled with
         in-game purchases. So let's just have a fast, reliable launcher that respects your time and your machine, and
