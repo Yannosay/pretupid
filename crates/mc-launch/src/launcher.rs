@@ -12,6 +12,7 @@ use crate::libraries::{self, is_safe_relative_path};
 use crate::loaders::{fabric, forge};
 use crate::models::{AssetIndexDetails, LaunchRequest, LaunchSettings, LoaderKind, VersionDetails};
 use crate::process;
+use crate::sandbox::{self, SandboxPolicy};
 use crate::version::VersionResolver;
 
 #[derive(Debug, Clone)]
@@ -40,6 +41,7 @@ pub struct PreparedLaunch {
     pub java_major: u32,
     pub args: Vec<String>,
     pub game_dir: PathBuf,
+    pub read_only_dirs: Vec<PathBuf>,
 }
 
 struct Paths {
@@ -85,6 +87,38 @@ async fn wait_for_cancel(mut cancel_rx: watch::Receiver<bool>) {
 fn quote_argfile(arg: &str) -> String {
     let escaped = arg.replace('\\', "\\\\").replace('"', "\\\"");
     format!("\"{}\"", escaped)
+}
+
+fn discard_later(argfile: Option<PathBuf>) {
+    if let Some(path) = argfile {
+        tokio::spawn(async move {
+            tokio::time::sleep(std::time::Duration::from_secs(20)).await;
+            let _ = tokio::fs::remove_file(path).await;
+        });
+    }
+}
+
+fn forward_lines<R>(stream: R, event_tx: &mpsc::UnboundedSender<LaunchEvent>)
+where
+    R: tokio::io::AsyncRead + Unpin + Send + 'static,
+{
+    let tx = event_tx.clone();
+    tokio::spawn(async move {
+        let mut reader = tokio::io::BufReader::new(stream);
+        let mut buffer = Vec::new();
+        loop {
+            buffer.clear();
+            match reader.read_until(b'\n', &mut buffer).await {
+                Ok(0) | Err(_) => break,
+                Ok(_) => {
+                    let line = String::from_utf8_lossy(&buffer)
+                        .trim_end_matches(['\r', '\n'])
+                        .to_string();
+                    tx.send(LaunchEvent::Log { line }).ok();
+                }
+            }
+        }
+    });
 }
 
 impl Launcher {
@@ -149,88 +183,179 @@ impl Launcher {
         stage(event_tx, "Starting Minecraft");
         Self::cleanup_argfiles(&prepared.game_dir).await;
 
+        let policy = self.sandbox_policy(request, &prepared)?;
+        let mut args = prepared.args.clone();
+        if let Some(policy) = &policy {
+            args.splice(0..0, policy.jvm_args());
+        }
+
         let mut argfile: Option<PathBuf> = None;
-        let mut command = process::tokio_command(&prepared.java_path);
         if prepared.java_major >= 9 {
             let path = prepared
                 .game_dir
                 .join(format!("launch_args_{}.txt", uuid::Uuid::new_v4()));
-            let content: Vec<String> = prepared.args.iter().map(|a| quote_argfile(a)).collect();
+            let content: Vec<String> = args.iter().map(|a| quote_argfile(a)).collect();
             tokio::fs::write(&path, content.join("\n")).await?;
-            command.arg(format!("@{}", path.display()));
+            args = vec![format!("@{}", path.display())];
             argfile = Some(path);
-        } else {
-            command.args(&prepared.args);
         }
+
+        let result = match &policy {
+            Some(policy) => {
+                self.run_sandboxed(
+                    policy,
+                    &prepared,
+                    &args,
+                    argfile.clone(),
+                    event_tx,
+                    cancel_rx,
+                )
+                .await
+            }
+            None => {
+                self.run_direct(&prepared, &args, argfile.clone(), event_tx, cancel_rx)
+                    .await
+            }
+        };
+        if let Some(path) = &argfile {
+            let _ = tokio::fs::remove_file(path).await;
+        }
+        let code = result?;
+        send(event_tx, LaunchEvent::Exited { code });
+        Ok(())
+    }
+
+    fn sandbox_policy(
+        &self,
+        request: &LaunchRequest,
+        prepared: &PreparedLaunch,
+    ) -> LaunchResult<Option<SandboxPolicy>> {
+        let options = match &request.settings.sandbox {
+            Some(options) => options,
+            None => return Ok(None),
+        };
+        if !sandbox::is_supported() {
+            return Err(LaunchError::LaunchFailed(
+                "Sandbox Mode is only available on Windows. Turn it off to play this instance."
+                    .to_string(),
+            ));
+        }
+        if !sandbox::java_is_shareable(&prepared.java_path, &self.caches_dir.join("java")) {
+            return Err(LaunchError::LaunchFailed(
+                "Sandbox Mode needs a Java installation from Program Files or the one Pretupid installs. Clear the custom Java path of this instance."
+                    .to_string(),
+            ));
+        }
+        Ok(Some(SandboxPolicy {
+            id: options.id.clone(),
+            game_dir: prepared.game_dir.clone(),
+            read_only: prepared.read_only_dirs.clone(),
+            allow_network: options.allow_network,
+            allow_lan: options.allow_lan,
+        }))
+    }
+
+    #[cfg(not(windows))]
+    async fn run_sandboxed(
+        &self,
+        _policy: &SandboxPolicy,
+        _prepared: &PreparedLaunch,
+        _args: &[String],
+        _argfile: Option<PathBuf>,
+        _event_tx: &mpsc::UnboundedSender<LaunchEvent>,
+        _cancel_rx: watch::Receiver<bool>,
+    ) -> LaunchResult<Option<i32>> {
+        Err(LaunchError::LaunchFailed(
+            "Sandbox Mode is only available on Windows.".to_string(),
+        ))
+    }
+
+    #[cfg(windows)]
+    async fn run_sandboxed(
+        &self,
+        policy: &SandboxPolicy,
+        prepared: &PreparedLaunch,
+        args: &[String],
+        argfile: Option<PathBuf>,
+        event_tx: &mpsc::UnboundedSender<LaunchEvent>,
+        cancel_rx: watch::Receiver<bool>,
+    ) -> LaunchResult<Option<i32>> {
+        stage(event_tx, "Locking down the sandbox");
+        let policy = policy.clone();
+        let java = prepared.java_path.clone();
+        let args = args.to_vec();
+        let mut child = tokio::task::spawn_blocking(move || {
+            sandbox::SandboxedChild::spawn(&policy, &java, &args)
+        })
+        .await
+        .map_err(|e| LaunchError::LaunchFailed(e.to_string()))??;
+
+        send(
+            event_tx,
+            LaunchEvent::Log {
+                line: "[pretupid] Sandbox Mode is on: this game can only use its own folder."
+                    .to_string(),
+            },
+        );
+        send(event_tx, LaunchEvent::Started { pid: child.pid });
+        discard_later(argfile);
+        if let Some(stdout) = child.stdout.take() {
+            forward_lines(tokio::fs::File::from_std(stdout), event_tx);
+        }
+        if let Some(stderr) = child.stderr.take() {
+            forward_lines(tokio::fs::File::from_std(stderr), event_tx);
+        }
+        let code = tokio::select! {
+            code = child.wait() => code?,
+            _ = wait_for_cancel(cancel_rx) => {
+                child.kill();
+                child.wait().await?
+            }
+        };
+        Ok(Some(code))
+    }
+
+    async fn run_direct(
+        &self,
+        prepared: &PreparedLaunch,
+        args: &[String],
+        argfile: Option<PathBuf>,
+        event_tx: &mpsc::UnboundedSender<LaunchEvent>,
+        cancel_rx: watch::Receiver<bool>,
+    ) -> LaunchResult<Option<i32>> {
+        let mut command = process::tokio_command(&prepared.java_path);
         command
+            .args(args)
             .current_dir(&prepared.game_dir)
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .stdin(Stdio::null())
             .kill_on_drop(false);
-
-        let mut child = match command.spawn() {
-            Ok(c) => c,
-            Err(e) => {
-                if let Some(path) = &argfile {
-                    let _ = tokio::fs::remove_file(path).await;
-                }
-                return Err(LaunchError::LaunchFailed(format!(
-                    "could not start Java at {}: {}",
-                    prepared.java_path.display(),
-                    e
-                )));
-            }
-        };
-
+        let mut child = command.spawn().map_err(|e| {
+            LaunchError::LaunchFailed(format!(
+                "could not start Java at {}: {}",
+                prepared.java_path.display(),
+                e
+            ))
+        })?;
         if let Some(pid) = child.id() {
             send(event_tx, LaunchEvent::Started { pid });
         }
-
-        if let Some(path) = argfile.clone() {
-            tokio::spawn(async move {
-                tokio::time::sleep(std::time::Duration::from_secs(20)).await;
-                let _ = tokio::fs::remove_file(path).await;
-            });
-        }
-
+        discard_later(argfile);
         if let Some(stdout) = child.stdout.take() {
-            let tx = event_tx.clone();
-            tokio::spawn(async move {
-                let mut reader = tokio::io::BufReader::new(stdout).lines();
-                while let Ok(Some(line)) = reader.next_line().await {
-                    tx.send(LaunchEvent::Log { line }).ok();
-                }
-            });
+            forward_lines(stdout, event_tx);
         }
         if let Some(stderr) = child.stderr.take() {
-            let tx = event_tx.clone();
-            tokio::spawn(async move {
-                let mut reader = tokio::io::BufReader::new(stderr).lines();
-                while let Ok(Some(line)) = reader.next_line().await {
-                    tx.send(LaunchEvent::Log { line }).ok();
-                }
-            });
+            forward_lines(stderr, event_tx);
         }
-
         let status = tokio::select! {
             status = child.wait() => status.map_err(|e| LaunchError::LaunchFailed(e.to_string()))?,
-            _ = wait_for_cancel(cancel_rx.clone()) => {
+            _ = wait_for_cancel(cancel_rx) => {
                 let _ = child.kill().await;
                 child.wait().await.map_err(|e| LaunchError::LaunchFailed(e.to_string()))?
             }
         };
-
-        if let Some(path) = &argfile {
-            let _ = tokio::fs::remove_file(path).await;
-        }
-        send(
-            event_tx,
-            LaunchEvent::Exited {
-                code: status.code(),
-            },
-        );
-        Ok(())
+        Ok(status.code())
     }
 
     async fn cleanup_argfiles(game_dir: &Path) {
@@ -250,7 +375,14 @@ impl Launcher {
         event_tx: &mpsc::UnboundedSender<LaunchEvent>,
         cancel_rx: &watch::Receiver<bool>,
     ) -> LaunchResult<PreparedLaunch> {
-        let paths = self.paths(&request.profile_name, &request.version_id);
+        let mut paths = self.paths(&request.profile_name, &request.version_id);
+        if request.settings.sandbox.is_some() {
+            paths.natives = paths
+                .game_dir
+                .join(sandbox::HOME_FOLDER)
+                .join("natives")
+                .join(&request.version_id);
+        }
         for dir in [
             &paths.game_dir,
             &paths.libraries,
@@ -394,6 +526,12 @@ impl Launcher {
             java_major,
             args,
             game_dir: paths.game_dir,
+            read_only_dirs: vec![
+                paths.libraries,
+                paths.assets,
+                paths.versions,
+                self.caches_dir.join("java"),
+            ],
         })
     }
 
@@ -427,6 +565,7 @@ impl Launcher {
         JavaRuntime::detect_for_version(
             required,
             settings.auto_install_java,
+            settings.sandbox.is_some(),
             self.caches_dir.join("java"),
             event_tx.clone(),
             cancel_rx.clone(),

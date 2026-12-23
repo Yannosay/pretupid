@@ -7,6 +7,7 @@
   "scripts": {
     "sync-version": "node scripts/sync-version.mjs",
     "tauri": "tauri dev --config crates/tauri-app/tauri.conf.json",
+    "build:sandbox-agent": "node scripts/build-sandbox-agent.mjs",
     "sync-branding": "tauri icon assets/branding/pretupid_logo_512x.png --output crates/tauri-app/icons",
     "tauri:build": "npm run sync-version && npm run sync-branding && tauri build --config crates/tauri-app/tauri.conf.json",
     "dev:desktop": "npm run dev --prefix frontend",
