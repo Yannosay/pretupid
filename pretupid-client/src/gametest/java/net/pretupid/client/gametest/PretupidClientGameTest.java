@@ -34,6 +34,17 @@ import net.pretupid.client.ui.screen.ScreenieScreen;
 import net.pretupid.client.ui.screen.WaypointsScreen;
 import net.pretupid.client.screenie.MemeTemplate;
 import net.pretupid.client.module.hud.BiomeHud;
+import net.pretupid.client.module.hud.CooldownHud;
+import net.pretupid.client.module.hud.ElytraHud;
+import net.pretupid.client.module.hud.ExperienceHud;
+import net.pretupid.client.module.hud.InventoryHud;
+import net.pretupid.client.module.hud.StopwatchHud;
+import net.pretupid.client.module.hud.TargetHud;
+import net.pretupid.client.module.hud.TntTimerHud;
+import net.pretupid.client.module.hud.TpsHud;
+import net.pretupid.client.module.utility.AutoReconnectModule;
+import net.pretupid.client.module.utility.MentionAlertModule;
+import net.pretupid.client.module.visual.HeldItemModule;
 import net.pretupid.client.module.hud.DayHud;
 import net.pretupid.client.module.hud.LookAtHud;
 import net.pretupid.client.module.utility.CompactChatModule;
@@ -54,6 +65,7 @@ import net.pretupid.client.ui.screen.HudEditorScreen;
 public final class PretupidClientGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		check(System.getenv("PRETUPID_CLIENT_SETTINGS_DIR") != null, "Run the game tests with runClientGameTest so they do not overwrite your own client settings");
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			waitForChunks(world);
 			world.getServer().runCommand("time set noon");
@@ -62,6 +74,9 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 			world.getServer().runCommand("setblock " + feet.getX() + " " + feet.getY() + " " + (feet.getZ() + 3) + " minecraft:diamond_block");
 			context.waitTicks(10);
 
+			testUtilityHuds(context, world, feet);
+			testHeldItem(context, world);
+			testMentions(context, world);
 			testHudModules(context, feet);
 			testAccentLabels(context);
 			testChatModules(context);
@@ -98,6 +113,7 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 		context.waitForScreen(TitleScreen.class);
 		context.waitTicks(20);
 		context.takeScreenshot("pretupid-title-screen");
+		testAutoReconnect(context);
 		testTitleScreenEntrance(context);
 		if (System.getenv("PRETUPID_SHOWCASE") != null) {
 			try (TestSingleplayerContext scenic = context.worldBuilder().setUseConsistentSettings(false).adjustSettings(state -> state.setSeed("pretupid")).create()) {
@@ -558,6 +574,185 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 			check(!waypoints.names(minecraft).contains("Game test base"), "Waypoint was not removed");
 		});
 		context.waitTicks(20);
+	}
+
+	private static Object fieldOf(Object owner, String name) {
+		try {
+			Field field = owner.getClass().getDeclaredField(name);
+			field.setAccessible(true);
+			return field.get(owner);
+		} catch (ReflectiveOperationException exception) {
+			throw new AssertionError(exception);
+		}
+	}
+
+	private static void number(Module module, String id, double value) {
+		var setting = module.settings().stream().filter(entry -> entry.id().equals(id)).findFirst().orElseThrow();
+		((net.pretupid.client.setting.NumberSetting) setting).set(value);
+	}
+
+	private static <T extends Module> T module(Class<T> type) {
+		return PretupidClient.get().modules().get(type);
+	}
+
+	private static void testUtilityHuds(ClientGameTestContext context, TestSingleplayerContext world, BlockPos feet) {
+		List<Class<? extends net.pretupid.client.hud.HudModule>> huds = List.of(TpsHud.class, ExperienceHud.class, InventoryHud.class, CooldownHud.class, TargetHud.class, TntTimerHud.class, ElytraHud.class, StopwatchHud.class);
+		var server = world.getServer();
+		server.runCommand("gamemode survival @a");
+		server.runCommand("clear @a");
+		server.runCommand("xp set @a 12 levels");
+		server.runCommand("effect give @a minecraft:resistance infinite 4 true");
+		context.runOnClient(minecraft -> {
+			huds.forEach(type -> enable(minecraft, type));
+			check(!module(InventoryHud.class).visible(minecraft), "The inventory HUD shows an empty inventory");
+			check(!module(CooldownHud.class).visible(minecraft), "The cooldown HUD shows without a cooldown");
+			check(!module(TargetHud.class).visible(minecraft), "The target HUD shows without a target");
+			check(!module(TntTimerHud.class).visible(minecraft), "The TNT timer shows without TNT");
+			check(!module(ElytraHud.class).visible(minecraft), "The elytra HUD shows while standing");
+		});
+		server.runCommand("item replace entity @a container.9 with minecraft:cobblestone 64");
+		server.runCommand("item replace entity @a container.20 with minecraft:ender_pearl 7");
+		server.runCommand("item replace entity @a weapon.mainhand with minecraft:diamond_sword");
+		server.runCommand("summon minecraft:pig " + feet.getX() + " " + feet.getY() + " " + (feet.getZ() + 2) + " {NoAI:1b,Tags:[\"pretupid_target\"]}");
+		server.runCommand("summon minecraft:tnt " + feet.getX() + " " + (feet.getY() + 30) + " " + feet.getZ() + " {fuse:200s,NoGravity:1b}");
+		server.runOnServer(running -> running.getPlayerList().getPlayers().forEach(player -> player.getCooldowns().addCooldown(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ENDER_PEARL), 100)));
+		context.waitTicks(20);
+		context.runOnClient(minecraft -> number(module(TntTimerHud.class), "range", 48));
+		context.runOnClient(minecraft -> {
+			for (var entity : minecraft.level.entitiesForRendering()) {
+				if (entity instanceof net.minecraft.world.entity.animal.pig.Pig pig) {
+					minecraft.gameMode.attack(minecraft.player, pig);
+					break;
+				}
+			}
+		});
+		context.waitTicks(5);
+		context.runOnClient(minecraft -> {
+			check(module(InventoryHud.class).visible(minecraft), "The inventory HUD is hidden with items");
+			check(module(CooldownHud.class).visible(minecraft), "The cooldown HUD is hidden during a cooldown");
+			var cooldowns = (java.util.Map<?, ?>) fieldOf(module(CooldownHud.class), "cooldowns");
+			check(cooldowns.size() == 1, "The cooldown HUD tracks " + cooldowns.size() + " items");
+			float seconds = (float) fieldOf(cooldowns.values().iterator().next(), "seconds");
+			check(seconds > 2.5f && seconds < 5f, "The pearl cooldown estimate is " + seconds);
+			var target = PretupidClient.get().combat().target(minecraft, 5000L);
+			check(target instanceof net.minecraft.world.entity.animal.pig.Pig, "The target is " + target);
+			check(target.getHealth() < target.getMaxHealth(), "The target health did not update");
+			int fuse = (int) fieldOf(module(TntTimerHud.class), "fuse");
+			check(fuse > 100 && fuse < 200, "The TNT fuse is " + fuse);
+			check(minecraft.player.experienceLevel == 12, "The level did not reach the client");
+		});
+		context.waitTicks(60);
+		context.takeScreenshot("pretupid-utility-huds");
+		context.runOnClient(minecraft -> {
+			float tps = PretupidClient.get().tickRate().current();
+			check(tps > 0f && tps <= 20f, "The server speed is " + tps);
+		});
+		server.runCommand("kill @e[type=minecraft:pig]");
+		server.runCommand("kill @e[type=minecraft:tnt]");
+		context.waitTicks(30);
+		context.runOnClient(minecraft -> {
+			check(!module(TargetHud.class).visible(minecraft), "The target HUD still shows a dead target");
+			check(!module(TntTimerHud.class).visible(minecraft), "The TNT timer still shows removed TNT");
+			var stopwatch = module(StopwatchHud.class);
+			for (String id : new String[] {"start_key", "reset_key"}) {
+				var setting = stopwatch.settings().stream().filter(entry -> entry.id().equals(id)).findFirst().orElseThrow();
+				((net.pretupid.client.setting.KeySetting) setting).set(id.equals("start_key") ? InputConstants.KEY_PERIOD : InputConstants.KEY_COMMA);
+			}
+		});
+		context.getInput().holdKeyFor(InputConstants.KEY_PERIOD, 5);
+		context.waitTicks(20);
+		check(context.computeOnClient(minecraft -> (boolean) fieldOf(module(StopwatchHud.class), "running")), "The stopwatch key did not start it");
+		context.getInput().holdKeyFor(InputConstants.KEY_PERIOD, 5);
+		context.waitTicks(2);
+		check(context.computeOnClient(minecraft -> !(boolean) fieldOf(module(StopwatchHud.class), "running") && (long) fieldOf(module(StopwatchHud.class), "elapsed") > 0L), "The stopwatch key did not stop it");
+		context.getInput().holdKeyFor(InputConstants.KEY_COMMA, 5);
+		context.waitTicks(2);
+		check(context.computeOnClient(minecraft -> (long) fieldOf(module(StopwatchHud.class), "elapsed") == 0L), "The stopwatch reset key did nothing");
+
+		server.runCommand("item replace entity @a armor.chest with minecraft:elytra");
+		server.runCommand("tp @a " + feet.getX() + " " + (feet.getY() + 80) + " " + feet.getZ() + " 0 10");
+		context.waitTicks(8);
+		context.getInput().holdKeyFor(options -> options.keyJump, 3);
+		context.waitTicks(15);
+		check(context.computeOnClient(minecraft -> minecraft.player.isFallFlying()), "The player is not gliding");
+		check(context.computeOnClient(minecraft -> module(ElytraHud.class).visible(minecraft)), "The elytra HUD is hidden while gliding");
+		context.takeScreenshot("pretupid-elytra-hud");
+		server.runCommand("item replace entity @a armor.chest with minecraft:air");
+		server.runCommand("tp @a " + feet.getX() + " " + feet.getY() + " " + feet.getZ() + " 0 0");
+		context.waitTicks(20);
+		context.runOnClient(minecraft -> huds.forEach(type -> module(type).setEnabled(false)));
+	}
+
+	private static void testHeldItem(ClientGameTestContext context, TestSingleplayerContext world) {
+		world.getServer().runCommand("item replace entity @a weapon.offhand with minecraft:shield");
+		context.waitTicks(20);
+		context.takeScreenshot("pretupid-held-item-default");
+		context.runOnClient(minecraft -> {
+			var held = module(HeldItemModule.class);
+			held.setEnabled(true);
+			number(held, "main_scale", 50);
+			number(held, "off_scale", 50);
+		});
+		context.waitTicks(3);
+		context.takeScreenshot("pretupid-held-item-small");
+		context.runOnClient(minecraft -> {
+			module(HeldItemModule.class).resetSettings();
+			module(HeldItemModule.class).setEnabled(false);
+		});
+		world.getServer().runCommand("clear @a");
+	}
+
+	private static void testMentions(ClientGameTestContext context, TestSingleplayerContext world) {
+		String name = context.computeOnClient(minecraft -> minecraft.getUser().getName());
+		context.runOnClient(minecraft -> {
+			enable(minecraft, MentionAlertModule.class);
+			((net.pretupid.client.setting.TextSetting) module(MentionAlertModule.class).settings().stream().filter(entry -> entry.id().equals("words")).findFirst().orElseThrow()).set("diamonds, (raid");
+		});
+		String[][] cases = {
+			{"tellraw @a \"hi " + name + "s friend\"", "false"},
+			{"tellraw @a {\"translate\":\"multiplayer.player.joined\",\"with\":[\"" + name + "\"]}", "false"},
+			{"say hello " + name.toUpperCase(java.util.Locale.ROOT) + "!", "true"},
+			{"tellraw @a \"found Diamonds here\"", "true"},
+			{"tellraw @a \"start the (raid now\"", "true"}
+		};
+		for (String[] entry : cases) {
+			long before = context.computeOnClient(minecraft -> (long) fieldOf(module(MentionAlertModule.class), "lastSound"));
+			context.waitTicks(25);
+			world.getServer().runCommand(entry[0]);
+			context.waitTicks(5);
+			long after = context.computeOnClient(minecraft -> (long) fieldOf(module(MentionAlertModule.class), "lastSound"));
+			check((after != before) == Boolean.parseBoolean(entry[1]), "Mention alert was wrong for: " + entry[0]);
+		}
+		context.takeScreenshot("pretupid-mention-alert");
+		context.runOnClient(minecraft -> module(MentionAlertModule.class).setEnabled(false));
+	}
+
+	private static void testAutoReconnect(ClientGameTestContext context) {
+		context.runOnClient(minecraft -> {
+			var reconnect = module(AutoReconnectModule.class);
+			reconnect.setEnabled(true);
+			number(reconnect, "delay", 2);
+			number(reconnect, "attempts", 2);
+			reconnect.onJoined(new net.minecraft.client.multiplayer.ServerData("Test", "127.0.0.1:9", net.minecraft.client.multiplayer.ServerData.Type.OTHER));
+			Platform.setScreen(new net.minecraft.client.gui.screens.DisconnectedScreen(new TitleScreen(), Component.literal("Connection lost"), Component.literal("Timed out")));
+		});
+		context.waitTicks(10);
+		context.takeScreenshot("pretupid-auto-reconnect");
+		check(context.computeOnClient(minecraft -> (int) fieldOf(module(AutoReconnectModule.class), "remaining") > 0), "The reconnect countdown did not start");
+		for (int i = 0; i < 1200 && !context.computeOnClient(minecraft -> (int) fieldOf(module(AutoReconnectModule.class), "used") == 2 && Platform.screen() instanceof net.minecraft.client.gui.screens.DisconnectedScreen); i++) {
+			context.waitTick();
+		}
+		context.waitTicks(60);
+		context.runOnClient(minecraft -> {
+			var reconnect = module(AutoReconnectModule.class);
+			check((int) fieldOf(reconnect, "used") == 2, "Auto reconnect tried " + fieldOf(reconnect, "used") + " times");
+			check((int) fieldOf(reconnect, "remaining") == -1, "Auto reconnect did not stop after its attempts");
+			reconnect.onJoined(new net.minecraft.client.multiplayer.ServerData("Test", "127.0.0.1:9", net.minecraft.client.multiplayer.ServerData.Type.OTHER));
+			Platform.setScreen(new TitleScreen());
+		});
+		context.waitTicks(3);
+		check(context.computeOnClient(minecraft -> !(boolean) fieldOf(module(AutoReconnectModule.class), "armed")), "Auto reconnect stayed armed on the title screen");
+		context.runOnClient(minecraft -> module(AutoReconnectModule.class).setEnabled(false));
 	}
 
 	private static void testNewModules(ClientGameTestContext context, TestSingleplayerContext world, BlockPos feet) {

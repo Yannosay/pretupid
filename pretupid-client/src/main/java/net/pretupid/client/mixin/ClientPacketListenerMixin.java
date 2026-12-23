@@ -2,16 +2,27 @@ package net.pretupid.client.mixin;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
 import net.pretupid.client.PretupidClient;
 import net.pretupid.client.emoji.ChatEmojis;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ClientPacketListener.class)
 public abstract class ClientPacketListenerMixin {
 	private static final java.util.Set<String> MESSAGE_COMMANDS = java.util.Set.of("msg", "tell", "w", "whisper", "m", "r", "reply", "me", "say", "teammsg", "tm",
 		"party", "p", "pc", "gc", "ac", "mail");
+
+	@Inject(method = "handleSetTime", at = @At("HEAD"))
+	private void pretupid$trackTickRate(ClientboundSetTimePacket packet, CallbackInfo ci) {
+		PretupidClient client = PretupidClient.getOrNull();
+		if (client != null) {
+			client.tickRate().onTimeUpdate(System.nanoTime());
+		}
+	}
 
 	@ModifyVariable(method = "sendChat", at = @At("HEAD"), argsOnly = true, ordinal = 0)
 	private String pretupid$chatEmojis(String message) {

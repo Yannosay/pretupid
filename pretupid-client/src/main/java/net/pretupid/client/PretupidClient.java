@@ -1,107 +1,121 @@
 package net.pretupid.client;
 
-import net.pretupid.client.platform.Platform;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
-import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.screens.DisconnectedScreen;
-import net.pretupid.client.network.Json;
-import net.pretupid.client.network.ServerCompatibility;
-import net.pretupid.client.network.ServerRulesPayload;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.world.InteractionResult;
+import net.pretupid.client.cinematic.CinematicDirector;
 import net.pretupid.client.config.ClientSettings;
 import net.pretupid.client.config.ConfigStore;
 import net.pretupid.client.cosmetic.CosmeticLayer;
+import net.pretupid.client.cosmetic.CosmeticsService;
+import net.pretupid.client.cosmetic.EmoteKeys;
+import net.pretupid.client.cosmetic.EmotePlayer;
+import net.pretupid.client.cosmetic.EmoteWheel;
+import net.pretupid.client.cosmetic.TrailRenderer;
+import net.pretupid.client.emoji.ChatEmojis;
 import net.pretupid.client.hud.HudLayer;
 import net.pretupid.client.hud.Notifications;
 import net.pretupid.client.input.ClickTracker;
 import net.pretupid.client.input.CombatTracker;
 import net.pretupid.client.input.Keybinds;
+import net.pretupid.client.mods.ModCatalog;
+import net.pretupid.client.mods.ModIcons;
 import net.pretupid.client.module.ModuleManager;
 import net.pretupid.client.module.hud.ArmorHud;
 import net.pretupid.client.module.hud.BiomeHud;
-import net.pretupid.client.module.hud.DayHud;
-import net.pretupid.client.module.hud.LookAtHud;
-import net.pretupid.client.module.utility.CompactChatModule;
-import net.pretupid.client.module.utility.NickHiderModule;
-import net.pretupid.client.module.utility.WaypointsModule;
-import net.pretupid.client.module.visual.BlockOutlineModule;
 import net.pretupid.client.module.hud.ClockHud;
 import net.pretupid.client.module.hud.ComboHud;
-import net.pretupid.client.module.hud.ItemCounterHud;
-import net.pretupid.client.module.hud.LightLevelHud;
-import net.pretupid.client.module.hud.SaturationHud;
+import net.pretupid.client.module.hud.CooldownHud;
 import net.pretupid.client.module.hud.CoordinatesHud;
 import net.pretupid.client.module.hud.CpsHud;
+import net.pretupid.client.module.hud.DayHud;
 import net.pretupid.client.module.hud.DirectionHud;
+import net.pretupid.client.module.hud.ElytraHud;
+import net.pretupid.client.module.hud.ExperienceHud;
 import net.pretupid.client.module.hud.FpsHud;
+import net.pretupid.client.module.hud.InventoryHud;
+import net.pretupid.client.module.hud.ItemCounterHud;
 import net.pretupid.client.module.hud.KeystrokesHud;
+import net.pretupid.client.module.hud.LightLevelHud;
+import net.pretupid.client.module.hud.LookAtHud;
 import net.pretupid.client.module.hud.MemoryHud;
 import net.pretupid.client.module.hud.PingHud;
 import net.pretupid.client.module.hud.PotionHud;
 import net.pretupid.client.module.hud.ReachHud;
+import net.pretupid.client.module.hud.SaturationHud;
 import net.pretupid.client.module.hud.ServerHud;
 import net.pretupid.client.module.hud.SessionHud;
 import net.pretupid.client.module.hud.SpeedHud;
+import net.pretupid.client.module.hud.StopwatchHud;
+import net.pretupid.client.module.hud.TargetHud;
+import net.pretupid.client.module.hud.TntTimerHud;
+import net.pretupid.client.module.hud.TpsHud;
 import net.pretupid.client.module.performance.DynamicFpsModule;
 import net.pretupid.client.module.performance.EntityCullingModule;
 import net.pretupid.client.module.performance.FpsBenchmark;
 import net.pretupid.client.module.performance.FpsBoostModule;
 import net.pretupid.client.module.performance.ParticleLimiterModule;
+import net.pretupid.client.module.utility.AutoReconnectModule;
 import net.pretupid.client.module.utility.ChatMacrosModule;
 import net.pretupid.client.module.utility.ChatTimestampsModule;
+import net.pretupid.client.module.utility.CompactChatModule;
 import net.pretupid.client.module.utility.DeathCoordinatesModule;
 import net.pretupid.client.module.utility.DurabilityAlertModule;
 import net.pretupid.client.module.utility.LowHealthWarningModule;
+import net.pretupid.client.module.utility.MentionAlertModule;
+import net.pretupid.client.module.utility.NickHiderModule;
 import net.pretupid.client.module.utility.TabPingModule;
 import net.pretupid.client.module.utility.ToggleSprintModule;
+import net.pretupid.client.module.utility.WaypointsModule;
+import net.pretupid.client.module.visual.BlockOutlineModule;
+import net.pretupid.client.module.visual.CinematicModule;
 import net.pretupid.client.module.visual.ClearWeatherModule;
 import net.pretupid.client.module.visual.CrosshairModule;
-import net.pretupid.client.module.visual.FullbrightModule;
-import net.pretupid.client.module.visual.MotionBlurModule;
-import net.pretupid.client.module.visual.LowFireModule;
-import net.pretupid.client.module.visual.NoHurtCamModule;
-import net.pretupid.client.module.visual.OwnNametagModule;
-import net.pretupid.client.cinematic.CinematicDirector;
-import net.pretupid.client.emoji.ChatEmojis;
-import net.pretupid.client.module.visual.CinematicModule;
 import net.pretupid.client.module.visual.FreecamModule;
 import net.pretupid.client.module.visual.FreelookModule;
+import net.pretupid.client.module.visual.FullbrightModule;
+import net.pretupid.client.module.visual.HeldItemModule;
+import net.pretupid.client.module.visual.LowFireModule;
+import net.pretupid.client.module.visual.MotionBlurModule;
+import net.pretupid.client.module.visual.NoHurtCamModule;
+import net.pretupid.client.module.visual.OwnNametagModule;
 import net.pretupid.client.module.visual.ZoomModule;
-import net.pretupid.client.mods.ModCatalog;
-import net.pretupid.client.mods.ModIcons;
 import net.pretupid.client.nametag.Nametags;
+import net.pretupid.client.network.ApiClient;
+import net.pretupid.client.network.AuthSession;
+import net.pretupid.client.network.Json;
+import net.pretupid.client.network.PresenceService;
+import net.pretupid.client.network.RealtimeClient;
+import net.pretupid.client.network.ServerCompatibility;
+import net.pretupid.client.network.ServerRulesPayload;
+import net.pretupid.client.network.TickRateTracker;
+import net.pretupid.client.news.NewsService;
+import net.pretupid.client.platform.Platform;
 import net.pretupid.client.skins.AccountSkin;
 import net.pretupid.client.skins.LocalSkinOverride;
 import net.pretupid.client.skins.MojangCapes;
 import net.pretupid.client.skins.SkinLibrary;
-import net.pretupid.client.network.ApiClient;
-import net.pretupid.client.network.AuthSession;
-import net.pretupid.client.network.PresenceService;
-import net.pretupid.client.network.RealtimeClient;
-import net.pretupid.client.cosmetic.CosmeticsService;
-import net.pretupid.client.cosmetic.EmoteKeys;
-import net.pretupid.client.cosmetic.EmoteWheel;
-import net.pretupid.client.cosmetic.EmotePlayer;
-import net.pretupid.client.cosmetic.TrailRenderer;
-import net.pretupid.client.news.NewsService;
 import net.pretupid.client.social.LocalHosting;
 import net.pretupid.client.social.SocialService;
-import net.pretupid.client.update.UpdateService;
 import net.pretupid.client.ui.screen.ClientMenuScreen;
 import net.pretupid.client.ui.screen.ScreenIntegration;
+import net.pretupid.client.update.UpdateService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -116,6 +130,7 @@ public final class PretupidClient implements ClientModInitializer {
 	private final Notifications notifications = new Notifications();
 	private final ClickTracker clicks = new ClickTracker();
 	private final CombatTracker combat = new CombatTracker();
+	private final TickRateTracker tickRate = new TickRateTracker();
 	private final ApiClient api = new ApiClient();
 	private final AuthSession session = new AuthSession(api);
 	private final PresenceService presence = new PresenceService(api, session);
@@ -202,6 +217,14 @@ public final class PretupidClient implements ClientModInitializer {
 		modules.register(new BiomeHud());
 		modules.register(new DayHud());
 		modules.register(new LookAtHud());
+		modules.register(new TpsHud());
+		modules.register(new ExperienceHud());
+		modules.register(new InventoryHud());
+		modules.register(new CooldownHud());
+		modules.register(new TargetHud());
+		modules.register(new TntTimerHud());
+		modules.register(new ElytraHud());
+		modules.register(new StopwatchHud());
 		modules.register(new net.pretupid.client.module.hud.SpeedrunTimerModule());
 		modules.register(new net.pretupid.client.module.hud.NowPlayingModule());
 		modules.register(new DynamicFpsModule());
@@ -213,6 +236,7 @@ public final class PretupidClient implements ClientModInitializer {
 		modules.register(new FreecamModule());
 		modules.register(new CinematicModule());
 		modules.register(new net.pretupid.client.module.utility.ScreeniesModule());
+		modules.register(new HeldItemModule());
 		modules.register(new NoHurtCamModule());
 		modules.register(new LowFireModule());
 		modules.register(new ClearWeatherModule());
@@ -233,6 +257,8 @@ public final class PretupidClient implements ClientModInitializer {
 		modules.register(new WaypointsModule());
 		modules.register(new net.pretupid.client.module.utility.MinimapModule());
 		modules.register(new CompactChatModule());
+		modules.register(new MentionAlertModule());
+		modules.register(new AutoReconnectModule());
 		modules.register(new NickHiderModule());
 	}
 
@@ -250,7 +276,9 @@ public final class PretupidClient implements ClientModInitializer {
 		presence.watchPublishedSettings(settings);
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, minecraft) -> minecraft.execute(() -> {
 			modules.get(SessionHud.class).onWorldJoined();
+			tickRate.reset();
 			ServerData server = minecraft.getCurrentServer();
+			modules.get(AutoReconnectModule.class).onJoined(minecraft.hasSingleplayerServer() ? null : server);
 			if (server != null && !minecraft.hasSingleplayerServer()) {
 				config.onServerJoined(server.ip);
 				if (settings.serverCompatibility.enabled()) {
@@ -275,6 +303,7 @@ public final class PretupidClient implements ClientModInitializer {
 					text.append(widget.getMessage().getString()).append(' ');
 				}
 				compatibility.onDisconnectMessage(text.toString());
+				modules.get(AutoReconnectModule.class).onDisconnectedScreen(screen, Platform.widgets(screen), text.toString());
 			}
 		});
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, minecraft) -> minecraft.execute(() -> {
@@ -285,6 +314,13 @@ public final class PretupidClient implements ClientModInitializer {
 			emotes.clear();
 			hosting.onWorldLeft();
 		}));
+		ClientReceiveMessageEvents.CHAT.register((message, signed, sender, type, timestamp) -> modules.get(MentionAlertModule.class).onReceived(message));
+		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+			if (!overlay) {
+				modules.get(MentionAlertModule.class).onReceived(message);
+			}
+		});
+		ClientSendMessageEvents.CHAT.register(message -> modules.get(MentionAlertModule.class).onSent(message));
 		AttackEntityCallback.EVENT.register((player, level, hand, entity, hitResult) -> {
 			if (level.isClientSide() && player instanceof LocalPlayer local) {
 				combat.onAttack(local, entity);
@@ -449,6 +485,10 @@ public final class PretupidClient implements ClientModInitializer {
 
 	public CombatTracker combat() {
 		return combat;
+	}
+
+	public TickRateTracker tickRate() {
+		return tickRate;
 	}
 
 	public PresenceService presence() {

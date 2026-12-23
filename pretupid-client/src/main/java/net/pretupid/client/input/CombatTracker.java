@@ -3,6 +3,7 @@ package net.pretupid.client.input;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 
 public final class CombatTracker {
 	private static final long COMBO_TIMEOUT_MS = 2500L;
@@ -41,6 +42,13 @@ public final class CombatTracker {
 		if (combo > 0 && System.currentTimeMillis() - lastHitAt > COMBO_TIMEOUT_MS) {
 			combo = 0;
 		}
+	}
+
+	public LivingEntity target(Minecraft minecraft, long maxAgeMs) {
+		if (minecraft.level == null || lastHitAt == 0L || System.currentTimeMillis() - lastHitAt > maxAgeMs) {
+			return null;
+		}
+		return minecraft.level.getEntity(lastTargetId) instanceof LivingEntity living && living.isAlive() ? living : null;
 	}
 
 	public double lastReach() {
