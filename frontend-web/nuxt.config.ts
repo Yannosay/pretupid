@@ -82,7 +82,14 @@ export default defineNuxtConfig({
         {
           name: 'description',
           content: 'Pretupid Launcher — a fast, safe Minecraft launcher with Fabric, Quilt, Forge and NeoForge, Modrinth mods and verified downloads.'
-        }
+        },
+        { property: 'og:site_name', content: 'Pretupid' },
+        { property: 'og:type', content: 'website' },
+        { property: 'og:image', content: 'https://pretupid.yannosay.com/social.png' },
+        { property: 'og:image:width', content: '1200' },
+        { property: 'og:image:height', content: '630' },
+        { property: 'og:image:alt', content: 'Pretupid, a Minecraft launcher with its own client' },
+        { name: 'twitter:card', content: 'summary_large_image' }
       ],
       link: [
         { rel: 'icon', type: 'image/png', href: '/favicon.png' },
