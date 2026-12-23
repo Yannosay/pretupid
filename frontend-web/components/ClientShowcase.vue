@@ -15,39 +15,59 @@
         </p>
       </header>
 
-      <div class="client__stage">
-        <div class="client__screen">
-          <Transition name="cut">
-            <img :key="active.id" :src="active.image" :alt="active.alt" width="1600" height="900" class="client__shot" />
-          </Transition>
-        </div>
+    </div>
 
-        <div class="client__hotbar" role="tablist" aria-label="Pretupid Client features">
-          <button
+    <div ref="reel" class="client__reel" :style="{ '--scenes': slides.length }">
+      <div ref="frame" class="client__frame">
+        <div class="client__screen">
+          <img
             v-for="(slide, index) in slides"
             :key="slide.id"
-            type="button"
-            role="tab"
-            class="client__slot"
-            :class="{ 'client__slot--active': index === current }"
-            :aria-selected="index === current"
-            :aria-label="slide.title"
-            :title="slide.title"
-            @click="select(index)"
-          >
-            <SiteIcon :name="slide.icon" :size="22" />
-          </button>
+            :src="slide.image"
+            :alt="slide.alt"
+            :aria-hidden="index !== current"
+            :style="{ '--push': push(index) }"
+            width="1600"
+            height="900"
+            loading="lazy"
+            class="client__shot"
+            :class="{
+              'client__shot--shown': index === current || (index === previous && previous < current),
+              'client__shot--fades': index === Math.max(current, previous)
+            }"
+          />
+        </div>
+
+        <div class="client__caption">
+          <div class="client__hotbar" role="tablist" aria-label="Pretupid Client features">
+            <button
+              v-for="(slide, index) in slides"
+              :key="slide.id"
+              type="button"
+              role="tab"
+              class="client__slot"
+              :class="{ 'client__slot--active': index === current }"
+              :aria-selected="index === current"
+              :aria-label="slide.title"
+              :title="slide.title"
+              @click="select(index)"
+            >
+              <SiteIcon :name="slide.icon" :size="22" />
+            </button>
+          </div>
+
+          <div class="client__detail" :aria-live="pinned ? 'off' : 'polite'">
+            <div>
+              <h3 class="client__detail-title">{{ active.title }}</h3>
+              <p class="client__detail-text">{{ active.text }}</p>
+            </div>
+            <span class="client__key">{{ active.key }}</span>
+          </div>
         </div>
       </div>
+    </div>
 
-      <div class="client__detail" aria-live="polite">
-        <div>
-          <h3 class="client__detail-title">{{ active.title }}</h3>
-          <p class="client__detail-text">{{ active.text }}</p>
-        </div>
-        <span class="client__key">{{ active.key }}</span>
-      </div>
-
+    <div class="client__inner">
       <div class="client__versions" aria-label="Supported Minecraft versions">
         <span class="client__versions-label">Runs on Minecraft</span>
         <span v-for="version in versions" :key="version" class="client__version">{{ version }}</span>
@@ -141,28 +161,10 @@ const slides: Slide[] = [
   }
 ]
 
-const current = ref(0)
-const active = computed(() => slides[current.value])
-let timer: ReturnType<typeof setInterval> | null = null
-let paused = false
-
-function select(index: number) {
-  current.value = index
-  paused = true
-}
-
-onMounted(() => {
-  paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  timer = setInterval(() => {
-    if (!paused && !document.hidden) {
-      current.value = (current.value + 1) % slides.length
-    }
-  }, 6000)
-})
-
-onBeforeUnmount(() => {
-  if (timer) clearInterval(timer)
-})
+const reel = ref<HTMLElement | null>(null)
+const frame = ref<HTMLElement | null>(null)
+const { current, previous, pinned, select, push } = useSceneReel(reel, frame, slides.length)
+const active = computed(() => slides[current.value]!)
 
 const { data: info } = useFetch<DownloadInfo>('/api/download/info', { lazy: true, server: false })
 const versions = computed(() => {
@@ -234,19 +236,19 @@ function compareVersions(a: string, b: string): number {
   color: var(--client-muted);
 }
 
-.client__stage {
+.client__reel {
   position: relative;
-  width: 100%;
-  background-color: #000;
-  border-radius: var(--edge-radius);
-  box-shadow: 10px 10px 0 rgba(10, 6, 24, 0.55);
+  margin: 2rem 0;
 }
 
 .client__screen {
   position: relative;
+  isolation: isolate;
   aspect-ratio: 16 / 9;
   overflow: hidden;
+  background-color: #14102a;
   border-radius: var(--edge-radius);
+  box-shadow: 10px 10px 0 rgba(10, 6, 24, 0.55);
 }
 
 .client__shot {
@@ -255,34 +257,29 @@ function compareVersions(a: string, b: string): number {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  opacity: 0;
+}
+
+.client__shot--shown {
+  opacity: 1;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .cut-enter-active {
-    z-index: 1;
-    transition: opacity 0.7s linear, transform 1.6s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .cut-leave-active {
-    transition: opacity 0.7s linear;
-  }
-
-  .cut-enter-from {
-    opacity: 0;
-    transform: scale(1.06);
-  }
-
-  .cut-leave-to {
-    opacity: 0.99;
+  .client__shot--fades {
+    transition: opacity 0.6s linear;
   }
 }
 
+.client__caption {
+  position: relative;
+  padding: 0 1.5rem;
+}
+
 .client__hotbar {
-  position: absolute;
-  bottom: -34px;
-  left: 1.5rem;
   display: flex;
   gap: 4px;
+  width: max-content;
+  margin-top: -34px;
   padding: 6px;
   background-color: #2b283b;
   border-radius: var(--edge-radius);
@@ -326,7 +323,7 @@ function compareVersions(a: string, b: string): number {
   gap: 1.5rem;
   width: 100%;
   min-height: 7rem;
-  margin-top: 2.5rem;
+  margin-top: 1.75rem;
 }
 
 .client__detail-title {
@@ -392,14 +389,84 @@ function compareVersions(a: string, b: string): number {
   color: var(--client-muted);
 }
 
+@media (min-width: 801px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) {
+  .client__reel {
+    height: calc(100vh - var(--navbar-height) + var(--scenes) * 60vh);
+    margin: 3rem calc(50% - 50vw) 5rem;
+  }
+
+  .client__frame {
+    --caption-height: 11rem;
+    --screen-height: calc(100vh - var(--navbar-height) - var(--caption-height));
+    position: sticky;
+    top: var(--navbar-height);
+    height: calc(100vh - var(--navbar-height));
+    background-color: #14102a;
+  }
+
+  .client__screen {
+    width: min(100%, calc(var(--screen-height) * 2.25));
+    height: var(--screen-height);
+    margin: 0 auto;
+    aspect-ratio: auto;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .client__shot {
+    object-position: center 20%;
+    transform: scale(calc(1 + var(--push) * 0.05));
+    transform-origin: 50% 40%;
+  }
+
+  .client__caption {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2.5rem;
+    max-width: 1200px;
+    height: var(--caption-height);
+    margin: 0 auto;
+  }
+
+  .client__hotbar {
+    flex: none;
+    margin-top: 0;
+  }
+
+  .client__detail {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.75rem;
+    min-height: 0;
+    margin-top: 0;
+  }
+
+  .client__detail-title {
+    margin-bottom: 0.4rem;
+  }
+}
+
+@media (min-aspect-ratio: 17 / 10) and (min-width: 801px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) {
+  .client__screen {
+    mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+  }
+}
+
 @media (max-width: 720px) {
   .client {
     padding: 4rem 0;
   }
 
+  .client__caption {
+    padding: 0;
+  }
+
   .client__hotbar {
-    position: static;
     justify-content: space-between;
+    width: auto;
+    margin-top: 1rem;
     box-shadow: none;
   }
 
@@ -412,7 +479,7 @@ function compareVersions(a: string, b: string): number {
   .client__detail {
     flex-direction: column;
     min-height: 13rem;
-    margin-top: 0;
+    margin-top: 1.25rem;
   }
 }
 </style>
