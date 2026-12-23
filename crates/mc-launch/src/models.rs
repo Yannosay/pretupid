@@ -183,6 +183,15 @@ pub struct LaunchSettings {
     pub verify_files: bool,
     #[serde(default)]
     pub quick_play_server: Option<String>,
+    #[serde(default)]
+    pub sandbox: Option<SandboxOptions>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SandboxOptions {
+    pub id: String,
+    pub allow_network: bool,
+    pub allow_lan: bool,
 }
 
 #[derive(Debug, Clone)]

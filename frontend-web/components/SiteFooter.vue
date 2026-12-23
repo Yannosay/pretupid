@@ -63,7 +63,7 @@ const year = new Date().getFullYear()
 
 .footer {
   background-color: var(--bg-secondary);
-  border-top: 2px solid var(--border-color);
+  border-top: 1px solid var(--border-color);
   margin-top: 4rem;
 }
 
@@ -118,8 +118,6 @@ const year = new Date().getFullYear()
   font-family: var(--font-body);
   font-weight: 600;
   font-size: 0.85rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--text-secondary);
   margin: 0 0 0.25rem;
 }
@@ -157,8 +155,7 @@ const year = new Date().getFullYear()
   margin: 0;
   font-family: var(--font-body);
   font-weight: 600;
-  font-size: 0.55rem;
-  letter-spacing: 0.05em;
+  font-size: 0.75rem;
   color: var(--text-secondary);
   opacity: 0.85;
 }

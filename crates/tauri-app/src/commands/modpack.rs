@@ -428,16 +428,14 @@ async fn create_placeholder(
     loader: ModLoader,
 ) -> Result<Instance, String> {
     let instance = state
-        .instances
-        .create(CreateInstanceRequest {
+        .create_instance(CreateInstanceRequest {
             name,
             description,
             minecraft_version: mc,
             mod_loader: loader,
             loader_version: None,
         })
-        .await
-        .map_err(|e| e.to_string())?;
+        .await?;
     let dir = state.profiles_dir.join(&instance.folder_name);
     std::fs::create_dir_all(dir.join("mods")).map_err(|e| e.to_string())?;
     Ok(instance)

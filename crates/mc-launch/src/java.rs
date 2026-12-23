@@ -19,6 +19,7 @@ impl JavaRuntime {
     pub async fn detect_for_version(
         major_version: u32,
         auto_install: bool,
+        shareable_only: bool,
         java_dir: PathBuf,
         event_tx: mpsc::UnboundedSender<LaunchEvent>,
         mut cancel_rx: watch::Receiver<bool>,
@@ -38,7 +39,9 @@ impl JavaRuntime {
             return Ok(path);
         }
 
-        if let Some(path) = Self::find_installed_java(major_version) {
+        if let Some(path) = Self::find_installed_java(major_version, |path| {
+            !shareable_only || crate::sandbox::java_is_shareable(path, &java_dir)
+        }) {
             event_tx
                 .send(LaunchEvent::Log {
                     line: format!("Using installed Java: {}", path.display()),
@@ -79,7 +82,7 @@ impl JavaRuntime {
         )))
     }
 
-    fn find_installed_java(major_version: u32) -> Option<PathBuf> {
+    fn find_installed_java(major_version: u32, accept: impl Fn(&Path) -> bool) -> Option<PathBuf> {
         let mut candidates = Vec::new();
 
         if let Ok(java_home) = std::env::var("JAVA_HOME") {
@@ -143,9 +146,9 @@ impl JavaRuntime {
 
         candidates.dedup();
 
-        candidates
-            .into_iter()
-            .find(|candidate| Self::java_matches_major(candidate, major_version))
+        candidates.into_iter().find(|candidate| {
+            accept(candidate) && Self::java_matches_major(candidate, major_version)
+        })
     }
 
     pub fn java_major(java_exe: &Path) -> Option<u32> {

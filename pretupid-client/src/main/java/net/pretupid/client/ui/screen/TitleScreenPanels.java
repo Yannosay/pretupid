@@ -1,5 +1,7 @@
 package net.pretupid.client.ui.screen;
 
+import net.pretupid.client.network.ServerConnector;
+import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.pretupid.client.platform.Gfx;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -7,10 +9,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.multiplayer.ServerData;
-import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.pretupid.client.PretupidClient;
@@ -79,7 +78,7 @@ final class TitleScreenPanels {
 		if (canRejoin) {
 			String name = client.settings().lastServerName.get();
 			Component label = Component.translatable("pretupid.title.rejoin", Draw.ellipsize(Minecraft.getInstance().font, name.isBlank() ? address : name, panelWidth - 50));
-			rejoinButton = Button.builder(label, button -> rejoin(screen, address, name))
+			rejoinButton = Button.builder(label, button -> ServerConnector.connect(screen, address, name))
 				.bounds(leftX + PADDING, top + leftHeight, panelWidth - 2 * PADDING, BUTTON_HEIGHT)
 				.tooltip(Tooltip.create(Component.literal(address)))
 				.build();
@@ -91,12 +90,6 @@ final class TitleScreenPanels {
 			.build();
 		widgets.add(newsButton);
 		rightHeight += BUTTON_HEIGHT + PADDING;
-	}
-
-	private static void rejoin(Screen parent, String address, String name) {
-		Minecraft minecraft = Minecraft.getInstance();
-		ServerData data = new ServerData(name.isBlank() ? address : name, address, ServerData.Type.OTHER);
-		ConnectScreen.startConnecting(parent, minecraft, ServerAddress.parseString(address), data, false, null);
 	}
 
 	void render(Gfx graphics, int alpha) {

@@ -71,7 +71,7 @@ function cancel() {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 0.85rem;
   color: var(--accent);
 }
@@ -94,7 +94,7 @@ function cancel() {
 
 .launch-popup__percent {
   flex-shrink: 0;
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 0.85rem;
 }
 

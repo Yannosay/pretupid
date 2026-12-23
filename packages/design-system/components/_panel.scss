@@ -1,8 +1,7 @@
 @use '../mixins' as *;
 
 .panel {
-  @include chamfer;
-  @include glass;
+  @include surface;
   border-radius: var(--edge-radius);
   padding: 1.25rem;
 }
@@ -17,7 +16,6 @@
 
 .panel--accent {
   border-color: color-mix(in srgb, var(--accent) 55%, transparent);
-  background-image: linear-gradient(110deg, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%);
 }
 
 .panel--success {
@@ -39,7 +37,7 @@
 }
 
 .panel__title {
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 0.95rem;
   margin: 0;
 }
@@ -72,7 +70,7 @@
 }
 
 .empty__title {
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 0.95rem;
   margin: 0;
 }
@@ -112,7 +110,6 @@
 }
 
 .console {
-  @include chamfer;
   background-color: var(--well-bg);
   border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);

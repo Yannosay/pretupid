@@ -291,7 +291,6 @@ useEscapeKey(() => true, () => emit('close'))
   justify-content: center;
   padding: 1rem;
   background-color: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(4px);
 }
 
 .skin-import {
@@ -342,9 +341,7 @@ useEscapeKey(() => true, () => emit('close'))
   width: 120px;
   height: 200px;
   color: var(--text-dim);
-  background:
-    radial-gradient(circle at 50% 80%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 70%),
-    var(--bg-tertiary);
+  background-color: var(--bg-tertiary);
   border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
 

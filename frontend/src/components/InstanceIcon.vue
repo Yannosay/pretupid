@@ -80,7 +80,7 @@ const iconStyle = computed(() => ({
 }
 
 .instance-icon__letter {
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   line-height: 1;
   color: var(--text-secondary);
 }

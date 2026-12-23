@@ -11,7 +11,15 @@ import type {
   InstallResult,
   PretupidClientStatus,
   ModUpdate,
-  SystemInfo
+  SystemInfo,
+  WorldOverview,
+  SnapshotSummary,
+  HealthReport,
+  CrashFinderState,
+  Screenshot,
+  PlaySession,
+  ServerStatus,
+  ForeignInstance
 } from '@/types'
 
 export {
@@ -66,8 +74,8 @@ export async function getLoaderVersions(loader: string, mcVersion: string): Prom
   return invoke('get_loader_versions', { loader, mcVersion })
 }
 
-export async function launchInstance(instanceId: string, verifyFiles = false): Promise<void> {
-  return invoke('launch_instance', { instanceId, verifyFiles })
+export async function launchInstance(instanceId: string, verifyFiles = false, server: string | null = null): Promise<void> {
+  return invoke('launch_instance', { instanceId, verifyFiles, server })
 }
 
 export async function prepareInstance(instanceId: string, verifyFiles = false): Promise<void> {
@@ -252,4 +260,92 @@ export interface NewsArticle {
 
 export async function fetchNewsPost(id: string): Promise<NewsArticle> {
   return invoke('fetch_news_post', { id })
+}
+
+export async function listWorlds(instanceId: string): Promise<WorldOverview> {
+  return invoke('list_worlds', { instanceId })
+}
+
+export async function backupWorld(instanceId: string, folder: string): Promise<void> {
+  return invoke('backup_world', { instanceId, folder })
+}
+
+export async function restoreWorldBackup(instanceId: string, fileName: string): Promise<string> {
+  return invoke('restore_world_backup', { instanceId, fileName })
+}
+
+export async function deleteWorldBackup(instanceId: string, fileName: string): Promise<void> {
+  return invoke('delete_world_backup', { instanceId, fileName })
+}
+
+export async function listSnapshots(instanceId: string): Promise<SnapshotSummary[]> {
+  return invoke('list_snapshots', { instanceId })
+}
+
+export async function createSnapshot(instanceId: string, label: string): Promise<void> {
+  return invoke('create_snapshot', { instanceId, label })
+}
+
+export async function deleteSnapshot(instanceId: string, snapshotId: string): Promise<void> {
+  return invoke('delete_snapshot', { instanceId, snapshotId })
+}
+
+export async function restoreSnapshot(instanceId: string, snapshotId: string): Promise<Instance> {
+  return invoke('restore_snapshot', { instanceId, snapshotId })
+}
+
+export async function checkInstanceHealth(instanceId: string): Promise<HealthReport> {
+  return invoke('check_instance_health', { instanceId })
+}
+
+export async function crashFinderState(instanceId: string): Promise<CrashFinderState> {
+  return invoke('crash_finder_state', { instanceId })
+}
+
+export async function startCrashFinder(instanceId: string): Promise<CrashFinderState> {
+  return invoke('crash_finder_start', { instanceId })
+}
+
+export async function answerCrashFinder(instanceId: string, crashed: boolean): Promise<CrashFinderState> {
+  return invoke('crash_finder_answer', { instanceId, crashed })
+}
+
+export async function finishCrashFinder(instanceId: string, disableSuspects: boolean): Promise<CrashFinderState> {
+  return invoke('crash_finder_finish', { instanceId, disableSuspects })
+}
+
+export async function listScreenshots(instanceId: string | null = null): Promise<Screenshot[]> {
+  return invoke('list_screenshots', { instanceId })
+}
+
+export async function readScreenshot(instanceId: string, fileName: string): Promise<ArrayBuffer> {
+  return invoke('read_screenshot', { instanceId, fileName })
+}
+
+export async function deleteScreenshot(instanceId: string, fileName: string): Promise<void> {
+  return invoke('delete_screenshot', { instanceId, fileName })
+}
+
+export async function readBackgroundImage(path: string): Promise<ArrayBuffer> {
+  return invoke('read_background_image', { path })
+}
+
+export async function listPlaySessions(days: number): Promise<PlaySession[]> {
+  return invoke('list_play_sessions', { days })
+}
+
+export async function pingServer(address: string): Promise<ServerStatus> {
+  return invoke('ping_server', { address })
+}
+
+export async function listForeignInstances(): Promise<ForeignInstance[]> {
+  return invoke('list_foreign_instances')
+}
+
+export async function importForeignInstance(key: string): Promise<Instance> {
+  return invoke('import_foreign_instance', { key })
+}
+
+export async function copyGameOptions(fromId: string, toId: string): Promise<void> {
+  return invoke('copy_game_options', { fromId, toId })
 }

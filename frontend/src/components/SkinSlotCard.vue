@@ -73,26 +73,21 @@ const texture = computed(() => props.slot.data_url || props.previewUrl)
   border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
   cursor: pointer;
-  transition: border-color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 
   &:hover {
     border-color: var(--accent);
-    transform: translateY(-2px);
   }
 
   &:focus-visible {
     outline: 2px solid var(--text-primary);
     outline-offset: 2px;
   }
-
-  &:hover .skin-slot-card__face--hat {
-    transform: scale(1.14);
-  }
 }
 
 .skin-slot-card--active {
   border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent), 0 0 20px color-mix(in srgb, var(--accent) 28%, transparent);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 .skin-slot-card__preview {
@@ -133,10 +128,8 @@ const texture = computed(() => props.slot.data_url || props.previewUrl)
   left: 50%;
   transform: translateX(-50%);
   padding: 0.15rem 0.4rem;
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 0.6rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--accent-text);
   background-color: var(--accent);
   white-space: nowrap;
@@ -154,7 +147,7 @@ const texture = computed(() => props.slot.data_url || props.previewUrl)
 
 .skin-slot-card__name {
   max-width: 100%;
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 0.8rem;
   color: var(--text-primary);
   overflow: hidden;

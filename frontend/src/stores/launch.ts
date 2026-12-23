@@ -157,7 +157,7 @@ export const useLaunchStore = defineStore('launch', () => {
     Object.assign(current, createEmptyState())
   }
 
-  async function play(instanceId: string, verifyFiles = false): Promise<void> {
+  async function play(instanceId: string, server: string | null = null): Promise<void> {
     await initListeners()
     const current = ensureState(instanceId)
     if (current.busy) return
@@ -169,7 +169,7 @@ export const useLaunchStore = defineStore('launch', () => {
     fresh.overall = overallProgress('Getting ready', 0, 0, 0)
     activeInstanceId.value = instanceId
     try {
-      await launchInstance(instanceId, verifyFiles)
+      await launchInstance(instanceId, false, server)
     } catch (e) {
       fresh.lastError = String(e)
       throw e

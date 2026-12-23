@@ -1,10 +1,6 @@
 body {
   min-height: 100vh;
   background-color: var(--bg-primary);
-  background-image:
-    radial-gradient(1100px 600px at 12% -10%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 60%),
-    radial-gradient(900px 600px at 110% 110%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 60%);
-  background-attachment: fixed;
   color: var(--text-primary);
 }
 
@@ -33,5 +29,5 @@ body {
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--accent);
+  background: var(--text-dim);
 }

@@ -233,7 +233,7 @@ function readType(): ProjectType {
 const projectType = ref<ProjectType>(readType())
 const targetId = ref<string>(typeof route.query.instance === 'string' ? route.query.instance : '')
 const compatibleOnly = ref(true)
-const query = ref('')
+const query = ref(typeof route.query.q === 'string' ? route.query.q : '')
 const sortIndex = ref('relevance')
 const filtersOpen = ref(false)
 const gameVersion = ref('')
@@ -376,7 +376,7 @@ async function installInto(instance: Instance, project: ModrinthSearchResult, ve
       `${project.title} installed`,
       extra > 0 ? `Added to ${instance.name} with ${extra} required dependenc${extra === 1 ? 'y' : 'ies'}.` : `Added to ${instance.name}.`
     )
-    if (result.warnings.length > 0) notifications.notifyWarning('Heads up', result.warnings.slice(0, 3).join(' · '))
+    if (result.warnings.length > 0) notifications.notifyWarning('Heads up', result.warnings.slice(0, 3).join(', '))
     if (target.value?.id === instance.id) {
       const next = new Set(installedIds.value)
       for (const m of result.installed) next.add(m.project_id)
@@ -423,7 +423,7 @@ onMounted(async () => {
 }
 
 .browse__target-label {
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 0.85rem;
   color: var(--text-secondary);
 }
@@ -513,14 +513,12 @@ onMounted(async () => {
   border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
   cursor: pointer;
-  transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
+  transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
 
   &:hover,
   &:focus-visible {
     outline: none;
     border-color: var(--accent);
-    transform: translate(-2px, -2px);
-    box-shadow: 0 6px 18px var(--shadow-color);
   }
 }
 
@@ -531,7 +529,6 @@ onMounted(async () => {
   animation: browse-shimmer 1.2s linear infinite;
 
   &:hover {
-    transform: none;
     box-shadow: none;
     border-color: var(--border-color);
   }
@@ -561,7 +558,7 @@ onMounted(async () => {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 0.9rem;
   line-height: 1.3;
   text-transform: none;

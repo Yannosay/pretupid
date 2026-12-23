@@ -59,7 +59,7 @@
             <div class="admin__cape-info">
               <strong>{{ cape.name || 'Unknown player' }}</strong>
               <span class="admin__muted admin__mono">{{ cape.uuid }}</span>
-              <span class="admin__muted">{{ cape.width }}×{{ cape.height }} · {{ formatDate(cape.created_at) }}</span>
+              <span class="admin__muted">{{ cape.width }}×{{ cape.height }}, {{ formatDate(cape.created_at) }}</span>
               <span v-if="cape.reports > 0" class="admin__warning">{{ cape.reports }} report{{ cape.reports === 1 ? '' : 's' }}</span>
               <span v-if="cape.removed_reason" class="admin__muted">Removed: {{ cape.removed_reason }}</span>
               <span v-if="cape.upload_banned" class="admin__warning">Uploads banned</span>
@@ -116,7 +116,7 @@
             <button class="btn btn--small" @click="editNews(null)">New post</button>
             <button v-for="post in news" :key="post.id" class="admin__list-item" :class="{ 'admin__list-item--active': newsForm.id === post.id }" @click="editNews(post)">
               <strong>{{ post.title }}</strong>
-              <span class="admin__muted">{{ post.published ? 'Published' : 'Draft' }} · {{ post.category }}{{ post.pinned ? ' · pinned' : '' }}</span>
+              <span class="admin__muted">{{ post.published ? 'Published' : 'Draft' }}, {{ post.category }}{{ post.pinned ? ', pinned' : '' }}</span>
             </button>
           </div>
           <form class="admin__editor" @submit.prevent="saveNews">
@@ -162,7 +162,7 @@
             <button class="btn btn--small" @click="editCosmetic(null)">New {{ activeCosmeticCategory.singular.toLowerCase() }}</button>
             <button v-if="cosmeticCategory === 'cape'" class="admin__list-item" @click="selectTab('capes')">
               <strong>Player capes</strong>
-              <span class="admin__muted">{{ customCapes.active }} uploaded · {{ customCapes.equipped }} wearing · moderate in Capes</span>
+              <span class="admin__muted">{{ customCapes.active }} uploaded, {{ customCapes.equipped }} wearing, moderate in Capes</span>
             </button>
             <p v-if="catalogItems.length === 0" class="admin__muted">No {{ activeCosmeticCategory.label.toLowerCase() }} yet.</p>
             <button
@@ -175,7 +175,7 @@
               <span v-if="item.type === 'cape' && item.imageUrl" class="admin__cape-thumb" :style="{ backgroundImage: `url(${item.imageUrl})` }" />
               <span class="admin__list-text">
                 <strong>{{ item.name }}</strong>
-                <span class="admin__muted">{{ item.id }}{{ item.enabled ? '' : ' · hidden' }}{{ item.equipped !== null ? ` · ${item.equipped} wearing` : '' }}</span>
+                <span class="admin__muted">{{ item.id }}{{ item.enabled ? '' : ', hidden' }}{{ item.equipped !== null ? `, ${item.equipped} wearing` : '' }}</span>
               </span>
             </button>
           </div>
@@ -381,7 +381,7 @@ interface AuditEntry {
 }
 
 definePageMeta({ layout: 'default' })
-useHead({ title: 'Admin · Pretupid', meta: [{ name: 'robots', content: 'noindex, nofollow' }] })
+useHead({ title: 'Admin — Pretupid', meta: [{ name: 'robots', content: 'noindex, nofollow' }] })
 
 const tabGroups: { label: string; items: { id: Tab; label: string }[] }[] = [
   { label: 'Dashboard', items: [{ id: 'overview', label: 'Overview' }] },
@@ -902,7 +902,6 @@ onMounted(async () => {
 
 .admin__title {
   margin: 0;
-  font-family: var(--font-pixel);
   font-size: 1.6rem;
 }
 
@@ -943,8 +942,6 @@ onMounted(async () => {
   padding: 0 0.6rem 0.25rem;
   font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--text-secondary);
 }
 
@@ -981,7 +978,7 @@ onMounted(async () => {
   text-align: center;
   color: #fff;
   background: var(--danger);
-  border-radius: 999px;
+  border-radius: var(--edge-radius);
 }
 
 .admin__main {
@@ -1050,12 +1047,12 @@ onMounted(async () => {
   gap: 0.3rem;
   padding: 1.2rem;
   background: var(--bg-secondary);
-  border: 2px solid var(--border-color);
+  border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
 }
 
 .admin__stat-value {
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 1.6rem;
 }
 
@@ -1084,7 +1081,7 @@ onMounted(async () => {
   gap: 0.6rem;
   padding: 1rem;
   background: var(--bg-secondary);
-  border: 2px solid var(--border-color);
+  border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
 }
 
@@ -1146,7 +1143,7 @@ onMounted(async () => {
   gap: 0.45rem;
   padding: 0.4rem 0.8rem;
   border: 1px solid var(--border-color);
-  border-radius: 999px;
+  border-radius: var(--edge-radius);
   background: var(--bg-tertiary);
   color: var(--text-secondary);
   font: inherit;
@@ -1167,7 +1164,7 @@ onMounted(async () => {
 .admin__chip-count {
   min-width: 1.4rem;
   padding: 0 0.35rem;
-  border-radius: 999px;
+  border-radius: var(--edge-radius);
   background: var(--bg-secondary);
   font-size: 0.75rem;
   text-align: center;
@@ -1311,7 +1308,7 @@ onMounted(async () => {
   text-align: left;
   color: var(--text-primary);
   background: var(--bg-secondary);
-  border: 2px solid var(--border-color);
+  border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
   cursor: pointer;
 }
@@ -1347,7 +1344,7 @@ onMounted(async () => {
   overflow-y: auto;
   padding: 1rem;
   background: var(--bg-secondary);
-  border: 2px dashed var(--border-color);
+  border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
 }
 

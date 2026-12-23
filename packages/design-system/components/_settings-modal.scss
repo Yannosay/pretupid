@@ -14,7 +14,7 @@
 
 .theme-toggle__btn {
   padding: 0.6rem 1.2rem;
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 0.85rem;
   background-color: var(--bg-tertiary);
   color: var(--text-secondary);
@@ -54,12 +54,9 @@
   border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
   cursor: pointer;
-  transition: transform var(--transition-fast), border-color var(--transition-fast);
+  transition: border-color var(--transition-fast);
 }
 
-.color-preset:hover {
-  transform: scale(1.1);
-}
 
 .color-preset--selected {
   border-color: var(--text-primary);
@@ -91,7 +88,7 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.6rem 1rem;
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 0.85rem;
   background-color: var(--bg-tertiary);
   color: var(--text-secondary);

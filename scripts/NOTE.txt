@@ -1,0 +1,1 @@
+generate-emoji.py: Generates bitmap font sheets and JSON metadata for emoji from Twemoji package, packing scaled-down emoji images into a  bitmap font for the Pretupid Client

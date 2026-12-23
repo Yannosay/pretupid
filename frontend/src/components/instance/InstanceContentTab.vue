@@ -95,9 +95,7 @@
         <div class="list__body">
           <span class="content-tab__title">{{ entry.title }}</span>
           <span class="list__meta">
-            {{ typeLabel(entry.project_type) }}
-            <template v-if="entry.version_name"> · {{ entry.version_name }}</template>
-            <template v-if="entry.project_id.startsWith('local:')"> · added manually</template>
+            {{ typeLabel(entry.project_type) }}<template v-if="entry.version_name">, {{ entry.version_name }}</template><template v-if="entry.project_id.startsWith('local:')">, added manually</template>
           </span>
         </div>
         <button
@@ -134,7 +132,7 @@
     </ul>
 
     <p v-if="entries.length > 0" class="content-tab__summary">
-      {{ enabledCount }} of {{ entries.length }} enabled · Disabled items stay installed but are not loaded.
+      {{ enabledCount }} of {{ entries.length }} enabled
     </p>
   </section>
 </template>
@@ -254,7 +252,7 @@ function reportResult(result: InstallResult, verb: string) {
     )
   }
   if (result.warnings.length > 0) {
-    notifications.notifyWarning('Some items need attention', result.warnings.slice(0, 3).join(' · '))
+    notifications.notifyWarning('Some items need attention', result.warnings.slice(0, 3).join(', '))
   }
 }
 
@@ -405,7 +403,7 @@ defineExpose({ reload: load })
   justify-content: center;
   gap: 0.75rem;
   color: var(--accent);
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 0.85rem;
   background-color: color-mix(in srgb, var(--bg-primary) 88%, transparent);
   border: 3px dashed var(--accent);

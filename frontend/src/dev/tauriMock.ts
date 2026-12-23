@@ -71,7 +71,10 @@ function defaultInstanceSettings(): InstanceSettings {
     java_path: null,
     extra_jvm_args: [],
     extra_game_args: [],
-    quick_play_server: null
+    quick_play_server: null,
+    sandbox: false,
+    sandbox_network: true,
+    sandbox_lan: false
   }
 }
 
@@ -149,6 +152,25 @@ function devTextureIndex(): Promise<string[]> {
   return textureIndex
 }
 
+async function drawScreenshot(seed: string): Promise<ArrayBuffer> {
+  const canvas = document.createElement('canvas')
+  canvas.width = 640
+  canvas.height = 360
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error('Canvas is not available')
+  const hue = [...seed].reduce((sum, char) => sum + char.charCodeAt(0) * 7, 0) % 360
+  context.fillStyle = `hsl(${hue} 45% 62%)`
+  context.fillRect(0, 0, 640, 360)
+  context.fillStyle = `hsl(${(hue + 60) % 360} 35% 32%)`
+  for (let x = 0; x < 40; x++) {
+    const height = 90 + Math.round(Math.sin(x / 4 + hue) * 3) * 16
+    context.fillRect(x * 16, 360 - height, 16, height)
+  }
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
+  if (!blob) throw new Error('Could not draw the picture')
+  return blob.arrayBuffer()
+}
+
 async function handle(cmd: string, args: Args): Promise<unknown> {
   switch (cmd) {
     case 'plugin:event|listen': {
@@ -209,7 +231,7 @@ async function handle(cmd: string, args: Args): Promise<unknown> {
     case 'get_system_info':
       return { total_memory_mb: 32768, recommended_memory_mb: 6144, cpu_threads: 16, os: 'windows' }
     case 'get_global_settings':
-      return { default_java_path: null, auto_install_java: true, show_snapshots: false, auto_update_enabled: true }
+      return { default_java_path: null, auto_install_java: true, show_snapshots: false, auto_update_enabled: true, hide_while_playing: false, backup_worlds: true, sandbox_new_instances: false }
     case 'save_global_settings':
       return null
     case 'get_app_info':
@@ -326,6 +348,82 @@ async function handle(cmd: string, args: Args): Promise<unknown> {
     case 'open_instance_folder':
     case 'open_external_link':
       return null
+    case 'list_worlds':
+      return {
+        worlds: [
+          { folder: 'base', name: 'Our base', game_mode: 'Survival', hardcore: false, version: '26.3', last_played: iso(0.1), size_bytes: 412_000_000 },
+          { folder: 'one-life', name: 'One life', game_mode: 'Survival', hardcore: true, version: '26.2', last_played: iso(12), size_bytes: 88_000_000 }
+        ],
+        backups: [
+          { file_name: 'base-1.zip', world: 'Our base', created_at: iso(0.2), size_bytes: 301_000_000, automatic: true },
+          { file_name: 'base-2.zip', world: 'Our base', created_at: iso(3), size_bytes: 288_000_000, automatic: false }
+        ]
+      }
+    case 'restore_world_backup':
+      return 'base (2)'
+    case 'list_snapshots':
+      return [
+        { id: 'a', label: 'Before updating 4 projects', automatic: true, created_at: iso(1), minecraft_version: '26.3', mod_loader: 'fabric', added: ['Mod Menu'], removed: [], changed: ['Sodium', 'Lithium'], file_count: 23 },
+        { id: 'b', label: 'Stable setup', automatic: false, created_at: iso(9), minecraft_version: '26.3', mod_loader: 'fabric', added: ['Mod Menu', 'Iris'], removed: ['Zoomify'], changed: [], file_count: 21 }
+      ]
+    case 'restore_snapshot':
+      return instances.find((i) => i.id === args.instanceId) ?? instances[0]
+    case 'check_instance_health':
+      return {
+        checked: 21,
+        issues: [
+          { kind: 'missing', message: 'Mod Menu needs Text Placeholder API, which is not installed.', mod_ids: ['modmenu'], search: 'placeholder api' },
+          { kind: 'duplicate', message: 'Sodium is installed in two versions.', mod_ids: ['sodium'], search: null }
+        ]
+      }
+    case 'crash_finder_state':
+      return { phase: 'idle', round: 0, rounds_left: 0, active: 0, suspects: [] }
+    case 'crash_finder_start':
+      return { phase: 'testing', round: 1, rounds_left: 3, active: 4, suspects: ['Sodium', 'Iris', 'Lithium', 'Mod Menu', 'Zoomify', 'Continuity', 'Chat Heads', 'EMI'].map((title) => ({ id: title, title, icon_url: null })) }
+    case 'crash_finder_answer':
+      return { phase: 'found', round: 3, rounds_left: 0, active: 0, suspects: [{ id: 'continuity', title: 'Continuity', icon_url: null }] }
+    case 'crash_finder_finish':
+      return { phase: 'idle', round: 0, rounds_left: 0, active: 0, suspects: [] }
+    case 'list_screenshots':
+      return Array.from({ length: 9 }, (_, index) => ({
+        instance_id: instances[index % 2].id,
+        instance_name: instances[index % 2].name,
+        file_name: `shot-${index}.png`,
+        taken_at: iso(index * 2),
+        size_bytes: 1_400_000 + index * 90_000
+      }))
+    case 'read_screenshot':
+    case 'read_background_image':
+      return drawScreenshot(String(args.fileName ?? args.path))
+    case 'list_play_sessions':
+      return [
+        { instance_id: instances[0].id, started_at: iso(0.2), seconds: 7400 },
+        { instance_id: instances[1].id, started_at: iso(2), seconds: 3900 }
+      ]
+    case 'ping_server':
+      await delay(400)
+      if (String(args.address).startsWith('offline')) throw new Error('The server did not answer.')
+      return { online: true, players: 128, max_players: 500, version: '26.3', motd: 'Season 4 is live', latency_ms: 31, icon: null }
+    case 'list_foreign_instances':
+      return [
+        { key: 'prism:1', launcher: 'Prism Launcher', name: 'Fabulously Optimized', minecraft_version: '26.3', mod_loader: 'fabric', loader_version: '0.17.2' },
+        { key: 'prism:2', launcher: 'Prism Launcher', name: 'Old survival', minecraft_version: '1.20.1', mod_loader: 'forge', loader_version: '47.3.0' },
+        { key: 'modrinth:1', launcher: 'Modrinth App', name: 'Cobblemon', minecraft_version: '1.21.1', mod_loader: 'fabric', loader_version: '0.16.9' }
+      ]
+    case 'import_foreign_instance': {
+      await delay(500)
+      const imported = instance(crypto.randomUUID(), `Imported ${args.key}`, '26.3', 'fabric', null, 0)
+      instances.push(imported)
+      return imported
+    }
+    case 'backup_world':
+    case 'delete_world_backup':
+    case 'create_snapshot':
+    case 'delete_snapshot':
+    case 'delete_screenshot':
+    case 'copy_game_options':
+    case 'launch_instance':
+      return null
     default:
       console.warn('[tauri-mock] unhandled command', cmd, args)
       return null
@@ -333,6 +431,6 @@ async function handle(cmd: string, args: Args): Promise<unknown> {
 }
 
 export function installTauriMock() {
-  mockWindows('main')
+  mockWindows(new URLSearchParams(location.search).get('window') ?? 'main')
   mockIPC((cmd, args) => handle(cmd, (args ?? {}) as Args))
 }

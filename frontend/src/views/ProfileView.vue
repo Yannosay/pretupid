@@ -2,7 +2,7 @@
   <div class="profile-view">
     <header class="profile-view__header">
       <h1 class="profile-view__title">Skins</h1>
-      <p class="profile-view__subtitle">Pick how you look in game. Changes reach every server you join.</p>
+      <p class="profile-view__subtitle">Pick how you look in game.</p>
     </header>
 
     <div v-if="!authStore.authenticated" class="profile-view__auth">
@@ -68,7 +68,7 @@
             <div class="profile-view__panel-header">
               <div>
                 <h3>Wardrobe</h3>
-                <span class="profile-view__panel-hint">{{ profileStore.skinSlots.length }} of {{ MAX_SLOTS }} slots · drag to reorder</span>
+                <span class="profile-view__panel-hint">{{ profileStore.skinSlots.length }} of {{ MAX_SLOTS }} slots, drag to reorder</span>
               </div>
             </div>
 
@@ -339,7 +339,6 @@ onMounted(loadProfileData)
 }
 
 .profile-view__title {
-  font-size: 2rem;
   margin: 0;
 }
 
@@ -428,7 +427,7 @@ onMounted(loadProfileData)
   z-index: 2;
   transform: translateX(-50%);
   padding: 0.2rem 0.55rem;
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 0.8rem;
   color: #ffffff;
   white-space: nowrap;
@@ -477,7 +476,7 @@ onMounted(loadProfileData)
 }
 
 .profile-card__name {
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 1.15rem;
   color: var(--text-primary);
 }
@@ -545,7 +544,7 @@ onMounted(loadProfileData)
   justify-content: center;
   gap: 0.5rem;
   min-height: 188px;
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 0.8rem;
   color: var(--text-secondary);
   background-color: transparent;
@@ -593,7 +592,6 @@ onMounted(loadProfileData)
 
   &:hover:not(:disabled) {
     border-color: var(--accent);
-    transform: translateY(-2px);
   }
 
   &:disabled {
@@ -603,7 +601,7 @@ onMounted(loadProfileData)
 
   &--active {
     border-color: var(--accent);
-    box-shadow: inset 0 0 0 1px var(--accent), 0 0 18px color-mix(in srgb, var(--accent) 30%, transparent);
+    box-shadow: inset 0 0 0 1px var(--accent);
   }
 }
 

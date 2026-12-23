@@ -53,7 +53,7 @@ import { REPOSITORY_URL } from '~/composables/features'
 
 useSeoMeta({
   title: 'Security — Pretupid Launcher',
-  description: 'Checksum-verified downloads, encrypted sign-in, sandboxed modpack files, signed updates and no telemetry.'
+  description: 'Checksum-verified downloads, encrypted sign-in, Sandbox Mode, signed updates and no telemetry.'
 })
 
 const measures: { icon: SiteIconName; title: string; text: string }[] = [
@@ -69,6 +69,11 @@ const measures: { icon: SiteIconName; title: string; text: string }[] = [
   },
   {
     icon: 'shield',
+    title: 'Sandbox Mode (beta)',
+    text: 'Turn it on for an instance and Windows runs Minecraft in an AppContainer with its own identity. Mods cannot open your documents, browser data or other instances and cannot start programs. They can still use the internet and your Minecraft session while you play, and change the files of that instance. It works on Windows 10 and 11.'
+  },
+  {
+    icon: 'folder',
     title: 'Modpacks stay in their box',
     text: 'Modpack archives and file lists are checked so nothing can be written outside the instance folder, and pack files are only downloaded over HTTPS from Modrinth, GitHub or GitLab.'
   },
@@ -96,6 +101,7 @@ const hosts = [
   { name: 'Fabric, Quilt, Forge, NeoForge', purpose: 'Mod loader files for the versions you pick' },
   { name: 'Adoptium', purpose: 'Java runtimes when a matching Java is not installed' },
   { name: 'mc-heads.net', purpose: 'Showing your player head and skin preview' },
+  { name: 'Your servers', purpose: 'Showing players and ping for the servers you save' },
   { name: 'GitHub', purpose: 'Checking for and downloading launcher updates' }
 ]
 </script>
@@ -144,7 +150,7 @@ const hosts = [
   gap: 0.75rem;
   padding: 1.5rem;
   background-color: var(--bg-secondary);
-  border: 2px solid var(--border-color);
+  border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
 }
 
@@ -156,23 +162,23 @@ const hosts = [
   justify-content: center;
   color: var(--accent);
   background-color: var(--bg-tertiary);
-  border: 2px solid var(--border-color);
+  border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
 }
 
 .security-page__card-title,
 .security-page__panel-title {
   margin: 0;
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-weight: 700;
-  font-size: 0.8rem;
+  font-size: 1.0625rem;
   line-height: 1.4;
 }
 
 .security-page__card-text {
   margin: 0;
-  font-size: 1.15rem;
-  line-height: 1.3;
+  font-size: 1rem;
+  line-height: 1.55;
   color: var(--text-secondary);
 }
 
@@ -190,7 +196,7 @@ const hosts = [
     gap: 0.2rem;
     padding: 0.75rem 1rem;
     background-color: var(--bg-tertiary);
-    border: 2px solid var(--border-color);
+    border: 1px solid var(--border-color);
     border-radius: var(--edge-radius);
   }
 

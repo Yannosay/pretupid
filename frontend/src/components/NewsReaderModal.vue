@@ -106,9 +106,7 @@ onMounted(async () => {
   gap: 0.55rem;
   padding: 1.5rem 3.5rem 1.25rem 1.5rem;
   border-bottom: 1px solid var(--border-color);
-  background:
-    linear-gradient(135deg, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
-    var(--bg-elevated);
+  background-color: var(--bg-elevated);
 }
 
 .news-reader__close {
@@ -121,8 +119,6 @@ onMounted(async () => {
   padding: 0.1rem 0.45rem;
   font-size: 0.7rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--accent);
   background-color: color-mix(in srgb, var(--accent) 14%, transparent);
   border-radius: var(--edge-radius);
@@ -283,16 +279,13 @@ onMounted(async () => {
     display: inline-flex;
     align-items: center;
     padding: 0.6rem 1.2rem;
-    font-family: var(--font-pixel);
+    font-family: var(--font-ui);
     font-size: 0.85rem;
     color: var(--accent-text);
     text-decoration: none;
     background-color: var(--accent);
     border-radius: var(--edge-radius);
 
-    &:hover {
-      filter: brightness(1.1);
-    }
   }
 }
 </style>

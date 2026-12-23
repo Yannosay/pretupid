@@ -78,25 +78,23 @@ onBeforeUnmount(() => {
   font-size: 1.25rem;
   color: var(--accent-text);
   background-color: var(--accent);
-  border: 2px solid var(--border-color);
+  border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
   cursor: pointer;
-  box-shadow: 4px 4px 0 0 var(--shadow-color);
-  transition: transform var(--transition-fast);
+  transition: background-color var(--transition-fast);
 }
 
 .scroll-top:hover {
-  transform: translate(-2px, -2px);
+  background-color: var(--accent-hover);
 }
 
 .scroll-top-enter-active,
 .scroll-top-leave-active {
-  transition: opacity var(--transition-fast), transform var(--transition-fast);
+  transition: opacity var(--transition-fast);
 }
 
 .scroll-top-enter-from,
 .scroll-top-leave-to {
   opacity: 0;
-  transform: translateY(10px);
 }
 </style>

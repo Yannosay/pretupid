@@ -16,6 +16,16 @@ const router = createRouter({
       component: () => import('../views/LibraryView.vue')
     },
     {
+      path: '/servers',
+      name: 'servers',
+      component: () => import('../views/ServersView.vue')
+    },
+    {
+      path: '/screenshots',
+      name: 'screenshots',
+      component: () => import('../views/ScreenshotsView.vue')
+    },
+    {
       path: '/profile',
       name: 'profile',
       component: () => import('../views/ProfileView.vue')
@@ -49,7 +59,7 @@ declare global {
 
 window.__pretupidRouter = router
 
-const ALLOWED_NAVIGATION = /^\/(library|browse|modrinth|profile|instance\/[0-9a-f-]{36})?$/
+const ALLOWED_NAVIGATION = /^\/(library|browse|modrinth|servers|screenshots|profile|instance\/[0-9a-f-]{36})?$/
 
 export async function registerNavigationListeners() {
   await listen<string>('main://navigate', (event) => {

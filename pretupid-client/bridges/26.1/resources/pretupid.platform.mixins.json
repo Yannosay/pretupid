@@ -11,6 +11,7 @@
 		"EntityRendererMixin",
 		"FontPreparedTextBuilderMixin",
 		"GameRendererPostEffectMixin",
+		"HeldItemRendererMixin",
 		"HudMixin",
 		"LevelRendererMixin",
 		"LightmapRenderStateExtractorMixin",

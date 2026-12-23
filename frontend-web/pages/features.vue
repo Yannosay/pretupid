@@ -95,7 +95,7 @@ useSeoMeta({
   color: var(--text-secondary);
   text-decoration: none;
   background-color: var(--bg-secondary);
-  border: 2px solid var(--border-color);
+  border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
 
   &:hover {
@@ -119,7 +119,6 @@ useSeoMeta({
 
 .features-page__group-title {
   margin: 0;
-  font-family: var(--font-pixel);
   font-weight: 700;
   font-size: clamp(1rem, 2vw, 1.3rem);
 }
@@ -144,7 +143,7 @@ useSeoMeta({
   padding: 2.5rem 1.5rem;
   text-align: center;
   background-color: var(--bg-secondary);
-  border: 2px solid var(--border-color);
+  border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
 }
 

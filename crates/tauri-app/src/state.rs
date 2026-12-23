@@ -1,6 +1,8 @@
 use mc_launch::version::VersionResolver;
 use modrinth_client::ModrinthClient;
-use pretupid_core::instance::InstanceRepository;
+use pretupid_core::instance::{
+    CreateInstanceRequest, Instance, InstanceRepository, InstanceSettings,
+};
 use pretupid_core::profile::SkinRepository;
 use pretupid_core::settings::SettingsRepository;
 use sqlx::SqlitePool;
@@ -8,6 +10,8 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Mutex;
 use tokio::sync::watch;
+
+pub const DELETED_PREFIX: &str = ".deleted-";
 
 pub struct AppState {
     pub pool: SqlitePool,
@@ -24,6 +28,55 @@ pub struct AppState {
 }
 
 impl AppState {
+    pub fn data_dir(&self, name: &str) -> PathBuf {
+        self.caches_dir
+            .parent()
+            .unwrap_or(&self.profiles_dir)
+            .join(name)
+    }
+
+    pub async fn create_instance(
+        &self,
+        request: CreateInstanceRequest,
+    ) -> Result<Instance, String> {
+        let instance = self
+            .instances
+            .create(request)
+            .await
+            .map_err(|e| e.to_string())?;
+        let global = self.settings.get().await.map_err(|e| e.to_string())?;
+        if global.sandbox_new_instances && mc_launch::sandbox::is_supported() {
+            let settings = InstanceSettings {
+                sandbox: true,
+                ..Default::default()
+            };
+            self.instances
+                .save_settings(instance.id, &settings)
+                .await
+                .map_err(|e| e.to_string())?;
+        }
+        Ok(instance)
+    }
+
+    pub fn remove_leftovers(&self) {
+        let profiles_dir = self.profiles_dir.clone();
+        std::thread::spawn(move || {
+            let entries = match std::fs::read_dir(profiles_dir) {
+                Ok(entries) => entries,
+                Err(_) => return,
+            };
+            for entry in entries.flatten() {
+                if entry
+                    .file_name()
+                    .to_string_lossy()
+                    .starts_with(DELETED_PREFIX)
+                {
+                    let _ = std::fs::remove_dir_all(entry.path());
+                }
+            }
+        });
+    }
+
     pub async fn new(
         database_path: &str,
         resolver_base_dir: PathBuf,

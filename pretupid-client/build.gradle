@@ -28,6 +28,10 @@ fabricApi {
 	}
 }
 
+tasks.matching { it.name == "runClientGameTest" }.configureEach {
+	environment "PRETUPID_CLIENT_SETTINGS_DIR", layout.buildDirectory.dir("client-test-settings").get().asFile.absolutePath
+}
+
 def otherTargets = file("targets").listFiles().findAll { it.isDirectory() && it.name != targetId }.collect { it.name }
 
 subprojects {

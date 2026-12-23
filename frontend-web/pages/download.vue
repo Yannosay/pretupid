@@ -34,7 +34,7 @@
           Download the mod and put it into your mods folder together with Fabric API.
         </p>
         <span v-if="info?.client" class="download-page__client-meta">
-          Version {{ info.client.version }} · {{ clientVersions.length > 1 ? `${clientVersions.length} Minecraft versions` : `Minecraft ${info.client.minecraft}` }}
+          Version {{ info.client.version }}, {{ clientVersions.length > 1 ? `${clientVersions.length} Minecraft versions` : `Minecraft ${info.client.minecraft}` }}
         </span>
       </div>
       <div class="download-page__client-actions">
@@ -197,7 +197,6 @@ const options: {
 
 .download-page__client-title {
   margin: 0;
-  font-family: var(--font-pixel);
   font-size: 1.35rem;
 }
 
@@ -287,14 +286,13 @@ const options: {
   gap: 1.5rem;
   padding: 2rem;
   background-color: var(--bg-secondary);
-  border: 2px solid var(--border-color);
+  border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
 }
 
 .download-page__requirements-title {
-  font-family: var(--font-pixel);
   font-weight: 700;
-  font-size: 1rem;
+  font-size: 1.25rem;
   margin: 0;
 }
 
@@ -314,8 +312,6 @@ const options: {
   font-family: var(--font-body);
   font-weight: 600;
   font-size: 0.85rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--accent);
 }
 
@@ -332,7 +328,7 @@ const options: {
   gap: 1.5rem;
   padding: 2rem;
   background-color: var(--bg-secondary);
-  border: 2px dashed var(--border-color);
+  border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
   flex-wrap: wrap;
 }
@@ -344,9 +340,8 @@ const options: {
 }
 
 .download-page__open-title {
-  font-family: var(--font-pixel);
   font-weight: 700;
-  font-size: 1rem;
+  font-size: 1.25rem;
   margin: 0;
 }
 

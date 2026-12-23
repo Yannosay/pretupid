@@ -27,9 +27,9 @@
         <div class="settings-tab__memory">
           <span class="settings-tab__memory-value">{{ formatMemory(settings.memory_max_mb) }}</span>
           <span v-if="system" class="form-hint">
-            of {{ formatMemory(system.total_memory_mb) }} ·
+            of {{ formatMemory(system.total_memory_mb) }}
             <button class="settings-tab__link" @click="settings.memory_max_mb = system.recommended_memory_mb">
-              use recommended {{ formatMemory(system.recommended_memory_mb) }}
+              Use recommended {{ formatMemory(system.recommended_memory_mb) }}
             </button>
           </span>
         </div>
@@ -76,7 +76,7 @@
         </label>
       </div>
 
-      <div class="panel settings-tab__card">
+      <div class="panel settings-tab__card settings-tab__card--wide">
         <h3 class="panel__title">Join a server on launch</h3>
         <div class="form-group">
           <label class="form-label" for="set-server">Server address</label>
@@ -89,6 +89,32 @@
           />
           <span class="form-hint">Leave empty to open the main menu as usual.</span>
         </div>
+      </div>
+
+      <div v-if="sandboxSupported" class="panel settings-tab__card settings-tab__card--wide">
+        <h3 class="panel__title">Sandbox Mode <span class="badge badge--accent">Beta</span></h3>
+        <ToggleRow v-model="settings.sandbox" label="Run this instance in a sandbox">
+          Mods cannot read or change your files outside this instance, start other programs or open links. They can still use your Minecraft session and change
+          this instance's own files.
+        </ToggleRow>
+        <template v-if="settings.sandbox">
+          <ToggleRow v-model="settings.sandbox_network" label="Allow internet access">Needed for multiplayer and online features.</ToggleRow>
+          <ToggleRow v-model="settings.sandbox_lan" label="Allow access to your home network" />
+        </template>
+      </div>
+
+      <div class="panel settings-tab__card settings-tab__card--wide">
+        <h3 class="panel__title">Copy game options</h3>
+        <div class="settings-tab__row">
+          <select v-model="optionsSource" class="input" aria-label="Copy options from">
+            <option value="">Choose an instance</option>
+            <option v-for="other in otherInstances" :key="other.id" :value="other.id">{{ other.name }}</option>
+          </select>
+          <button class="btn btn--secondary" :disabled="!optionsSource || copyingOptions" @click="copyOptions">
+            {{ copyingOptions ? 'Copying' : 'Copy options' }}
+          </button>
+        </div>
+        <span class="form-hint">Replaces key binds, video settings, sound levels and the server list of this instance.</span>
       </div>
 
       <div class="panel settings-tab__card settings-tab__card--wide">
@@ -170,7 +196,9 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { open } from '@tauri-apps/plugin-dialog'
 import InstanceIconPicker from '@/components/instance/InstanceIconPicker.vue'
-import { fetchVersions, getInstanceSettings, getLoaderVersions, getSystemInfo, saveInstanceSettings } from '@/api'
+import ToggleRow from '@/components/ToggleRow.vue'
+import { isWindows } from '@/utils/platform'
+import { copyGameOptions, fetchVersions, getInstanceSettings, getLoaderVersions, getSystemInfo, saveInstanceSettings } from '@/api'
 import { useInstanceStore } from '@/stores/instances'
 import { useNotificationsStore } from '@/stores/notifications'
 import { loaderLabel } from '@/utils/format'
@@ -191,8 +219,16 @@ const defaults: InstanceSettings = {
   java_path: null,
   extra_jvm_args: [],
   extra_game_args: [],
-  quick_play_server: null
+  quick_play_server: null,
+  sandbox: false,
+  sandbox_network: true,
+  sandbox_lan: false
 }
+
+const sandboxSupported = isWindows()
+const optionsSource = ref('')
+const copyingOptions = ref(false)
+const otherInstances = computed(() => instanceStore.instances.filter((i) => i.id !== props.instance.id))
 
 const settings = reactive<InstanceSettings>({ ...defaults })
 const general = reactive({ name: '', group: '', description: '' })
@@ -317,6 +353,19 @@ async function save() {
   }
 }
 
+async function copyOptions() {
+  copyingOptions.value = true
+  try {
+    await copyGameOptions(optionsSource.value, props.instance.id)
+    notifications.notifySuccess('Game options copied', `From ${instanceStore.byId(optionsSource.value)?.name ?? 'the other instance'}.`)
+    optionsSource.value = ''
+  } catch (e) {
+    notifications.notifyError('Could not copy the game options', String(e))
+  } finally {
+    copyingOptions.value = false
+  }
+}
+
 async function pickJava() {
   try {
     const windows = system.value ? system.value.os === 'windows' : navigator.userAgent.includes('Windows')
@@ -419,6 +468,10 @@ defineExpose({ dirty })
   gap: 1rem;
 }
 
+.settings-tab__grid > :nth-child(-n + 2) {
+  grid-row: span 2;
+}
+
 .settings-tab__card {
   display: flex;
   flex-direction: column;
@@ -441,7 +494,7 @@ defineExpose({ dirty })
 }
 
 .settings-tab__memory-value {
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 1rem;
   color: var(--accent);
 }
@@ -493,7 +546,7 @@ defineExpose({ dirty })
 
   summary {
     cursor: pointer;
-    font-family: var(--font-pixel);
+    font-family: var(--font-ui);
     font-size: 0.85rem;
     color: var(--accent);
   }

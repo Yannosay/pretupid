@@ -1,253 +1,371 @@
 <template>
   <div v-if="modelValue" class="modal-overlay" v-backdrop-close="close">
-    <div class="modal">
-      <div class="modal__header">
-        <h2 class="modal__title">Settings</h2>
-        <button class="modal__close" @click="close">×</button>
-      </div>
+    <div class="modal settings" role="dialog" aria-modal="true" aria-label="Settings">
+      <nav class="settings__nav" aria-label="Settings sections">
+        <h2 class="settings__title">Settings</h2>
+        <button
+          v-for="entry in sections"
+          :key="entry.id"
+          class="settings__nav-item"
+          :class="{ 'settings__nav-item--active': section === entry.id }"
+          :aria-current="section === entry.id ? 'page' : undefined"
+          @click="section = entry.id"
+        >
+          <AppIcon :name="entry.icon" :size="16" />
+          {{ entry.label }}
+        </button>
+        <span v-if="appInfo" class="settings__version">Version {{ appInfo.version }}</span>
+      </nav>
 
-      <div class="modal__body">
-        <section class="section">
-          <h3 class="section__title section__title--sm">Theme</h3>
-          <div class="theme-toggle">
-            <button
-              class="theme-toggle__btn"
-              :class="{ 'theme-toggle__btn--active': settings.theme === 'dark' }"
-              @click="settingsStore.setTheme('dark')"
-            >
-              Dark
-            </button>
-            <button
-              class="theme-toggle__btn"
-              :class="{ 'theme-toggle__btn--active': settings.theme === 'light' }"
-              @click="settingsStore.setTheme('light')"
-            >
-              Light
-            </button>
-          </div>
-        </section>
+      <div class="settings__content">
+        <button class="modal__close settings__close" aria-label="Close" @click="close"><AppIcon name="x" :size="18" /></button>
 
-        <section class="section">
-          <h3 class="section__title section__title--sm">Accent Color</h3>
-          <div class="color-presets">
-            <button
-              v-for="color in presetColors"
-              :key="color"
-              class="color-preset"
-              :style="{ backgroundColor: color }"
-              :class="{ 'color-preset--selected': settings.accentColor.toLowerCase() === color }"
-              :aria-label="`Use accent ${color}`"
-              @click="settingsStore.setAccentColor(color)"
-            />
-            <button
-              class="color-preset color-preset--custom"
-              :class="{ 'color-preset--selected': customAccent }"
-              :aria-expanded="customOpen"
-              aria-label="Custom accent color"
-              title="Custom color"
-              @click="customOpen = !customOpen"
-            >
-              <span v-if="customAccent" class="color-preset__fill" :style="{ backgroundColor: settings.accentColor }" />
-            </button>
-          </div>
-          <div v-if="customOpen" class="custom-color">
-            <ColorPicker :model-value="settings.accentColor" @update:model-value="settingsStore.setAccentColor" />
-          </div>
-        </section>
-
-        <section class="section">
-          <h3 class="section__title section__title--sm">Font</h3>
-          <div class="theme-toggle">
-            <button
-              v-for="option in fontOptions"
-              :key="option.value"
-              class="theme-toggle__btn"
-              :class="{ 'theme-toggle__btn--active': settings.font === option.value }"
-              @click="chooseFont(option.value)"
-            >
-              {{ option.label }}
-              <span v-if="option.recommended" class="theme-toggle__tag">Best</span>
-            </button>
-          </div>
-          <p v-if="settings.font === 'custom' && settings.customFontPath" class="settings-font__path">
-            {{ settings.customFontPath.split(/[\/]/).pop() }}
-          </p>
-        </section>
-
-        <section class="section">
-          <h3 class="section__title section__title--sm">Home</h3>
-          <label class="settings-checkbox">
-            <input
-              type="checkbox"
-              class="settings-checkbox__input"
-              :checked="settings.sceneryMotion"
-              @change="settingsStore.setSceneryMotion(($event.target as HTMLInputElement).checked)"
-            />
-            <span class="settings-checkbox__box" aria-hidden="true"></span>
-            <span class="settings-checkbox__label">Animated landscape</span>
-          </label>
-        </section>
-
-        <section class="section">
-          <h3 class="section__title section__title--sm">Corner Style</h3>
-          <div class="corner-toggle">
-            <button
-              class="corner-toggle__btn"
-              :class="{ 'corner-toggle__btn--active': edgeStyle === 'blocky' }"
-              @click="setEdgeStyle('blocky')"
-            >
-              <span class="corner-toggle__icon corner-toggle__icon--blocky" />
-              Blocky
-            </button>
-            <button
-              class="corner-toggle__btn"
-              :class="{ 'corner-toggle__btn--active': edgeStyle === 'rounded' }"
-              @click="setEdgeStyle('rounded')"
-            >
-              <span class="corner-toggle__icon corner-toggle__icon--rounded" />
-              Rounded
-            </button>
-          </div>
-
-          <div v-if="edgeStyle === 'rounded'" class="rounding-control">
-            <input
-              type="range"
-              min="1"
-              max="16"
-              step="1"
-              :value="cornerRadius"
-              @input="updateCornerRadius(($event.target as HTMLInputElement).value)"
-              class="rounding-slider"
-            />
-            <div class="rounding-preview">
-              <div
-                class="rounding-preview__box"
-                :style="{ borderRadius: `${cornerRadius}px` }"
-              />
-              <span class="rounding-preview__value">{{ cornerRadius }}px</span>
-            </div>
-          </div>
-        </section>
-
-        <section class="section">
-          <h3 class="section__title section__title--sm">Minecraft Versions</h3>
-          <label class="settings-checkbox">
-            <input v-model="showSnapshots" type="checkbox" class="settings-checkbox__input" />
-            <span class="settings-checkbox__box" aria-hidden="true"></span>
-            <span class="settings-checkbox__label">Show non-release versions</span>
-          </label>
-        </section>
-
-        <section class="section">
-          <h3 class="section__title section__title--sm">Updates</h3>
-          <label class="settings-checkbox">
-            <input v-model="autoUpdate" type="checkbox" class="settings-checkbox__input" />
-            <span class="settings-checkbox__box" aria-hidden="true"></span>
-            <span class="settings-checkbox__label">Automatically check for updates</span>
-          </label>
-
-          <div v-if="updaterStore.updateAvailable && updaterStore.updateInfo" class="update-banner">
-            <div class="update-banner__info">
-              <span class="update-banner__version">Pretupid {{ updaterStore.updateInfo.version }}</span>
-              <span class="update-banner__status">Ready to install</span>
-            </div>
-            <div class="update-banner__actions">
-              <button class="btn btn--ghost btn--small" @click="updaterStore.deferUpdate">Remind me later</button>
-              <button class="btn btn--small" :disabled="updaterStore.installing" @click="updaterStore.installPending()">
-                {{ updaterStore.installing ? 'Installing...' : 'Install Now' }}
+        <template v-if="section === 'appearance'">
+          <h3 class="settings__heading">Appearance</h3>
+          <div class="setting-block">
+            <span class="setting-block__label">Theme</span>
+            <div class="palettes">
+              <button
+                v-for="palette in PALETTES"
+                :key="palette.value"
+                class="palette"
+                :class="{ 'palette--active': settings.theme === 'dark' && settings.palette === palette.value }"
+                :aria-pressed="settings.theme === 'dark' && settings.palette === palette.value"
+                @click="usePalette(palette.value)"
+              >
+                <span class="palette__preview" :style="{ backgroundColor: palette.swatch[0] }">
+                  <span :style="{ backgroundColor: palette.swatch[1], borderColor: palette.swatch[2] }" />
+                  <span :style="{ backgroundColor: settings.accentColor }" />
+                </span>
+                {{ palette.label }}
+              </button>
+              <button
+                class="palette"
+                :class="{ 'palette--active': settings.theme === 'light' }"
+                :aria-pressed="settings.theme === 'light'"
+                @click="settingsStore.setTheme('light')"
+              >
+                <span class="palette__preview palette__preview--light">
+                  <span />
+                  <span :style="{ backgroundColor: settings.accentColor }" />
+                </span>
+                Quartz
               </button>
             </div>
-            <div v-if="updaterStore.installing" class="update-progress">
-              <div class="update-progress__bar">
-                <div class="update-progress__fill" :style="{ width: `${updaterStore.downloadProgress}%` }" />
-              </div>
-              <span class="update-progress__text">{{ updaterStore.downloadProgress }}%</span>
-            </div>
           </div>
 
-          <div v-else class="update-actions">
-            <button class="btn btn--ghost btn--small" :disabled="updaterStore.checking" @click="checkForUpdates">
-              {{ updaterStore.checking ? 'Checking...' : 'Check for Updates' }}
-            </button>
-          </div>
-        </section>
-
-        <section class="section">
-          <h3 class="section__title section__title--sm">Java</h3>
-          <div class="java-settings">
-            <div class="form-group">
-              <label class="form-label">Default Java Path</label>
-              <div class="java-path-row">
-                <input v-model="javaPath" class="input" placeholder="Auto-detect" @change="saveJavaSettings" />
-                <button class="btn btn--ghost btn--small" @click="resetJavaPath">Reset</button>
-              </div>
-            </div>
-            <label class="settings-checkbox">
-              <input
-                v-model="autoInstallJava"
-                type="checkbox"
-                class="settings-checkbox__input"
-                @change="saveJavaSettings"
+          <div class="setting-block">
+            <span class="setting-block__label">Accent color</span>
+            <div class="swatches">
+              <button
+                v-for="color in accents"
+                :key="color"
+                class="swatch"
+                :style="{ backgroundColor: color }"
+                :class="{ 'swatch--active': settings.accentColor.toLowerCase() === color }"
+                :aria-label="`Use accent ${color}`"
+                @click="settingsStore.setAccentColor(color)"
               />
-              <span class="settings-checkbox__box" aria-hidden="true"></span>
-              <span class="settings-checkbox__label">Auto-install required Java version</span>
-            </label>
+              <button class="btn btn--secondary btn--small" :aria-expanded="customOpen" @click="customOpen = !customOpen">
+                <span class="swatch__dot" :style="{ backgroundColor: settings.accentColor }" />
+                Custom
+              </button>
+            </div>
+            <div v-if="customOpen" class="settings__picker">
+              <ColorPicker :model-value="settings.accentColor" @update:model-value="settingsStore.setAccentColor" />
+            </div>
           </div>
-        </section>
 
-        <section class="section">
-          <button class="btn btn--danger" @click="resetSettings">Reset to Defaults</button>
-        </section>
+          <div class="setting-row">
+            <label class="setting-row__label" for="setting-corners">Corner radius</label>
+            <div class="slider">
+              <input
+                id="setting-corners"
+                type="range"
+                min="0"
+                :max="MAX_EDGE_RADIUS"
+                :value="settings.edgeRadius"
+                @input="settingsStore.setEdgeRadius(numberOf($event))"
+              />
+              <output>{{ settings.edgeRadius === 0 ? 'Square' : `${settings.edgeRadius} px` }}</output>
+            </div>
+          </div>
 
-        <footer v-if="appInfo" class="modal__footer">
-          <span class="modal__footer-text">{{ appInfo.name }}</span>
-          <span class="modal__footer-version">v{{ appInfo.version }}</span>
-          <nav class="settings-legal" aria-label="Legal">
-            <button v-for="link in LEGAL_LINKS" :key="link.url" class="settings-legal__link" @click="openLink(link.url)">
-              {{ link.label }}
+          <div class="setting-row">
+            <label class="setting-row__label" for="setting-scale">Interface size</label>
+            <div class="slider">
+              <input
+                id="setting-scale"
+                type="range"
+                :min="UI_SCALE.min"
+                :max="UI_SCALE.max"
+                :step="UI_SCALE.step"
+                :value="settings.uiScale"
+                @change="settingsStore.set('uiScale', numberOf($event))"
+              />
+              <output>{{ settings.uiScale }}%</output>
+            </div>
+          </div>
+
+          <div class="setting-block">
+            <span class="setting-block__label">Font</span>
+            <div class="segmented">
+              <button
+                v-for="option in fonts"
+                :key="option.value"
+                class="segmented__option"
+                :class="{ 'segmented__option--active': settings.font === option.value }"
+                @click="chooseFont(option.value)"
+              >
+                {{ option.label }}
+              </button>
+            </div>
+            <span v-if="settings.font === 'custom' && settings.customFontPath" class="setting-row__note">{{ fileName(settings.customFontPath) }}</span>
+          </div>
+
+          <ToggleRow
+            label="Interface animations"
+            :model-value="settings.motion === 'full'"
+            @update:model-value="settingsStore.set('motion', $event ? 'full' : 'reduced')"
+          />
+        </template>
+
+        <template v-else-if="section === 'layout'">
+          <h3 class="settings__heading">Layout</h3>
+          <div class="setting-block">
+            <span class="setting-block__label">Header background</span>
+            <div class="segmented">
+              <button
+                v-for="option in backgrounds"
+                :key="option.value"
+                class="segmented__option"
+                :class="{ 'segmented__option--active': settings.background === option.value }"
+                @click="chooseBackground(option.value)"
+              >
+                {{ option.label }}
+              </button>
+            </div>
+          </div>
+          <template v-if="settings.background === 'image' && settings.backgroundImage">
+            <div class="setting-row">
+              <span class="setting-row__label">{{ fileName(settings.backgroundImage) }}</span>
+              <button class="btn btn--secondary btn--small" @click="pickBackground">Change image</button>
+            </div>
+            <div class="setting-row">
+              <label class="setting-row__label" for="setting-dim">Darken image</label>
+              <div class="slider">
+                <input id="setting-dim" type="range" min="0" max="85" step="5" :value="settings.backgroundDim" @input="settingsStore.set('backgroundDim', numberOf($event))" />
+                <output>{{ settings.backgroundDim }}%</output>
+              </div>
+            </div>
+          </template>
+          <ToggleRow
+            v-if="settings.background === 'scenery'"
+            label="Moving landscape"
+            :model-value="settings.sceneryMotion"
+            :disabled="settings.motion === 'reduced'"
+            @update:model-value="settingsStore.set('sceneryMotion', $event)"
+          />
+          <ToggleRow label="Compact sidebar" :model-value="settings.sidebarCompact" @update:model-value="settingsStore.set('sidebarCompact', $event)" />
+        </template>
+
+        <template v-else-if="section === 'game'">
+          <h3 class="settings__heading">Game</h3>
+          <ToggleRow label="Back up worlds before playing" :model-value="global.backup_worlds" @update:model-value="saveGlobal({ backup_worlds: $event })" />
+          <ToggleRow label="Hide the launcher while playing" :model-value="global.hide_while_playing" @update:model-value="saveGlobal({ hide_while_playing: $event })" />
+          <ToggleRow label="Show snapshots and other pre-releases" :model-value="global.show_snapshots" @update:model-value="saveGlobal({ show_snapshots: $event })" />
+          <ToggleRow
+            v-if="sandboxSupported"
+            label="Turn on Sandbox Mode for new instances (Beta)"
+            :model-value="global.sandbox_new_instances"
+            @update:model-value="saveGlobal({ sandbox_new_instances: $event })"
+          />
+          <h3 class="settings__heading">Java</h3>
+          <ToggleRow label="Install the required Java automatically" :model-value="global.auto_install_java" @update:model-value="saveGlobal({ auto_install_java: $event })" />
+          <div class="setting-block">
+            <label class="setting-block__label" for="setting-java">Java executable</label>
+            <div class="settings__path">
+              <input id="setting-java" v-model="javaPath" class="input" placeholder="Automatic" spellcheck="false" @change="saveJava" />
+              <button class="btn btn--secondary" @click="pickJava">Browse</button>
+              <button v-if="javaPath" class="btn btn--ghost" @click="clearJava">Reset</button>
+            </div>
+          </div>
+        </template>
+
+        <template v-else>
+          <h3 class="settings__heading">Updates</h3>
+          <ToggleRow label="Check for updates automatically" :model-value="global.auto_update_enabled" @update:model-value="saveGlobal({ auto_update_enabled: $event })" />
+          <div class="setting-row">
+            <span class="setting-row__label">
+              {{ updaterStore.updateAvailable && updaterStore.updateInfo ? `Version ${updaterStore.updateInfo.version} is ready to install` : `Pretupid Launcher ${appInfo?.version ?? ''}` }}
+            </span>
+            <button
+              v-if="updaterStore.updateAvailable"
+              class="btn btn--small"
+              :disabled="updaterStore.installing"
+              @click="updaterStore.installPending()"
+            >
+              {{ updaterStore.installing ? `Installing ${updaterStore.downloadProgress}%` : 'Install update' }}
             </button>
-          </nav>
-        </footer>
+            <button v-else class="btn btn--secondary btn--small" :disabled="updaterStore.checking" @click="updaterStore.checkForUpdates(true)">
+              {{ updaterStore.checking ? 'Checking' : 'Check for updates' }}
+            </button>
+          </div>
+          <h3 class="settings__heading">Legal</h3>
+          <div class="settings__links">
+            <button v-for="link in LEGAL_LINKS" :key="link.url" class="btn btn--ghost btn--small" @click="openLink(link.url)">{{ link.label }}</button>
+          </div>
+          <h3 class="settings__heading">Reset</h3>
+          <div class="setting-row">
+            <span class="setting-row__label">Restore every launcher setting to its default</span>
+            <button class="btn btn--danger btn--small" @click="confirmReset = true">Reset settings</button>
+          </div>
+        </template>
       </div>
     </div>
+
+    <ConfirmDialog
+      v-if="confirmReset"
+      title="Reset settings"
+      message="Appearance, layout, game and update settings return to their defaults. Instances are not changed."
+      confirm-label="Reset settings"
+      danger
+      @cancel="confirmReset = false"
+      @confirm="resetSettings"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { vBackdropClose } from '@ui/backdropClose'
-import { useEscapeKey } from '@/composables/useEscapeKey'
-import ColorPicker from '@ui/ColorPicker.vue'
-import { useSettingsStore } from '@/stores/settings'
-import { getGlobalSettings, saveGlobalSettings, getAppInfo, openExternalLink } from '@/api'
-import { LEGAL_LINKS } from '@/config'
-import { useUpdaterStore } from '@/stores/updater'
-import { useNotificationsStore } from '@/stores/notifications'
-import { computed, ref, onMounted } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { open } from '@tauri-apps/plugin-dialog'
-import type { FontChoice } from '@/stores/settings'
+import { vBackdropClose } from '@ui/backdropClose'
+import ColorPicker from '@ui/ColorPicker.vue'
+import AppIcon, { type IconName } from '@/components/AppIcon.vue'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import ToggleRow from '@/components/ToggleRow.vue'
+import { getAppInfo, openExternalLink, type AppInfo } from '@/api'
+import { useEscapeKey } from '@/composables/useEscapeKey'
+import { LEGAL_LINKS } from '@/config'
+import { useNotificationsStore } from '@/stores/notifications'
+import {
+  MAX_EDGE_RADIUS,
+  PALETTES,
+  UI_SCALE,
+  useSettingsStore,
+  type Background,
+  type FontChoice,
+  type Palette
+} from '@/stores/settings'
+import { useUpdaterStore } from '@/stores/updater'
+import type { GlobalSettings } from '@/types'
+import { isWindows } from '@/utils/platform'
 
-const props = defineProps<{
-  modelValue: boolean
-}>()
+type Section = 'appearance' | 'layout' | 'game' | 'about'
 
-const emit = defineEmits<{
-  (e: 'update:modelValue', value: boolean): void
-}>()
+const props = defineProps<{ modelValue: boolean }>()
+const emit = defineEmits<{ (e: 'update:modelValue', value: boolean): void }>()
 
 const settingsStore = useSettingsStore()
 const updaterStore = useUpdaterStore()
 const notifications = useNotificationsStore()
+
 const settings = computed(() => settingsStore.settings)
-
-const presetColors = ['#4a9eff', '#7c5cff', '#e879f9', '#f87171', '#fb923c', '#facc15', '#4ade80', '#2dd4bf']
+const global = computed(() => settingsStore.settings.globalSettings)
+const section = ref<Section>('appearance')
 const customOpen = ref(false)
-const customAccent = computed(() => !presetColors.includes(settings.value.accentColor.toLowerCase()))
+const confirmReset = ref(false)
+const javaPath = ref('')
+const appInfo = ref<AppInfo | null>(null)
+const sandboxSupported = isWindows()
 
-const fontOptions: { value: FontChoice; label: string; recommended?: boolean }[] = [
-  { value: 'minecraft', label: 'Minecraft', recommended: true },
-  { value: 'press-start', label: 'Press Start' },
-  { value: 'custom', label: 'Custom font' }
+const sections: { id: Section; label: string; icon: IconName }[] = [
+  { id: 'appearance', label: 'Appearance', icon: 'palette' },
+  { id: 'layout', label: 'Layout', icon: 'panel' },
+  { id: 'game', label: 'Game and Java', icon: 'play' },
+  { id: 'about', label: 'Updates and about', icon: 'info' }
 ]
+
+const accents = ['#4a9eff', '#7c5cff', '#d96bd3', '#f0716c', '#ee8b3a', '#e2b93b', '#4fc36f', '#2fb8a6']
+
+const fonts: { value: FontChoice; label: string }[] = [
+  { value: 'minecraft', label: 'Minecraft' },
+  { value: 'clean', label: 'Clean' },
+  { value: 'press-start', label: 'Press Start' },
+  { value: 'custom', label: 'Custom' }
+]
+
+const backgrounds: { value: Background; label: string }[] = [
+  { value: 'scenery', label: 'Landscape' },
+  { value: 'image', label: 'Own image' },
+  { value: 'plain', label: 'None' }
+]
+
+function numberOf(event: Event): number {
+  return Number((event.target as HTMLInputElement).value)
+}
+
+function fileName(path: string): string {
+  return path.split(/[\\/]/).pop() ?? path
+}
+
+function usePalette(palette: Palette) {
+  settingsStore.set('palette', palette)
+  settingsStore.setTheme('dark')
+}
+
+async function pickFile(name: string, extensions: string[]): Promise<string | null> {
+  try {
+    const selected = await open({ multiple: false, directory: false, filters: extensions.length ? [{ name, extensions }] : undefined })
+    return typeof selected === 'string' ? selected : null
+  } catch (e) {
+    notifications.notifyError('Could not open file picker', String(e))
+    return null
+  }
+}
+
+async function chooseFont(font: FontChoice) {
+  if (font !== 'custom') {
+    settingsStore.set('font', font)
+    return
+  }
+  const path = await pickFile('Fonts', ['ttf', 'otf', 'woff', 'woff2'])
+  if (path) settingsStore.setCustomFontPath(path)
+}
+
+async function pickBackground() {
+  const path = await pickFile('Images', ['png', 'jpg', 'jpeg', 'webp'])
+  if (path) settingsStore.setBackgroundImage(path)
+}
+
+async function chooseBackground(background: Background) {
+  if (background === 'image' && !settings.value.backgroundImage) await pickBackground()
+  else settingsStore.set('background', background)
+}
+
+async function saveGlobal(change: Partial<GlobalSettings>) {
+  try {
+    await settingsStore.updateGlobalSettings(change)
+  } catch (e) {
+    notifications.notifyError('Could not save settings', String(e))
+  }
+}
+
+async function saveJava() {
+  await saveGlobal({ default_java_path: javaPath.value.trim() || null })
+}
+
+async function pickJava() {
+  const path = await pickFile('Java', isWindows() ? ['exe'] : [])
+  if (!path) return
+  javaPath.value = path
+  await saveJava()
+}
+
+async function clearJava() {
+  javaPath.value = ''
+  await saveJava()
+}
 
 async function openLink(url: string) {
   try {
@@ -257,441 +375,239 @@ async function openLink(url: string) {
   }
 }
 
-async function chooseFont(font: FontChoice) {
-  if (font !== 'custom') {
-    settingsStore.setFont(font)
-    return
-  }
+async function resetSettings() {
+  confirmReset.value = false
   try {
-    const selected = await open({
-      multiple: false,
-      directory: false,
-      filters: [{ name: 'Fonts', extensions: ['ttf', 'otf', 'woff', 'woff2'] }]
-    })
-    if (typeof selected === 'string') {
-      settingsStore.setCustomFontPath(selected)
-    }
+    await settingsStore.resetToDefaults()
+    javaPath.value = ''
+    notifications.notifyInfo('Settings reset', 'Every launcher setting is back to its default.')
   } catch (e) {
-    notifications.notifyError('Could not open file picker', String(e))
+    notifications.notifyError('Could not reset settings', String(e))
   }
-}
-
-const edgeStyle = computed(() => (settings.value.edgeRadius === 0 ? 'blocky' : 'rounded'))
-
-const cornerRadius = computed(() => {
-  const radius = settings.value.edgeRadius
-  return radius === 0 ? settings.value.lastRoundedRadius : radius
-})
-
-const showSnapshots = computed({
-  get: () => settings.value.globalSettings.show_snapshots,
-  set: (value: boolean) => {
-    settingsStore.setGlobalSettings({
-      ...settings.value.globalSettings,
-      show_snapshots: value
-    })
-    saveJavaSettings()
-  }
-})
-
-const autoUpdate = computed({
-  get: () => settings.value.globalSettings.auto_update_enabled,
-  set: (value: boolean) => {
-    settingsStore.setGlobalSettings({
-      ...settings.value.globalSettings,
-      auto_update_enabled: value
-    })
-    saveJavaSettings()
-  }
-})
-
-function setEdgeStyle(style: 'blocky' | 'rounded') {
-  settingsStore.setEdgeStyle(style)
-}
-
-function updateCornerRadius(value: string) {
-  settingsStore.setEdgeRadius(parseInt(value, 10))
-}
-
-const javaPath = ref<string>('')
-const appInfo = ref<{ name: string; version: string } | null>(null)
-const autoInstallJava = ref(true)
-
-onMounted(async () => {
-  try {
-    appInfo.value = await getAppInfo()
-    const gs = await getGlobalSettings()
-    javaPath.value = gs.default_java_path ?? ''
-    autoInstallJava.value = gs.auto_install_java
-
-    settingsStore.setGlobalSettings({
-      ...settings.value.globalSettings,
-      show_snapshots: gs.show_snapshots,
-      default_java_path: gs.default_java_path,
-      auto_install_java: gs.auto_install_java,
-      auto_update_enabled: gs.auto_update_enabled ?? true
-    })
-  } catch (e) {
-    console.error(e)
-  }
-})
-
-async function saveJavaSettings() {
-  try {
-    const globalSettings = {
-      default_java_path: javaPath.value.trim() || null,
-      auto_install_java: autoInstallJava.value,
-      show_snapshots: settings.value.globalSettings.show_snapshots,
-      auto_update_enabled: settings.value.globalSettings.auto_update_enabled
-    }
-    await saveGlobalSettings(globalSettings)
-    settingsStore.setGlobalSettings(globalSettings)
-  } catch (e) {
-    notifications.notifyError('Failed to save settings', String(e))
-  }
-}
-
-function checkForUpdates() {
-  updaterStore.checkForUpdates(true)
-}
-
-function resetJavaPath() {
-  javaPath.value = ''
-  saveJavaSettings()
-}
-
-function resetSettings() {
-  settingsStore.resetToDefaults()
-  javaPath.value = ''
-  autoInstallJava.value = true
-  saveJavaSettings()
-  notifications.notifyInfo('Settings reset', 'Defaults have been restored.')
 }
 
 function close() {
   emit('update:modelValue', false)
 }
-useEscapeKey(() => props.modelValue, close)
+
+useEscapeKey(() => props.modelValue && !confirmReset.value, close)
+
+watch(
+  () => props.modelValue,
+  async (visible) => {
+    if (!visible) return
+    try {
+      await settingsStore.loadGlobalSettings()
+      appInfo.value ??= await getAppInfo()
+    } catch (e) {
+      notifications.notifyError('Could not load settings', String(e))
+    }
+    javaPath.value = global.value.default_java_path ?? ''
+  },
+  { immediate: true }
+)
 </script>
 
 <style scoped lang="scss">
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background-color: rgba(0, 0, 0, 0.6);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 2500;
+.settings {
+  flex-direction: row;
+  max-width: 860px;
+  height: min(620px, calc(100vh - 3rem));
 }
 
-.modal {
-  background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  border-radius: var(--edge-radius);
-  width: 90%;
-  max-width: 560px;
-  max-height: 85vh;
+.settings__nav {
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  gap: 0.15rem;
+  width: 208px;
+  flex-shrink: 0;
+  padding: 1.1rem 0.75rem;
+  background-color: var(--bg-primary);
+  border-right: 1px solid var(--border-color);
 }
 
-.modal__header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 1.25rem 1.5rem;
-  border-bottom: 1px solid var(--border-color);
-  background-color: var(--bg-tertiary);
+.settings__title {
+  padding: 0 0.6rem 0.9rem;
+  font-size: 1.05rem;
 }
 
-.modal__title {
-  font-family: var(--font-pixel);
-  font-size: 0.9rem;
-  margin: 0;
-}
-
-.modal__close {
-  font-size: 1.75rem;
-  line-height: 1;
-  color: var(--text-secondary);
-  transition: color var(--transition-fast);
-  cursor: pointer;
-  border: none;
-  background: none;
-}
-
-.modal__close:hover {
-  color: var(--text-primary);
-}
-
-.modal__body {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-  overflow-y: auto;
-  padding: 1.5rem;
-}
-
-.theme-toggle,
-.corner-toggle {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.theme-toggle__btn,
-.corner-toggle__btn {
-  flex: 1;
+.settings__nav-item {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  justify-content: center;
-  padding: 0.75rem;
-  font-family: var(--font-body);
-  font-size: 1rem;
-  background-color: var(--bg-tertiary);
-  border: 1px solid var(--border-color);
-  border-radius: var(--edge-radius);
-  color: var(--text-primary);
-  cursor: pointer;
-  transition: background-color var(--transition-fast), border-color var(--transition-fast);
-}
-
-.theme-toggle__btn--active,
-.corner-toggle__btn--active {
-  background-color: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-text);
-}
-
-.theme-toggle__btn {
-  white-space: nowrap;
-}
-
-.theme-toggle__tag {
-  padding: 0.1rem 0.35rem;
-  font-family: var(--font-pixel);
-  font-size: 0.55rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  border: 1px solid currentColor;
-  border-radius: var(--edge-radius);
-  opacity: 0.85;
-}
-
-.color-presets {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.color-preset {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--edge-radius);
-  border: 1px solid var(--border-color);
-  cursor: pointer;
-  transition: transform var(--transition-fast), border-color var(--transition-fast);
-}
-
-.color-preset--selected {
-  border-color: var(--text-primary);
-  transform: scale(1.1);
-}
-
-.color-preset--custom {
-  position: relative;
-  overflow: hidden;
-  background: conic-gradient(#f87171, #facc15, #4ade80, #2dd4bf, #4a9eff, #7c5cff, #e879f9, #f87171);
-}
-
-.color-preset__fill {
-  position: absolute;
-  inset: 6px;
-  border-radius: var(--edge-radius);
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35);
-}
-
-.custom-color {
-  margin-top: 0.85rem;
-  padding: 0.85rem;
-  background-color: var(--bg-tertiary);
-  border: 1px solid var(--border-color);
-  border-radius: var(--edge-radius);
-}
-
-.corner-toggle__icon {
-  width: 20px;
-  height: 20px;
-  background-color: currentColor;
-}
-
-.corner-toggle__icon--blocky {
-  border-radius: 0;
-}
-
-.corner-toggle__icon--rounded {
-  border-radius: 6px;
-}
-
-.rounding-control {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  margin-top: 0.75rem;
-}
-
-.rounding-slider {
-  width: 100%;
-  accent-color: var(--accent);
-}
-
-.rounding-preview {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.rounding-preview__box {
-  width: 48px;
-  height: 48px;
-  background-color: var(--accent);
-  border: 1px solid var(--border-color);
-}
-
-.rounding-preview__value {
-  font-family: var(--font-body);
+  gap: 0.65rem;
+  padding: 0.55rem 0.6rem;
+  font-size: 0.92rem;
+  text-align: left;
   color: var(--text-secondary);
-}
-
-.java-settings {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.java-path-row {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-}
-
-.java-path-row .input {
-  flex: 1;
-}
-
-.modal__footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--border-color);
-}
-
-.modal__footer-text {
-  font-family: var(--font-pixel);
-  font-size: 0.85rem;
-  color: var(--text-secondary);
-}
-
-.modal__footer-version {
-  font-family: var(--font-pixel);
-  font-size: 0.85rem;
-  color: var(--accent);
-}
-
-.update-banner {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: 1rem;
-  background-color: var(--bg-tertiary);
-  border: 1px solid var(--accent);
   border-radius: var(--edge-radius);
-  margin-top: 0.5rem;
-}
-
-.update-banner__info {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.update-banner__version {
-  font-family: var(--font-pixel);
-  font-size: 0.85rem;
-  color: var(--accent);
-}
-
-.update-banner__status {
-  font-size: 0.85rem;
-  color: var(--text-secondary);
-}
-
-.update-banner__actions {
-  display: flex;
-  gap: 0.5rem;
-  justify-content: flex-end;
-}
-
-.update-progress {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.update-progress__bar {
-  flex: 1;
-  height: 8px;
-  background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  border-radius: var(--edge-radius);
-  overflow: hidden;
-}
-
-.update-progress__fill {
-  height: 100%;
-  background-color: var(--accent);
-  transition: width 0.2s ease;
-}
-
-.update-progress__text {
-  font-family: var(--font-body);
-  font-size: 0.85rem;
-  color: var(--text-secondary);
-  min-width: 40px;
-}
-
-.update-actions {
-  margin-top: 0.5rem;
-}
-
-.settings-font__path {
-  margin: 0.5rem 0 0;
-  font-size: 0.85rem;
-  color: var(--text-secondary);
-}
-
-.settings-legal {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-left: auto;
-}
-
-.settings-legal__link {
-  padding: 0;
-  font: inherit;
-  font-size: 0.85rem;
-  color: var(--text-secondary);
-  background: none;
-  border: none;
-  cursor: pointer;
 
   &:hover {
-    color: var(--accent);
+    color: var(--text-primary);
+    background-color: var(--bg-tertiary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+  }
+}
+
+.settings__nav-item--active {
+  font-weight: 600;
+  color: var(--text-primary);
+  background-color: var(--bg-tertiary);
+}
+
+.settings__version {
+  margin-top: auto;
+  padding: 0 0.6rem;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+}
+
+.settings__content {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 1.25rem 1.5rem 1.75rem;
+  overflow-y: auto;
+}
+
+.settings__close {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+}
+
+.settings__heading {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+
+  &:not(:first-of-type) {
+    margin-top: 1.75rem;
+  }
+}
+
+.settings__picker {
+  max-width: 340px;
+}
+
+.settings__path {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.settings__links {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: -0.75rem;
+}
+
+.palettes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 0.6rem;
+}
+
+.palette {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.35rem 0.35rem 0.45rem;
+  font-size: 0.85rem;
+  text-align: center;
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--edge-radius);
+
+  &:hover {
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.palette--active {
+  color: var(--text-primary);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.palette__preview {
+  position: relative;
+  display: block;
+  height: 46px;
+  overflow: hidden;
+  border-radius: calc(var(--edge-radius) * 0.6);
+
+  span:first-child {
+    position: absolute;
+    inset: 9px -1px -1px 26px;
+    background-color: #ffffff;
+    border: 1px solid #c9d0dc;
+  }
+
+  span:last-child {
+    position: absolute;
+    right: 8px;
+    bottom: 7px;
+    width: 22px;
+    height: 8px;
+  }
+}
+
+.palette__preview--light {
+  background-color: #eceef2;
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.swatch {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--edge-radius);
+
+  &:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 3px;
+  }
+}
+
+.swatch--active {
+  box-shadow: 0 0 0 2px var(--bg-elevated), 0 0 0 4px var(--text-primary);
+}
+
+.swatch__dot {
+  width: 12px;
+  height: 12px;
+  border-radius: calc(var(--edge-radius) / 2);
+}
+
+@media (max-width: 720px) {
+  .settings {
+    flex-direction: column;
+  }
+
+  .settings__nav {
+    flex-direction: row;
+    width: auto;
+    padding: 0.6rem;
+    overflow-x: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .settings__title,
+  .settings__version {
+    display: none;
   }
 }
 </style>

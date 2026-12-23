@@ -1,29 +1,28 @@
 <template>
   <div v-if="open" class="modal-overlay" v-backdrop-close="() => $emit('close')">
-    <div class="modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="site-settings-title">
       <div class="modal__header">
-        <h3 class="modal__title">Appearance</h3>
-        <button class="modal__close" @click="$emit('close')">×</button>
+        <h2 id="site-settings-title" class="modal__title">Appearance</h2>
+        <button type="button" class="modal__close" aria-label="Close" @click="$emit('close')">×</button>
       </div>
 
       <div class="modal__section">
         <h3 class="modal__section-title">Theme</h3>
-        <div class="theme-toggle">
+        <div class="themes" role="radiogroup" aria-label="Theme">
           <button
+            v-for="option in THEMES"
+            :key="option.id"
             type="button"
-            class="theme-toggle__btn"
-            :class="theme === 'dark' ? 'theme-toggle__btn--active' : ''"
-            @click="setTheme('dark')"
+            role="radio"
+            class="theme"
+            :class="{ 'theme--active': option.id === selectedTheme }"
+            :aria-checked="option.id === selectedTheme"
+            @click="chooseTheme(option.id)"
           >
-            Dark
-          </button>
-          <button
-            type="button"
-            class="theme-toggle__btn"
-            :class="theme === 'light' ? 'theme-toggle__btn--active' : ''"
-            @click="setTheme('light')"
-          >
-            Light
+            <span class="theme__swatch" aria-hidden="true">
+              <span v-for="color in option.swatch" :key="color" :style="{ backgroundColor: color }"></span>
+            </span>
+            {{ option.label }}
           </button>
         </div>
       </div>
@@ -58,57 +57,14 @@
       </div>
 
       <div class="modal__section">
-        <h3 class="modal__section-title">Corner style</h3>
-        <div class="corner-toggle">
-          <button
-            type="button"
-            class="corner-toggle__btn"
-            :class="corner === 'blocky' ? 'corner-toggle__btn--active' : ''"
-            @click="setCorner('blocky')"
-          >
-            <span class="corner-toggle__icon corner-toggle__icon--blocky"></span>
-            Blocky
-          </button>
-          <button
-            type="button"
-            class="corner-toggle__btn"
-            :class="corner === 'rounded' ? 'corner-toggle__btn--active' : ''"
-            @click="setCorner('rounded')"
-          >
-            <span class="corner-toggle__icon corner-toggle__icon--rounded"></span>
-            Rounded
-          </button>
-        </div>
-
-        <div class="rounding-control">
-          <input
-            v-model.number="cornerRadius"
-            type="range"
-            min="0"
-            max="12"
-            class="rounding-slider"
-            aria-label="Corner radius"
-            @input="setCornerRadius(cornerRadius)"
-          />
-          <div class="rounding-preview">
-            <span
-              class="rounding-preview__box"
-              :style="{ borderRadius: cornerRadius + 'px' }"
-            ></span>
-            <span class="rounding-preview__value">{{ cornerRadius }}px</span>
-          </div>
-        </div>
+        <h3 class="modal__section-title">Corners</h3>
+        <label class="corners">
+          <input v-model.number="cornerRadius" type="range" min="0" :max="MAX_RADIUS" class="slider" aria-label="Corner radius" @input="apply" />
+          <output>{{ cornerRadius === 0 ? 'Square' : `${cornerRadius} px` }}</output>
+        </label>
       </div>
 
-      <div class="modal__section modal__section--sync">
-        <h3 class="modal__section-title">Sync to desktop</h3>
-        <p class="modal__sync-hint">
-          Send these preferences to the Pretupid Launcher. The launcher will open and apply them.
-        </p>
-        <button type="button" class="btn modal__sync-btn" @click="syncToApp">
-          Sync to App
-        </button>
-      </div>
+      <button type="button" class="btn modal__sync" @click="syncToApp">Send to launcher</button>
     </div>
   </div>
 </template>
@@ -129,11 +85,21 @@ defineEmits<{
 
 const { syncSettings } = useLauncherBridge()
 
-const theme = ref<'dark' | 'light'>('dark')
+const THEMES = [
+  { id: 'deepslate', label: 'Deepslate', swatch: ['#15171c', '#1d2026', '#4a515f'] },
+  { id: 'obsidian', label: 'Obsidian', swatch: ['#120f18', '#1a1622', '#4c4160'] },
+  { id: 'black', label: 'Black', swatch: ['#000000', '#0d0d0f', '#3d3d43'] },
+  { id: 'nether', label: 'Nether', swatch: ['#1a1012', '#24171a', '#644047'] },
+  { id: 'warped', label: 'Warped', swatch: ['#0d1817', '#14211f', '#3e5d57'] },
+  { id: 'light', label: 'Quartz', swatch: ['#eceef2', '#ffffff', '#aeb6c4'] }
+]
+const MAX_RADIUS = 16
+const DEFAULT_RADIUS = 6
+
+const selectedTheme = ref('deepslate')
 const accent = ref('#4a9eff')
 const customOpen = ref(false)
-const corner = ref<'blocky' | 'rounded'>('blocky')
-const cornerRadius = ref(0)
+const cornerRadius = ref(DEFAULT_RADIUS)
 const presetColors = ['#4a9eff', '#4aff9e', '#ff6b6b', '#f9ca24', '#a29bfe', '#fd79a8']
 const STORAGE_KEY = 'pretupid-site-settings'
 
@@ -143,28 +109,23 @@ function apply() {
   root.style.setProperty('--accent', accent.value)
   root.style.setProperty('--accent-hover', shadeColor(accent.value, -20))
   root.style.setProperty('--accent-text', getContrastYIQ(accent.value))
-  root.style.setProperty(
-    '--edge-radius',
-    corner.value === 'blocky' ? '0px' : cornerRadius.value + 'px'
-  )
+  root.style.setProperty('--edge-radius', `${cornerRadius.value}px`)
 
-  root.dataset.theme = theme.value
-
-  if (typeof window !== 'undefined') {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
-        theme: theme.value,
-        accent: accent.value,
-        corner: corner.value,
-        cornerRadius: cornerRadius.value
-      })
-    )
+  root.dataset.theme = selectedTheme.value === 'light' ? 'light' : 'dark'
+  if (selectedTheme.value === 'light') {
+    delete root.dataset.palette
+  } else {
+    root.dataset.palette = selectedTheme.value
   }
+
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify({ palette: selectedTheme.value, accent: accent.value, cornerRadius: cornerRadius.value })
+  )
 }
 
-function setTheme(value: 'dark' | 'light') {
-  theme.value = value
+function chooseTheme(id: string) {
+  selectedTheme.value = id
   apply()
 }
 
@@ -173,27 +134,12 @@ function setAccent(color: string) {
   apply()
 }
 
-function setCorner(value: 'blocky' | 'rounded') {
-  corner.value = value
-  if (value === 'blocky') {
-    cornerRadius.value = 0
-  } else if (cornerRadius.value === 0) {
-    cornerRadius.value = 6
-  }
-  apply()
-}
-
-function setCornerRadius(value: number) {
-  cornerRadius.value = value
-  corner.value = value > 0 ? 'rounded' : 'blocky'
-  apply()
-}
-
 function syncToApp() {
   syncSettings({
-    theme: theme.value,
+    theme: selectedTheme.value === 'light' ? 'light' : 'dark',
+    palette: selectedTheme.value === 'light' ? '' : selectedTheme.value,
     accent: accent.value,
-    edge: corner.value === 'blocky' ? 0 : cornerRadius.value
+    edge: cornerRadius.value
   })
 }
 
@@ -219,10 +165,11 @@ onMounted(() => {
   if (saved) {
     try {
       const parsed = JSON.parse(saved)
-      theme.value = parsed.theme === 'light' ? 'light' : 'dark'
-      accent.value = typeof parsed.accent === 'string' ? parsed.accent : '#4a9eff'
-      corner.value = parsed.corner === 'rounded' ? 'rounded' : 'blocky'
-      cornerRadius.value = typeof parsed.cornerRadius === 'number' ? parsed.cornerRadius : 0
+      const palette = parsed.palette ?? (parsed.theme === 'light' ? 'light' : 'deepslate')
+      if (THEMES.some((option) => option.id === palette)) selectedTheme.value = palette
+      if (/^#[0-9a-f]{6}$/i.test(parsed.accent)) accent.value = parsed.accent
+      const radius = parsed.corner === 'blocky' ? 0 : Number(parsed.cornerRadius)
+      if (Number.isFinite(radius)) cornerRadius.value = Math.min(MAX_RADIUS, Math.max(0, Math.round(radius)))
     } catch {
       void 0
     }
@@ -238,7 +185,6 @@ onMounted(() => {
   position: fixed;
   inset: 0;
   background-color: rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -252,7 +198,7 @@ onMounted(() => {
   max-height: 85vh;
   overflow-y: auto;
   background-color: var(--bg-secondary);
-  border: 2px solid var(--border-color);
+  border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
   padding: 1.75rem;
   display: flex;
@@ -261,15 +207,15 @@ onMounted(() => {
 }
 
 .modal__header {
+  padding: 0;
+  border: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
 .modal__title {
-  font-family: var(--font-pixel);
-  font-weight: 700;
-  font-size: 1rem;
+  font-size: 1.25rem;
   margin: 0;
 }
 
@@ -296,41 +242,47 @@ onMounted(() => {
   font-family: var(--font-body);
   font-weight: 600;
   font-size: 0.85rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--text-secondary);
   margin: 0;
 }
 
-.theme-toggle,
-.corner-toggle {
-  display: flex;
-  gap: 0.5rem;
+.themes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
 }
 
-.theme-toggle__btn,
-.corner-toggle__btn {
-  flex: 1;
+.theme {
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
   gap: 0.5rem;
-  padding: 0.75rem;
-  font-family: var(--font-body);
-  font-size: 1.05rem;
-  background-color: var(--bg-tertiary);
-  border: 2px solid var(--border-color);
-  border-radius: var(--edge-radius);
+  padding: 0.5rem;
+  font-family: var(--font-ui);
+  font-size: 0.875rem;
+  text-align: left;
   color: var(--text-primary);
+  background-color: transparent;
+  border: 1px solid var(--border-color);
+  border-radius: var(--edge-radius);
   cursor: pointer;
-  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+
+  &:hover {
+    border-color: var(--border-strong);
+  }
 }
 
-.theme-toggle__btn--active,
-.corner-toggle__btn--active {
-  background-color: var(--accent);
+.theme--active,
+.theme--active:hover {
   border-color: var(--accent);
-  color: var(--accent-text);
+}
+
+.theme__swatch {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  height: 34px;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: calc(var(--edge-radius) * 0.6);
 }
 
 .color-presets {
@@ -343,15 +295,12 @@ onMounted(() => {
 .color-preset {
   width: 34px;
   height: 34px;
-  border: 2px solid var(--border-color);
+  border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
   cursor: pointer;
-  transition: transform var(--transition-fast), border-color var(--transition-fast);
+  transition: border-color var(--transition-fast);
 }
 
-.color-preset:hover {
-  transform: scale(1.1);
-}
 
 .color-preset--selected {
   border-color: var(--text-primary);
@@ -378,88 +327,23 @@ onMounted(() => {
   border-radius: var(--edge-radius);
 }
 
-.corner-toggle__icon {
-  width: 18px;
-  height: 18px;
-  border: 2px solid currentColor;
-  display: inline-block;
-}
-
-.corner-toggle__icon--blocky {
-  border-radius: 0;
-}
-
-.corner-toggle__icon--rounded {
-  border-radius: 6px;
-}
-
-.rounding-control {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.rounding-slider {
-  width: 100%;
-  height: 6px;
-  appearance: none;
-  background-color: var(--bg-tertiary);
-  border: 2px solid var(--border-color);
-  border-radius: 3px;
-  cursor: pointer;
-}
-
-.rounding-slider::-webkit-slider-thumb {
-  appearance: none;
-  width: 18px;
-  height: 18px;
-  background-color: var(--accent);
-  border: 2px solid var(--border-color);
-  border-radius: 3px;
-  cursor: pointer;
-}
-
-.rounding-slider::-moz-range-thumb {
-  width: 18px;
-  height: 18px;
-  background-color: var(--accent);
-  border: 2px solid var(--border-color);
-  border-radius: 3px;
-  cursor: pointer;
-}
-
-.rounding-preview {
+.corners {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 1rem;
+
+  .slider {
+    flex: 1;
+  }
+
+  output {
+    min-width: 4rem;
+    text-align: right;
+    color: var(--text-secondary);
+  }
 }
 
-.rounding-preview__box {
-  width: 56px;
-  height: 40px;
-  background-color: var(--accent);
-  border: 2px solid var(--border-color);
-  transition: border-radius var(--transition-normal);
-}
-
-.rounding-preview__value {
-  font-family: var(--font-body);
-  font-size: 1rem;
-  color: var(--text-secondary);
-}
-
-.modal__section--sync {
-  border-top: 2px solid var(--border-color);
-  padding-top: 1.25rem;
-}
-
-.modal__sync-hint {
-  margin: 0;
-  font-size: 0.95rem;
-  color: var(--text-secondary);
-}
-
-.modal__sync-btn {
+.modal__sync {
   align-self: flex-start;
 }
 </style>

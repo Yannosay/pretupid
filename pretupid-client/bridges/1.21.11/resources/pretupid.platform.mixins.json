@@ -13,6 +13,7 @@
 		"GameRendererAccess",
 		"GameRendererFovMixin",
 		"GameRendererPostEffectMixin",
+		"HeldItemRendererMixin",
 		"HudMixin",
 		"LevelRendererMixin",
 		"LightTextureMixin",

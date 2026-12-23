@@ -107,6 +107,16 @@ pub struct InstanceSettings {
     pub extra_game_args: Vec<String>,
     #[serde(default)]
     pub quick_play_server: Option<String>,
+    #[serde(default)]
+    pub sandbox: bool,
+    #[serde(default = "enabled")]
+    pub sandbox_network: bool,
+    #[serde(default)]
+    pub sandbox_lan: bool,
+}
+
+fn enabled() -> bool {
+    true
 }
 
 impl Default for InstanceSettings {
@@ -121,6 +131,9 @@ impl Default for InstanceSettings {
             extra_jvm_args: Vec::new(),
             extra_game_args: Vec::new(),
             quick_play_server: None,
+            sandbox: false,
+            sandbox_network: true,
+            sandbox_lan: false,
         }
     }
 }
@@ -142,6 +155,13 @@ pub struct InstanceMod {
     pub enabled: bool,
     #[sqlx(default)]
     pub sha1: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
+pub struct PlaySession {
+    pub instance_id: String,
+    pub started_at: String,
+    pub seconds: i64,
 }
 
 #[derive(Debug, Clone, Default)]

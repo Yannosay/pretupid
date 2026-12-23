@@ -8,9 +8,9 @@
     <div v-if="loadError" class="form-error form-error--block">{{ loadError }}</div>
 
     <template v-if="instance">
-      <header class="instance-view__header surface-dark">
-        <PixelScenery :seed="instance.id" :moving="settingsStore.settings.sceneryMotion" class="instance-view__scenery" />
-        <InstanceIcon :instance="instance" :size="88" class="instance-view__icon" />
+      <header class="instance-view__header" :class="settingsStore.settings.background === 'plain' ? 'instance-view__header--plain' : 'surface-dark'">
+        <HeroBackdrop :seed="instance.id" />
+        <InstanceIcon :instance="instance" :size="72" class="instance-view__icon" />
         <div class="instance-view__heading">
           <h1 class="instance-view__title" :title="instance.name">{{ instance.name }}</h1>
           <div class="instance-view__tags">
@@ -109,7 +109,7 @@
           :aria-selected="activeTab === tab.id"
           @click="setTab(tab.id)"
         >
-          <AppIcon :name="tab.icon" :size="14" />
+          <AppIcon :name="tab.icon" :size="16" />
           {{ tab.label }}
           <span v-if="tab.id === 'content' && contentCount !== null" class="tabs__count">{{ contentCount }}</span>
           <span v-if="tab.id === 'console' && state.running" class="instance-view__live" />
@@ -123,6 +123,9 @@
         @count="contentCount = $event"
       />
       <InstanceSettingsTab v-else-if="activeTab === 'settings'" :instance="instance" @updated="instance = $event" />
+      <InstanceWorldsTab v-else-if="activeTab === 'worlds'" :instance-id="instance.id" :locked="locked || state.running" />
+      <InstanceSnapshotsTab v-else-if="activeTab === 'snapshots'" :instance-id="instance.id" :locked="locked || state.running" @updated="applyRestored" />
+      <InstanceDiagnoseTab v-else-if="activeTab === 'diagnose'" :instance-id="instance.id" :locked="locked || state.running" />
       <InstanceConsoleTab v-else :instance-id="instance.id" />
     </template>
 
@@ -150,11 +153,14 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import AppIcon, { type IconName } from '@/components/AppIcon.vue'
 import InstanceIcon from '@/components/InstanceIcon.vue'
 import PlayButton from '@/components/PlayButton.vue'
-import PixelScenery from '@ui/PixelScenery.vue'
+import HeroBackdrop from '@/components/HeroBackdrop.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import DropdownMenu from '@/components/DropdownMenu.vue'
 import InstanceContentTab from '@/components/instance/InstanceContentTab.vue'
 import InstanceSettingsTab from '@/components/instance/InstanceSettingsTab.vue'
+import InstanceWorldsTab from '@/components/instance/InstanceWorldsTab.vue'
+import InstanceSnapshotsTab from '@/components/instance/InstanceSnapshotsTab.vue'
+import InstanceDiagnoseTab from '@/components/instance/InstanceDiagnoseTab.vue'
 import InstanceConsoleTab from '@/components/instance/InstanceConsoleTab.vue'
 import { exportInstanceModpack, getInstance, openInstanceFolder, repairInstanceMods, type RepairReport } from '@/api'
 import { useLaunchStore } from '@/stores/launch'
@@ -165,7 +171,7 @@ import { useSettingsStore } from '@/stores/settings'
 import { formatPlaytime, formatRelative, loaderLabel } from '@/utils/format'
 import type { Instance } from '@/types'
 
-type TabId = 'content' | 'settings' | 'console'
+type TabId = 'content' | 'worlds' | 'snapshots' | 'diagnose' | 'settings' | 'console'
 
 const route = useRoute()
 const router = useRouter()
@@ -185,13 +191,15 @@ const working = ref(false)
 
 const tabs: { id: TabId; label: string; icon: IconName }[] = [
   { id: 'content', label: 'Content', icon: 'puzzle' },
-  { id: 'settings', label: 'Settings', icon: 'sliders' },
-  { id: 'console', label: 'Console', icon: 'terminal' }
+  { id: 'worlds', label: 'Worlds', icon: 'globe' },
+  { id: 'snapshots', label: 'Snapshots', icon: 'history' },
+  { id: 'diagnose', label: 'Diagnose', icon: 'wrench' },
+  { id: 'console', label: 'Console', icon: 'terminal' },
+  { id: 'settings', label: 'Settings', icon: 'sliders' }
 ]
 
 function readTab(): TabId {
-  const tab = route.query.tab
-  return tab === 'settings' || tab === 'console' ? tab : 'content'
+  return tabs.find((tab) => tab.id === route.query.tab)?.id ?? 'content'
 }
 
 const activeTab = ref<TabId>(readTab())
@@ -208,6 +216,11 @@ function setTab(tab: TabId) {
 }
 
 watch(
+  () => route.query.tab,
+  () => (activeTab.value = readTab())
+)
+
+watch(
   () => state.value.running,
   (running) => {
     if (!running) refresh().catch(() => void 0)
@@ -217,9 +230,14 @@ watch(
 watch(
   () => state.value.crash,
   (crash) => {
-    if (crash) activeTab.value = 'console'
+    if (crash) setTab('console')
   }
 )
+
+function applyRestored(restored: Instance) {
+  instance.value = restored
+  instanceStore.load(true).catch(() => void 0)
+}
 
 async function refresh() {
   const id = String(route.params.id)
@@ -350,7 +368,7 @@ onMounted(async () => {
   align-items: center;
   gap: 0.4rem;
   align-self: flex-start;
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 0.85rem;
   color: var(--text-secondary);
   text-decoration: none;
@@ -373,18 +391,17 @@ onMounted(async () => {
   border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
 
-  > :not(.instance-view__scenery) {
+  > .instance-view__icon,
+  > .instance-view__heading,
+  > .instance-view__actions {
     position: relative;
     z-index: 1;
   }
 }
 
-.instance-view__scenery {
-  z-index: 0;
-}
-
-.instance-view__icon {
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+.instance-view__header--plain {
+  min-height: 0;
+  background-color: var(--bg-secondary);
 }
 
 .instance-view__heading {
@@ -397,14 +414,14 @@ onMounted(async () => {
 
 .instance-view__title {
   margin: 0;
+  display: -webkit-box;
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
   font-family: var(--font-pixel);
-  font-size: 1.6rem;
+  font-size: 1.5rem;
   line-height: 1.25;
-  color: #ffffff;
-  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35), 0 4px 18px rgba(0, 0, 0, 0.5);
 }
 
 .instance-view__tags {
@@ -419,8 +436,7 @@ onMounted(async () => {
   gap: 1rem;
   margin: 0;
   font-size: 0.88rem;
-  color: rgba(255, 255, 255, 0.82);
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+  color: var(--text-secondary);
 
   span {
     display: inline-flex;
@@ -435,10 +451,8 @@ onMounted(async () => {
   gap: 0.5rem;
 
   .icon-btn {
-    color: #ffffff;
-    background-color: rgba(0, 0, 0, 0.38);
-    border-color: rgba(255, 255, 255, 0.14);
-    backdrop-filter: blur(6px);
+    background-color: var(--bg-secondary);
+    border-color: var(--border-strong);
   }
 }
 

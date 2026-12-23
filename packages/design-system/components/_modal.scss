@@ -9,7 +9,6 @@
   justify-content: center;
   padding: 1.5rem;
   background-color: rgba(0, 0, 0, 0.62);
-  backdrop-filter: blur(3px);
   animation: pretupid-fade-in 0.12s ease-out;
 }
 
@@ -47,7 +46,7 @@
 
 .modal__title {
   margin: 0;
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 1rem;
 }
 

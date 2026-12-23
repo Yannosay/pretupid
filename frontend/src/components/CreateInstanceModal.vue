@@ -233,7 +233,7 @@ const loaderOptions: { value: LoaderChoice; label: string; hint: string; block: 
 
 const summary = computed(() => {
   const loaderPart = loader.value !== 'vanilla' && loaderVersion.value ? `${loaderName.value} ${loaderVersion.value}` : loaderName.value
-  return `Minecraft ${minecraftVersion.value || '…'} · ${loaderPart}`
+  return `Minecraft ${minecraftVersion.value || '…'}, ${loaderPart}`
 })
 
 const ICON_CHOICES = Object.keys(BLOCK_MATERIALS)
@@ -407,9 +407,7 @@ useEscapeKey(() => true, handleClose)
   align-items: center;
   gap: 1rem;
   padding: 1rem;
-  background:
-    linear-gradient(120deg, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
-    var(--bg-tertiary);
+  background-color: var(--bg-tertiary);
   border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
 }
@@ -424,7 +422,6 @@ useEscapeKey(() => true, handleClose)
   transition: transform var(--transition-fast);
 
   &:hover:not(:disabled) {
-    transform: rotate(-4deg) scale(1.04);
   }
 }
 
@@ -454,7 +451,7 @@ useEscapeKey(() => true, handleClose)
 .create__name {
   width: 100%;
   padding: 0.2rem 0;
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 1.2rem;
   color: var(--text-primary);
   background: none;
@@ -506,7 +503,7 @@ useEscapeKey(() => true, handleClose)
 
   summary {
     cursor: pointer;
-    font-family: var(--font-pixel);
+    font-family: var(--font-ui);
     font-size: 0.85rem;
     color: var(--text-secondary);
   }

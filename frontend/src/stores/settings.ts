@@ -2,26 +2,45 @@ import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
 import { emit } from '@tauri-apps/api/event'
 import { invoke } from '@tauri-apps/api/core'
-import { getGlobalSettings } from '@/api'
+import { getGlobalSettings, saveGlobalSettings } from '@/api'
+import type { GlobalSettings } from '@/types'
 
 export type Theme = 'dark' | 'light'
-export type FontChoice = 'minecraft' | 'press-start' | 'custom'
+export type Palette = 'deepslate' | 'obsidian' | 'black' | 'nether' | 'warped'
+export type FontChoice = 'minecraft' | 'clean' | 'press-start' | 'custom'
+export type Motion = 'full' | 'reduced'
+export type Background = 'scenery' | 'image' | 'plain'
+
+export const PALETTES: { value: Palette; label: string; swatch: [string, string, string] }[] = [
+  { value: 'deepslate', label: 'Deepslate', swatch: ['#15171c', '#1d2026', '#4a515f'] },
+  { value: 'obsidian', label: 'Obsidian', swatch: ['#120f18', '#1a1622', '#4c4160'] },
+  { value: 'black', label: 'Black', swatch: ['#000000', '#0d0d0f', '#3d3d43'] },
+  { value: 'nether', label: 'Nether', swatch: ['#1a1012', '#24171a', '#644047'] },
+  { value: 'warped', label: 'Warped', swatch: ['#0d1817', '#14211f', '#3e5d57'] }
+]
+
+export const UI_SCALE = { min: 80, max: 130, step: 5 }
+export const MAX_EDGE_RADIUS = 16
 
 interface SettingsState {
   theme: Theme
+  palette: Palette
   accentColor: string
   font: FontChoice
   customFontPath: string | null
   edgeRadius: number
   lastRoundedRadius: number
   sceneryMotion: boolean
-  globalSettings: {
-    default_java_path: string | null
-    auto_install_java: boolean
-    show_snapshots: boolean
-    auto_update_enabled: boolean
-  }
+  motion: Motion
+  uiScale: number
+  background: Background
+  backgroundImage: string | null
+  backgroundDim: number
+  sidebarCompact: boolean
+  globalSettings: GlobalSettings
 }
+
+type AppearanceKey = Exclude<keyof SettingsState, 'globalSettings'>
 
 const DEFAULT_ACCENT = '#4a9eff'
 
@@ -66,6 +85,10 @@ function applySettings(state: SettingsState) {
   const edgeRadius = `${state.edgeRadius}px`
 
   root.dataset.theme = state.theme
+  if (state.theme === 'dark') root.dataset.palette = state.palette
+  else delete root.dataset.palette
+  root.dataset.motion = state.motion
+  root.style.fontSize = `${(16 * state.uiScale) / 100}px`
   root.dataset.font = state.font === 'custom' && !customFontReady ? 'minecraft' : state.font
   if (state.font === 'custom' && state.customFontPath && state.customFontPath !== loadedFontPath) {
     void loadCustomFont(state.customFontPath)
@@ -101,50 +124,80 @@ async function loadCustomFont(path: string) {
   }
 }
 
+export function defaultGlobalSettings(): GlobalSettings {
+  return {
+    default_java_path: null,
+    auto_install_java: true,
+    show_snapshots: false,
+    auto_update_enabled: true,
+    hide_while_playing: false,
+    backup_worlds: false,
+    sandbox_new_instances: false
+  }
+}
+
 function defaultSettings(): SettingsState {
   return {
     theme: 'dark',
+    palette: 'deepslate',
     accentColor: DEFAULT_ACCENT,
     font: 'minecraft',
     customFontPath: null,
-    edgeRadius: 0,
-    lastRoundedRadius: 8,
+    edgeRadius: 6,
+    lastRoundedRadius: 6,
     sceneryMotion: true,
-    globalSettings: {
-      default_java_path: null,
-      auto_install_java: true,
-      show_snapshots: false,
-      auto_update_enabled: true
-    }
+    motion: 'full',
+    uiScale: 100,
+    background: 'scenery',
+    backgroundImage: null,
+    backgroundDim: 40,
+    sidebarCompact: false,
+    globalSettings: defaultGlobalSettings()
+  }
+}
+
+function pick<T>(value: unknown, allowed: readonly T[], fallback: T): T {
+  return allowed.includes(value as T) ? (value as T) : fallback
+}
+
+function within(value: unknown, min: number, max: number, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback
+}
+
+function normalize(value: unknown): SettingsState {
+  const base = defaultSettings()
+  if (!value || typeof value !== 'object') return base
+  const input = value as Partial<Record<keyof SettingsState, unknown>>
+  const text = (entry: unknown) => (typeof entry === 'string' && entry ? entry : null)
+  const flag = (entry: unknown, fallback: boolean) => (typeof entry === 'boolean' ? entry : fallback)
+  const customFontPath = text(input.customFontPath)
+  const backgroundImage = text(input.backgroundImage)
+  const font = pick<FontChoice>(input.font, ['minecraft', 'clean', 'press-start', 'custom'], base.font)
+  const background = pick<Background>(input.background, ['scenery', 'image', 'plain'], base.background)
+  return {
+    theme: pick<Theme>(input.theme, ['dark', 'light'], base.theme),
+    palette: pick(input.palette, PALETTES.map((p) => p.value), base.palette),
+    accentColor: /^#[0-9a-f]{6}$/i.test(String(input.accentColor)) ? String(input.accentColor) : base.accentColor,
+    font: font === 'custom' && !customFontPath ? 'minecraft' : font,
+    customFontPath,
+    edgeRadius: within(input.edgeRadius, 0, MAX_EDGE_RADIUS, base.edgeRadius),
+    lastRoundedRadius: within(input.lastRoundedRadius, 1, MAX_EDGE_RADIUS, base.lastRoundedRadius),
+    sceneryMotion: flag(input.sceneryMotion, base.sceneryMotion),
+    motion: pick<Motion>(input.motion, ['full', 'reduced'], base.motion),
+    uiScale: within(input.uiScale, UI_SCALE.min, UI_SCALE.max, base.uiScale),
+    background: background === 'image' && !backgroundImage ? 'scenery' : background,
+    backgroundImage,
+    backgroundDim: within(input.backgroundDim, 0, 85, base.backgroundDim),
+    sidebarCompact: flag(input.sidebarCompact, base.sidebarCompact),
+    globalSettings: { ...base.globalSettings, ...(input.globalSettings as Partial<GlobalSettings> | undefined) }
   }
 }
 
 function loadSettingsFromStorage(): SettingsState {
-  const base = defaultSettings()
-  const stored = localStorage.getItem(STORAGE_KEY)
-  if (!stored) return base
   try {
-    const parsed = JSON.parse(stored)
-    return {
-      theme: parsed.theme ?? base.theme,
-      accentColor: parsed.accentColor ?? base.accentColor,
-      font: parsed.font === 'press-start' || parsed.font === 'custom' ? parsed.font : 'minecraft',
-      customFontPath: typeof parsed.customFontPath === 'string' ? parsed.customFontPath : null,
-      edgeRadius: typeof parsed.edgeRadius === 'number' ? parsed.edgeRadius : base.edgeRadius,
-      lastRoundedRadius:
-        typeof parsed.lastRoundedRadius === 'number'
-          ? parsed.lastRoundedRadius
-          : base.lastRoundedRadius,
-      sceneryMotion: typeof parsed.sceneryMotion === 'boolean' ? parsed.sceneryMotion : base.sceneryMotion,
-      globalSettings: {
-        default_java_path: parsed.globalSettings?.default_java_path ?? null,
-        auto_install_java: parsed.globalSettings?.auto_install_java ?? true,
-        show_snapshots: parsed.globalSettings?.show_snapshots ?? false,
-        auto_update_enabled: parsed.globalSettings?.auto_update_enabled ?? true
-      }
-    }
+    return normalize(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null'))
   } catch {
-    return base
+    return defaultSettings()
   }
 }
 
@@ -173,6 +226,10 @@ export const useSettingsStore = defineStore('settings', () => {
     { deep: true, immediate: true }
   )
 
+  function set<K extends AppearanceKey>(key: K, value: SettingsState[K]) {
+    settings.value[key] = value
+  }
+
   function setTheme(theme: Theme) {
     settings.value.theme = theme
   }
@@ -181,93 +238,63 @@ export const useSettingsStore = defineStore('settings', () => {
     settings.value.accentColor = color
   }
 
-  function setFont(font: FontChoice) {
-    settings.value.font = font
-  }
-
-  function setCustomFontPath(path: string | null) {
+  function setCustomFontPath(path: string) {
     settings.value.customFontPath = path
-    settings.value.font = path ? 'custom' : 'minecraft'
+    settings.value.font = 'custom'
   }
 
-  function setEdgeStyle(style: 'blocky' | 'rounded') {
-    if (style === 'blocky') {
-      settings.value.edgeRadius = 0
-    } else {
-      settings.value.edgeRadius = settings.value.lastRoundedRadius
-    }
-  }
-
-  function setSceneryMotion(enabled: boolean) {
-    settings.value.sceneryMotion = enabled
+  function setBackgroundImage(path: string) {
+    settings.value.backgroundImage = path
+    settings.value.background = 'image'
   }
 
   function setEdgeRadius(radius: number) {
-    settings.value.edgeRadius = radius
-    settings.value.lastRoundedRadius = radius
+    const value = Math.min(MAX_EDGE_RADIUS, Math.max(0, radius))
+    settings.value.edgeRadius = value
+    if (value > 0) settings.value.lastRoundedRadius = value
   }
 
-  function resetToDefaults() {
+  async function updateGlobalSettings(change: Partial<GlobalSettings>) {
+    const previous = settings.value.globalSettings
+    const next = { ...previous, ...change }
+    settings.value.globalSettings = next
     try {
-      localStorage.removeItem(STORAGE_KEY)
-    } catch {
-      void 0
+      await saveGlobalSettings(next)
+    } catch (e) {
+      settings.value.globalSettings = previous
+      throw e
     }
-    settings.value = defaultSettings()
   }
 
-  function setGlobalSettings(value: {
-    default_java_path: string | null
-    auto_install_java: boolean
-    show_snapshots: boolean
-    auto_update_enabled: boolean
-  }) {
-    settings.value.globalSettings = value
+  async function loadGlobalSettings() {
+    settings.value.globalSettings = { ...defaultGlobalSettings(), ...(await getGlobalSettings()) }
+  }
+
+  async function resetToDefaults() {
+    settings.value = { ...defaultSettings(), globalSettings: settings.value.globalSettings }
+    await updateGlobalSettings(defaultGlobalSettings())
   }
 
   function loadLocalSettings() {
     settings.value = loadSettingsFromStorage()
   }
 
-  function applyExternalSettings(state: SettingsState) {
-    settings.value = state
-  }
-
-  async function loadGlobalSettings() {
-    try {
-      const gs = await getGlobalSettings()
-      settings.value.globalSettings = {
-        ...settings.value.globalSettings,
-        ...gs
-      }
-    } catch (e) {
-      console.error('Failed to load global settings:', e)
-    }
-  }
-
-  function resetGlobalSettings() {
-    settings.value.globalSettings = {
-      default_java_path: null,
-      auto_install_java: true,
-      show_snapshots: false,
-      auto_update_enabled: true
-    }
+  function applyExternalSettings(state: unknown) {
+    settings.value = normalize(state)
   }
 
   return {
     settings,
+    set,
     setTheme,
     setAccentColor,
-    setFont,
     setCustomFontPath,
-    setEdgeStyle,
+    setBackgroundImage,
     setEdgeRadius,
-    setSceneryMotion,
-    setGlobalSettings,
-    loadLocalSettings,
-    applyExternalSettings,
+    updateGlobalSettings,
     loadGlobalSettings,
-    resetGlobalSettings,
-    resetToDefaults
+    resetToDefaults,
+    loadLocalSettings,
+    applyExternalSettings
   }
 })

@@ -1,10 +1,13 @@
+import os
 import re
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 CLIENT = Path(__file__).resolve().parent.parent
 LOOM = Path.home() / ".gradle" / "caches" / "fabric-loom"
+BATCH = 100
 
 
 def classpath(version):
@@ -22,13 +25,28 @@ def classpath(version):
     return deobf
 
 
+def load(version, classes, cache):
+    pending = [cls for cls in dict.fromkeys(classes) if (version, cls) not in cache]
+    jars = ";".join(str(jar) for jar in classpath(version))
+    while pending:
+        for cls in pending:
+            cache[(version, cls)] = None
+        parents = []
+        for start in range(0, len(pending), BATCH):
+            batch = pending[start:start + BATCH]
+            output = subprocess.run(["javap", "-p", "-s", "-cp", jars, *batch], capture_output=True, text=True).stdout
+            for listing in re.split(r"^Compiled from .*\n", output, flags=re.M):
+                header = re.search(r"^[\w ]*?\b(?:class|interface) ([\w.$]+)", listing, re.M)
+                if header:
+                    cache[(version, header.group(1))] = listing
+                    parents += supertypes(listing)
+        pending = [cls for cls in dict.fromkeys(parents) if (version, cls) not in cache]
+
+
 def javap(version, cls, cache):
-    key = (version, cls)
-    if key not in cache:
-        jars = classpath(version)
-        result = subprocess.run(["javap", "-p", "-s", "-cp", ";".join(str(j) for j in jars), cls], capture_output=True, text=True)
-        cache[key] = result.stdout if result.returncode == 0 else None
-    return cache[key]
+    if (version, cls) not in cache:
+        load(version, [cls], cache)
+    return cache[(version, cls)]
 
 
 def members(listing):
@@ -90,18 +108,31 @@ def resolve_import(source, simple):
     return None
 
 
+def renamed(path, renames):
+    source = path.read_text(encoding="utf-8")
+    for pattern, replacement in renames:
+        source = re.sub(pattern, replacement.replace("$", "\\"), source)
+    return source
+
+
+def referenced(source):
+    target = re.search(r"@Mixin\((?:value\s*=\s*)?\{?\s*([\w.]+)\.class", source)
+    found = [resolve_import(source, target.group(1))] if target else []
+    found += [owner.replace("/", ".") for owner in re.findall(r'target\s*=\s*"L([\w/$]+);', source)]
+    return [cls for cls in found if cls]
+
+
 def check(version, roots, renames=()):
     cache = {}
     problems = []
     claimed = set()
+    load(version, [cls for root in roots for path in root.rglob("*Mixin.java") for cls in referenced(renamed(path, renames))], cache)
     for root in roots:
         for path in sorted(root.rglob("*Mixin.java")):
             if path.name in claimed:
                 continue
             claimed.add(path.name)
-            source = path.read_text(encoding="utf-8")
-            for pattern, replacement in renames:
-                source = re.sub(pattern, replacement.replace("$", "\\"), source)
+            source = renamed(path, renames)
             target_match = re.search(r"@Mixin\((?:value\s*=\s*)?\{?\s*([\w.]+)\.class", source)
             if not target_match:
                 continue
@@ -169,32 +200,30 @@ def check(version, roots, renames=()):
     return problems
 
 
+def inspect(version):
+    properties = dict(
+        line.split("=", 1) for line in (CLIENT / "targets" / version / "target.properties").read_text().splitlines() if "=" in line
+    )
+    roots = [CLIENT / "bridges" / name.strip() / "java" for name in properties["bridge"].split(",")]
+    roots += [CLIENT / "src" / "main" / "java" / "net" / "pretupid" / "client" / "mixin"]
+    renames = []
+    for rule in re.split(r";(?![;=])", properties.get("renames", "").replace("\\\\", "\\")):
+        if "=>" in rule:
+            pattern, replacement = rule.split("=>", 1)
+            if pattern:
+                renames.append((pattern, replacement))
+    return check(properties["minecraft_version"], list(dict.fromkeys(roots)), renames)
+
+
 def main():
     targets = sys.argv[1:] or sorted(p.name for p in (CLIENT / "targets").iterdir() if p.is_dir())
     failed = False
-    for version in targets:
-        properties = dict(
-            line.split("=", 1) for line in (CLIENT / "targets" / version / "target.properties").read_text().splitlines() if "=" in line
-        )
-        roots = [CLIENT / "bridges" / name.strip() / "java" for name in properties["bridge"].split(",")]
-        roots += [CLIENT / "src" / "main" / "java" / "net" / "pretupid" / "client" / "mixin"]
-        renames = []
-        for rule in re.split(r";(?![;=])", properties.get("renames", "").replace("\\\\", "\\")):
-            if "=>" in rule:
-                pattern, replacement = rule.split("=>", 1)
-                if pattern:
-                    renames.append((pattern, replacement))
-        seen = set()
-        unique_roots = []
-        for root in roots:
-            if root not in seen:
-                seen.add(root)
-                unique_roots.append(root)
-        problems = check(properties["minecraft_version"], unique_roots, renames)
-        print(f"{version}: {'ok' if not problems else str(len(problems)) + ' problems'}")
-        for problem in problems:
-            print("  " + problem)
-        failed |= bool(problems)
+    with ThreadPoolExecutor(max_workers=max(1, (os.cpu_count() or 2) // 2)) as pool:
+        for version, problems in zip(targets, pool.map(inspect, targets)):
+            print(f"{version}: {'ok' if not problems else str(len(problems)) + ' problems'}", flush=True)
+            for problem in problems:
+                print("  " + problem)
+            failed |= bool(problems)
     sys.exit(1 if failed else 0)
 
 

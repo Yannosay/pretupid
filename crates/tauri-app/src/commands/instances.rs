@@ -8,7 +8,7 @@ use uuid::Uuid;
 
 use super::content::{content_dir, content_file_path, load_instance};
 use super::util::{self, ExpectedHash};
-use crate::state::AppState;
+use crate::state::{AppState, DELETED_PREFIX};
 
 const OPENABLE_FOLDERS: &[&str] = &[
     "mods",
@@ -115,16 +115,14 @@ pub async fn create_instance(
     }
 
     let instance = state
-        .instances
-        .create(CreateInstanceRequest {
+        .create_instance(CreateInstanceRequest {
             name,
             description: description.trim().chars().take(500).collect(),
             minecraft_version: minecraft_version.trim().to_string(),
             mod_loader,
             loader_version,
         })
-        .await
-        .map_err(|e| e.to_string())?;
+        .await?;
 
     let profile_dir = state.profiles_dir.join(&instance.folder_name);
     std::fs::create_dir_all(&profile_dir).map_err(|e| e.to_string())?;
@@ -174,6 +172,23 @@ pub async fn update_instance(
     if let Some(group) = &request.group_name {
         request.group_name = Some(group.trim().chars().take(32).collect());
     }
+    let current = load_instance(&state, &id).await?;
+    let changes_game = request
+        .minecraft_version
+        .as_ref()
+        .is_some_and(|v| *v != current.minecraft_version)
+        || request
+            .mod_loader
+            .as_ref()
+            .is_some_and(|l| *l != current.mod_loader)
+        || request
+            .loader_version
+            .as_ref()
+            .is_some_and(|v| *v != current.loader_version.clone().unwrap_or_default());
+    if changes_game {
+        super::content::ensure_idle(&state, &id)?;
+        super::snapshots::take(&state, &current, "Before changing the version", true).await?;
+    }
     state
         .instances
         .update(uuid, request)
@@ -193,23 +208,34 @@ pub async fn delete_instance(state: State<'_, AppState>, id: String) -> Result<b
             return Err("Stop the game before deleting this instance.".to_string());
         }
     }
+    if super::modpack::is_installing(&id) {
+        return Err("Wait until this instance is finished installing.".to_string());
+    }
+    if is_safe_file_name(&instance.folder_name) {
+        let profile_dir = state.profiles_dir.join(&instance.folder_name);
+        if profile_dir.exists() {
+            let doomed = state
+                .profiles_dir
+                .join(format!("{DELETED_PREFIX}{}", Uuid::new_v4()));
+            tokio::fs::rename(&profile_dir, &doomed)
+                .await
+                .map_err(|e| {
+                    format!("The instance folder is in use, so nothing was deleted: {e}")
+                })?;
+            if let Err(error) = tokio::fs::remove_dir_all(&doomed).await {
+                tracing::warn!("could not remove {}: {error}", doomed.display());
+            }
+        }
+    }
+    super::snapshots::remove_all(&state, &instance);
+    super::diagnostics::forget(&state, &instance);
+    #[cfg(windows)]
+    mc_launch::sandbox::remove_container(&mc_launch::sandbox::container_name(&id));
     state
         .instances
         .delete(instance.id)
         .await
         .map_err(|e| e.to_string())?;
-    if !is_safe_file_name(&instance.folder_name) {
-        return Ok(true);
-    }
-    let profile_dir = state.profiles_dir.join(&instance.folder_name);
-    if profile_dir.exists()
-        && profile_dir.starts_with(&state.profiles_dir)
-        && profile_dir != state.profiles_dir
-    {
-        tokio::fs::remove_dir_all(&profile_dir)
-            .await
-            .map_err(|e| e.to_string())?;
-    }
     Ok(true)
 }
 
@@ -261,7 +287,11 @@ pub async fn duplicate_instance(
     let to = state.profiles_dir.join(&created.folder_name);
     if from.exists() {
         tokio::task::spawn_blocking(move || {
-            util::copy_dir_recursive(&from, &to, &["logs", "crash-reports"])
+            util::copy_dir_recursive(
+                &from,
+                &to,
+                &["logs", "crash-reports", mc_launch::sandbox::HOME_FOLDER],
+            )
         })
         .await
         .map_err(|e| e.to_string())??;
@@ -343,6 +373,36 @@ pub async fn open_instance_folder(
         path = path.join(sub);
     }
     util::open_in_file_manager(&path)
+}
+
+#[tauri::command]
+pub async fn copy_game_options(
+    state: State<'_, AppState>,
+    from_id: String,
+    to_id: String,
+) -> Result<(), String> {
+    let from = load_instance(&state, &from_id).await?;
+    let to = load_instance(&state, &to_id).await?;
+    super::content::ensure_idle(&state, &to_id)?;
+    let target = state.profiles_dir.join(&to.folder_name);
+    tokio::fs::create_dir_all(&target)
+        .await
+        .map_err(|e| e.to_string())?;
+    let mut copied = false;
+    for file in ["options.txt", "servers.dat"] {
+        let source = state.profiles_dir.join(&from.folder_name).join(file);
+        if source.is_file() {
+            tokio::fs::copy(source, target.join(file))
+                .await
+                .map_err(|e| e.to_string())?;
+            copied = true;
+        }
+    }
+    if copied {
+        Ok(())
+    } else {
+        Err(format!("{} has no game settings yet.", from.name))
+    }
 }
 
 #[derive(Debug, Serialize)]

@@ -46,7 +46,7 @@
             </option>
           </select>
           <span v-if="versions.length > 0 && selectedVersion" class="form-hint">
-            {{ selectedVersion.game_versions.join(', ') }} ·
+            {{ selectedVersion.game_versions.join(', ') }},
             {{ selectedVersion.loaders.join(', ') }}
           </span>
         </div>
@@ -187,7 +187,7 @@ useEscapeKey(() => true, handleClose)
 }
 
 .modal__title {
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 0.9rem;
   margin: 0;
 }
@@ -225,7 +225,7 @@ useEscapeKey(() => true, handleClose)
 }
 
 .form-label {
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 0.85rem;
   color: var(--text-secondary);
 }

@@ -1,10 +1,10 @@
 use std::collections::VecDeque;
 
 use mc_launch::launcher::{LaunchEvent, Launcher};
-use mc_launch::models::{LaunchAccount, LaunchRequest, LaunchSettings, LoaderKind};
+use mc_launch::models::{LaunchAccount, LaunchRequest, LaunchSettings, LoaderKind, SandboxOptions};
 use pretupid_core::auth::oauth::OAuthClient;
 use pretupid_core::instance::{Instance, InstanceMod};
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tokio::sync::{mpsc, watch};
 
 use super::content::{content_file_path, load_instance};
@@ -61,6 +61,11 @@ async fn build_settings(
         extra_game_args: instance_settings.extra_game_args.clone(),
         verify_files: verify,
         quick_play_server: instance_settings.quick_play_server.clone(),
+        sandbox: instance_settings.sandbox.then(|| SandboxOptions {
+            id: instance.id.to_string(),
+            allow_network: instance_settings.sandbox_network,
+            allow_lan: instance_settings.sandbox_lan,
+        }),
     })
 }
 
@@ -171,6 +176,7 @@ pub async fn launch_instance(
     state: State<'_, AppState>,
     instance_id: String,
     verify_files: Option<bool>,
+    server: Option<String>,
 ) -> Result<(), String> {
     if super::modpack::is_installing(&instance_id) {
         return Err(
@@ -201,7 +207,12 @@ pub async fn launch_instance(
         Err(error) => tracing::warn!("Pretupid Client update check skipped: {error}"),
     }
 
-    let settings = build_settings(&state, &instance, verify_files.unwrap_or(false)).await?;
+    let mut settings = build_settings(&state, &instance, verify_files.unwrap_or(false)).await?;
+    if let Some(server) = server.filter(|s| !s.trim().is_empty()) {
+        super::servers::parse_address(&server)
+            .ok_or_else(|| "That is not a valid server address.".to_string())?;
+        settings.quick_play_server = Some(server.trim().to_string());
+    }
     let cancel_rx = register_run(&state, &instance_id)?;
 
     let result = run_game(
@@ -246,6 +257,23 @@ async fn run_game(
                 line: format!("[pretupid] Could not restore {failure}"),
             },
         );
+    }
+
+    let global = state.settings.get().await.map_err(|e| e.to_string())?;
+    if global.backup_worlds {
+        let _ = app.emit(
+            "launch://progress",
+            serde_json::json!({ "instance_id": instance_id, "current": 0, "total": 0, "message": "Backing up worlds" }),
+        );
+        for failure in super::worlds::backup_before_launch(state, instance).await {
+            emit_event(
+                app,
+                &instance_id,
+                &LaunchEvent::Log {
+                    line: format!("[pretupid] {failure}"),
+                },
+            );
+        }
     }
 
     let launcher = Launcher::new(
@@ -295,9 +323,17 @@ async fn run_game(
                     std::time::Instant::now(),
                     std::time::SystemTime::now(),
                 ));
+                if global.hide_while_playing {
+                    if let Some(window) = app.get_webview_window(crate::tray::MAIN_WINDOW_LABEL) {
+                        let _ = window.hide();
+                    }
+                }
             }
             LaunchEvent::Failed { message } => failure_message = Some(message.clone()),
             LaunchEvent::Exited { code } => {
+                if global.hide_while_playing && started_at.is_some() {
+                    crate::tray::focus_main_window(app);
+                }
                 if let Some((started, instant, _)) = started_at {
                     let seconds = instant.elapsed().as_secs() as i64;
                     let _ = state
