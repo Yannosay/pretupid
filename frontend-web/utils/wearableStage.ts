@@ -27,8 +27,6 @@ export interface StageEmote {
   parts: Record<string, EmoteFrame[] | undefined>
 }
 
-type PartName = 'head' | 'body' | 'right_arm' | 'left_arm' | 'right_leg' | 'left_leg'
-
 interface AnimatedNode {
   object: THREE.Object3D
   position: THREE.Vector3
@@ -44,46 +42,8 @@ interface Built {
 
 const DEGREES = Math.PI / 180
 const LOOPED_EMOTE_SECONDS = 6
-const SKIN = '#D9A47C'
-const HAIR = '#3B2C44'
-const HOODIE = '#7F84E8'
-const HOODIE_DARK = '#5C61C4'
-const TROUSERS = '#3A3558'
-const SHOES = '#211F2E'
-
-function box(from: [number, number, number], size: [number, number, number], color: string, accent = color, pattern = 'solid'): PreviewBox {
-  return { from, size, color, accent, pattern }
-}
-
-const PLAYER: Record<PartName, { pivot: [number, number, number]; boxes: PreviewBox[] }> = {
-  head: {
-    pivot: [0, 0, 0],
-    boxes: [
-      box([-4, -8, -4], [8, 8, 8], SKIN),
-      box([-4.3, -8.3, -4.3], [8.6, 2.6, 8.6], HAIR),
-      box([-4.3, -6, -1], [8.6, 3.6, 5.3], HAIR),
-      box([1.6, -6, -4.3], [2.7, 1.4, 1], HAIR),
-      box([-3, -4.4, -4.1], [2, 1.4, 0.3], '#FFFFFF', '#FFFFFF', 'glow'),
-      box([1, -4.4, -4.1], [2, 1.4, 0.3], '#FFFFFF', '#FFFFFF', 'glow'),
-      box([-2, -4.4, -4.2], [1, 1.4, 0.3], HOODIE_DARK, HOODIE_DARK, 'glow'),
-      box([1, -4.4, -4.2], [1, 1.4, 0.3], HOODIE_DARK, HOODIE_DARK, 'glow'),
-      box([-1, -1.9, -4.1], [2, 0.6, 0.3], '#A8694E')
-    ]
-  },
-  body: {
-    pivot: [0, 0, 0],
-    boxes: [
-      box([-4, 0, -2], [8, 12, 4], HOODIE),
-      box([-4.2, 10.4, -2.2], [8.4, 1.6, 4.4], HOODIE_DARK),
-      box([-2.6, 6.6, -2.3], [5.2, 3, 0.6], HOODIE_DARK),
-      box([-1, 0, -2.3], [2, 1.6, 0.5], SKIN)
-    ]
-  },
-  right_arm: { pivot: [-5, 2, 0], boxes: [box([-3, -2, -2], [4, 9.6, 4], HOODIE, HOODIE_DARK, 'tipped'), box([-3, 7.6, -2], [4, 2.4, 4], SKIN)] },
-  left_arm: { pivot: [5, 2, 0], boxes: [box([-1, -2, -2], [4, 9.6, 4], HOODIE, HOODIE_DARK, 'tipped'), box([-1, 7.6, -2], [4, 2.4, 4], SKIN)] },
-  right_leg: { pivot: [-1.9, 12, 0], boxes: [box([-2, 0, -2], [4, 9, 4], TROUSERS), box([-2.1, 9, -2.2], [4.1, 3, 4.3], SHOES)] },
-  left_leg: { pivot: [1.9, 12, 0], boxes: [box([-2, 0, -2], [4, 9, 4], TROUSERS), box([-2, 9, -2.2], [4.1, 3, 4.3], SHOES)] }
-}
+const DEFAULT_SKIN = '/api/skins/default'
+const MANNEQUIN_COLOR = 0x9399f5
 
 function loadImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -129,12 +89,19 @@ function nodeObject(node: BakedNode, material: THREE.Material, animated: Animate
   return group
 }
 
-function buildModel(model: PreviewModel, image: HTMLImageElement | null): Built {
-  const baked = bakeWearable(model, image)
-  const texture = new THREE.CanvasTexture(baked.canvas)
+function pixelTexture(source: HTMLCanvasElement | HTMLImageElement): THREE.Texture {
+  const texture = new THREE.Texture(source)
   texture.magFilter = THREE.NearestFilter
   texture.minFilter = THREE.NearestFilter
+  texture.generateMipmaps = false
   texture.colorSpace = THREE.SRGBColorSpace
+  texture.needsUpdate = true
+  return texture
+}
+
+function buildModel(model: PreviewModel, image: HTMLImageElement | null): Built {
+  const baked = bakeWearable(model, image)
+  const texture = pixelTexture(baked.canvas)
   const material = new THREE.MeshLambertMaterial({ map: texture, alphaTest: 0.1, side: THREE.DoubleSide })
   const root = new THREE.Group()
   const animated: AnimatedNode[] = []
@@ -227,9 +194,9 @@ export class WearableStage {
   private readonly resizeObserver: ResizeObserver
   private readonly visibility: IntersectionObserver
   private readonly emoteRoot = new THREE.Group()
-  private readonly parts = {} as Record<PartName, THREE.Group>
+  private readonly parts = {} as Record<PlayerPart, THREE.Group>
   private readonly pet: THREE.Group
-  private readonly player: Built[] = []
+  private readonly skin = new THREE.MeshLambertMaterial({ alphaTest: 0.1, side: THREE.DoubleSide, visible: false })
   private worn: Built[] = []
   private emote: { animation: StageEmote; startedAt: number } | null = null
   private generation = 0
@@ -257,15 +224,10 @@ export class WearableStage {
     const offset = new THREE.Group()
     offset.position.y = -24
     body.add(offset)
-    for (const [name, part] of Object.entries(PLAYER) as [PartName, (typeof PLAYER)[PartName]][]) {
-      const group = new THREE.Group()
-      group.position.set(...part.pivot)
-      group.rotation.order = 'ZYX'
-      const built = buildModel({ nodes: [{ name, boxes: part.boxes }] }, null)
-      group.add(built.root)
+    for (const [name, part] of Object.entries(PLAYER_MODEL) as [PlayerPart, (typeof PLAYER_MODEL)[PlayerPart]][]) {
+      const group = nodeObject({ name, pivot: part.pivot, rotation: [0, 0, 0], animations: [], quads: part.quads, children: [] }, this.skin, [])
       offset.add(group)
       this.parts[name] = group
-      this.player.push(built)
     }
     const petAnchor = new THREE.Group()
     petAnchor.position.set(-13.6, 24.8, -2)
@@ -275,12 +237,28 @@ export class WearableStage {
     if (still) {
       this.controls.addEventListener('change', () => this.paint())
     }
+    void this.dressPlayer()
     this.show('player')
     this.resizeObserver = new ResizeObserver(() => this.resize())
     this.resizeObserver.observe(canvas)
     this.visibility = new IntersectionObserver(([entry]) => this.run(entry?.isIntersecting ?? true))
     this.visibility.observe(canvas)
     this.resize()
+  }
+
+  private async dressPlayer(): Promise<void> {
+    const image = await loadImage(DEFAULT_SKIN).catch(() => null)
+    if (this.disposed) {
+      return
+    }
+    if (image) {
+      this.skin.map = pixelTexture(image)
+    } else {
+      this.skin.color.set(MANNEQUIN_COLOR)
+    }
+    this.skin.visible = true
+    this.skin.needsUpdate = true
+    this.paintOnce()
   }
 
   async wear(items: StageWearable[]): Promise<void> {
@@ -323,7 +301,8 @@ export class WearableStage {
     this.resizeObserver.disconnect()
     this.visibility.disconnect()
     this.controls.dispose()
-    this.worn.concat(this.player).forEach((built) => built.dispose())
+    this.worn.forEach((built) => built.dispose())
+    this.skin.map?.dispose()
     this.scene.traverse((object) => {
       if (object instanceof THREE.Mesh) {
         object.geometry.dispose()
@@ -413,7 +392,7 @@ export class WearableStage {
         this.emoteRoot.rotation.set(-x * DEGREES * weight, y * DEGREES * weight, -z * DEGREES * weight, 'YXZ')
         continue
       }
-      const part = this.parts[name as PartName]
+      const part = this.parts[name as PlayerPart]
       if (part) {
         part.rotation.x += (x * DEGREES - part.rotation.x) * weight
         part.rotation.y += (y * DEGREES - part.rotation.y) * weight

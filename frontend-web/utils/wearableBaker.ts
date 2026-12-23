@@ -1,5 +1,5 @@
 export type WearableKind = 'hat' | 'back' | 'pet'
-type Vec3 = [number, number, number]
+export type Vec3 = [number, number, number]
 
 export interface PreviewBox {
   from: Vec3
@@ -214,7 +214,7 @@ function nextPowerOfTwo(value: number): number {
   return result
 }
 
-function cubeQuads(box: PreviewBox, u: number, v: number, texWidth: number, texHeight: number): BakedQuad[] {
+export function cubeQuads(box: PreviewBox, u: number, v: number, texWidth: number, texHeight: number): BakedQuad[] {
   const [x, y, z] = box.from
   const [width, height, depth] = box.size
   let minX = x
