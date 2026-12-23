@@ -1874,7 +1874,7 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 			ClientSettings settings = PretupidClient.get().settings();
 			settings.hat.set("crown");
 			settings.back.set("angel_wings");
-			settings.pet.set("ghost");
+			settings.pet.set("baby_dragon");
 			settings.cape.set("catalog:pretupid");
 			settings.applyNametagStyle(NametagPresets.find("rainbow").orElseThrow().style());
 			enable(minecraft, OwnNametagModule.class);
@@ -1888,7 +1888,7 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 				}
 			}
 		});
-		world.getServer().runCommand("time set 12300");
+		world.getServer().runCommand("time set 11600");
 		world.getServer().runCommand("clear @a");
 		world.getServer().runCommand("give @a minecraft:diamond_sword");
 		world.getServer().runCommand("item replace entity @a armor.chest with minecraft:diamond_chestplate");
@@ -1904,7 +1904,7 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 			double yaw = Math.toRadians(minecraft.player.getYRot());
 			net.minecraft.world.phys.Vec3 forward = new net.minecraft.world.phys.Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
 			net.minecraft.world.phys.Vec3 right = new net.minecraft.world.phys.Vec3(-Math.cos(yaw), 0, -Math.sin(yaw));
-			net.minecraft.world.phys.Vec3 camera = eye.add(forward.scale(3.4)).add(right.scale(-1.8)).add(0, 0.35, 0);
+			net.minecraft.world.phys.Vec3 camera = eye.add(forward.scale(2.7)).add(right.scale(-1.4)).add(0, 0.25, 0);
 			net.minecraft.world.phys.Vec3 delta = eye.add(0, -0.35, 0).subtract(camera);
 			float cameraYaw = (float) Math.toDegrees(Math.atan2(-delta.x, delta.z));
 			float cameraPitch = (float) -Math.toDegrees(Math.atan2(delta.y, Math.sqrt(delta.x * delta.x + delta.z * delta.z)));
@@ -1952,7 +1952,7 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 		world.getServer().runCommand("kill @e[type=minecraft:creeper]");
 		context.runOnClient(minecraft -> {
 			enable(minecraft, OwnNametagModule.class);
-			PretupidClient.get().settings().pet.set("ghost");
+			PretupidClient.get().settings().pet.set("baby_dragon");
 		});
 		context.setScreen(() -> null);
 		context.runOnClient(minecraft -> PretupidClient.get().modules().get(CinematicModule.class).setEnabled(true));
