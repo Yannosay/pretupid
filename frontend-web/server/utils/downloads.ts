@@ -145,8 +145,10 @@ export function launcherAsset(release: GithubRelease, platform: LauncherPlatform
     case 'windows':
       return matches((name) => name.endsWith('-setup.exe')) ?? matches((name) => name.endsWith('.exe'))
     case 'macos': {
-      const arch = variant === 'x64' ? ['x64', 'x86_64'] : ['aarch64', 'arm64']
-      return matches((name) => name.endsWith('.dmg') && arch.some((tag) => name.includes(tag))) ?? matches((name) => name.endsWith('.dmg'))
+      const intel = ['x64', 'x86_64']
+      const apple = ['aarch64', 'arm64']
+      const arch = variant === 'x64' ? intel : apple
+      return matches((name) => name.endsWith('.dmg') && arch.some((tag) => name.includes(tag))) ?? matches((name) => name.endsWith('.dmg') && ![...intel, ...apple].some((tag) => name.includes(tag)))
     }
     case 'linux': {
       const extension = variant === 'deb' ? '.deb' : variant === 'rpm' ? '.rpm' : '.appimage'
