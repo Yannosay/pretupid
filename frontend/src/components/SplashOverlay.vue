@@ -48,9 +48,7 @@ const splash = useSplashStore()
   display: flex;
   align-items: center;
   justify-content: center;
-  background:
-    radial-gradient(600px 400px at 50% 40%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%),
-    var(--bg-primary);
+  background-color: var(--bg-primary);
 }
 
 .splash-overlay__card {
@@ -64,14 +62,6 @@ const splash = useSplashStore()
 .splash-overlay__logo {
   width: 88px;
   height: 88px;
-  filter: drop-shadow(0 10px 30px color-mix(in srgb, var(--accent) 40%, transparent));
-}
-
-
-@media (prefers-reduced-motion: reduce) {
-  .splash-overlay__logo {
-    animation: none;
-  }
 }
 
 .splash-overlay__title {

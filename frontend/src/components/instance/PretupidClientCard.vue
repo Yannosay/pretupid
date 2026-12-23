@@ -4,7 +4,6 @@
     class="pretupid-card"
     :class="{ 'pretupid-card--active': active, 'pretupid-card--busy': busy }"
   >
-    <span class="pretupid-card__frame" aria-hidden="true" />
     <img :src="logo" alt="" class="pretupid-card__logo" />
     <div class="pretupid-card__body">
       <span class="pretupid-card__title">
@@ -88,55 +87,18 @@ onMounted(refresh)
 
 <style scoped lang="scss">
 .pretupid-card {
-  position: relative;
   display: flex;
   align-items: center;
   gap: 0.9rem;
   padding: 0.85rem 1rem;
-  isolation: isolate;
   background-color: var(--bg-secondary);
   border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
-  transition: box-shadow var(--transition-normal), border-color var(--transition-normal);
-}
-
-.pretupid-card__frame {
-  position: absolute;
-  inset: -1px;
-  z-index: -1;
-  padding: 2px;
-  border-radius: inherit;
-  opacity: 0;
-  pointer-events: none;
-  background: linear-gradient(110deg, var(--accent), #ffffff 18%, var(--accent) 36%, color-mix(in srgb, var(--accent) 40%, #facc15) 60%, var(--accent));
-  background-size: 250% 100%;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  transition: opacity var(--transition-normal);
 }
 
 .pretupid-card--active,
 .pretupid-card--busy {
-  border-color: transparent;
-  background:
-    radial-gradient(circle at 34px 50%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 150px),
-    linear-gradient(110deg, color-mix(in srgb, var(--accent) 14%, transparent), transparent 75%),
-    var(--bg-secondary);
-
-  .pretupid-card__frame {
-    opacity: 1;
-    animation: pretupid-card-sheen 3.2s linear infinite;
-  }
-}
-
-.pretupid-card--active {
-
-  .pretupid-card__logo {
-    filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 65%, transparent));
-  }
-}
-
-.pretupid-card--busy .pretupid-card__frame {
-  animation-duration: 1.4s;
+  border-color: var(--accent);
 }
 
 .pretupid-card__logo {
@@ -173,22 +135,5 @@ onMounted(refresh)
 
 .pretupid-card__progress {
   margin-top: 0.4rem;
-}
-
-@keyframes pretupid-card-sheen {
-  from {
-    background-position: 100% 0;
-  }
-  to {
-    background-position: -150% 0;
-  }
-}
-
-
-@media (prefers-reduced-motion: reduce) {
-  .pretupid-card__frame,
-  .pretupid-card__logo {
-    animation: none !important;
-  }
 }
 </style>

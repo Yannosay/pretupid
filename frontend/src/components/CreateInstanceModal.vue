@@ -407,9 +407,7 @@ useEscapeKey(() => true, handleClose)
   align-items: center;
   gap: 1rem;
   padding: 1rem;
-  background:
-    linear-gradient(120deg, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
-    var(--bg-tertiary);
+  background-color: var(--bg-tertiary);
   border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
 }

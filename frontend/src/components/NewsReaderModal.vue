@@ -106,9 +106,7 @@ onMounted(async () => {
   gap: 0.55rem;
   padding: 1.5rem 3.5rem 1.25rem 1.5rem;
   border-bottom: 1px solid var(--border-color);
-  background:
-    linear-gradient(135deg, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
-    var(--bg-elevated);
+  background-color: var(--bg-elevated);
 }
 
 .news-reader__close {

@@ -95,9 +95,7 @@
         <div class="list__body">
           <span class="content-tab__title">{{ entry.title }}</span>
           <span class="list__meta">
-            {{ typeLabel(entry.project_type) }}
-            <template v-if="entry.version_name">, {{ entry.version_name }}</template>
-            <template v-if="entry.project_id.startsWith('local:')">, added manually</template>
+            {{ typeLabel(entry.project_type) }}<template v-if="entry.version_name">, {{ entry.version_name }}</template><template v-if="entry.project_id.startsWith('local:')">, added manually</template>
           </span>
         </div>
         <button

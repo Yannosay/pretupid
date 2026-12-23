@@ -601,7 +601,7 @@ onMounted(loadProfileData)
 
   &--active {
     border-color: var(--accent);
-    box-shadow: inset 0 0 0 1px var(--accent), 0 0 18px color-mix(in srgb, var(--accent) 30%, transparent);
+    box-shadow: inset 0 0 0 1px var(--accent);
   }
 }
 
