@@ -81,7 +81,7 @@ export default defineNuxtConfig({
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
         {
           name: 'description',
-          content: 'Pretupid Launcher — a fast, safe Minecraft launcher with Fabric, Quilt, Forge and NeoForge, Modrinth mods and verified downloads.'
+          content: 'Pretupid Launcher: a fast, safe Minecraft launcher with Fabric, Quilt, Forge and NeoForge, Modrinth mods and verified downloads.'
         },
         { property: 'og:site_name', content: 'Pretupid' },
         { property: 'og:type', content: 'website' },
