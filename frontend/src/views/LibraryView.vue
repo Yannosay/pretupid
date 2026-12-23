@@ -312,7 +312,10 @@ onMounted(async () => {
 }
 
 .library__section-title {
-  font-size: 0.95rem;
+  font-family: var(--font-pixel);
+  font-size: calc(1.875rem * var(--pixel-scale));
+  font-weight: 400;
+  line-height: 1;
 }
 
 .library__layout {
@@ -321,7 +324,7 @@ onMounted(async () => {
 
 .library__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 1.1rem;
 }
 </style>

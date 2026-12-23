@@ -81,7 +81,7 @@ const splash = useSplashStore()
   flex: 1;
   height: 20px;
   background-color: var(--bg-tertiary);
-  border: 1px solid var(--border-color);
+  border: 1px solid transparent;
   border-radius: var(--edge-radius);
   overflow: hidden;
 }

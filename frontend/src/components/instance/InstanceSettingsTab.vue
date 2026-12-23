@@ -33,14 +33,16 @@
             </button>
           </span>
         </div>
-        <input
-          v-model.number="settings.memory_max_mb"
-          type="range"
-          class="settings-tab__range"
+        <RangeSlider
+          v-model="settings.memory_max_mb"
+          block
+          hide-value
+          label="Maximum memory"
           :min="1024"
           :max="memoryCeiling"
-          step="256"
-          aria-label="Maximum memory"
+          :step="256"
+          :default-value="system?.recommended_memory_mb"
+          :format="formatMemory"
         />
         <p v-if="memoryWarning" class="form-hint settings-tab__warn">{{ memoryWarning }}</p>
         <p v-else class="form-hint">Most modpacks run well with 4–8 GB. Giving more than you need can cause stutters.</p>
@@ -193,6 +195,7 @@
 </template>
 
 <script setup lang="ts">
+import RangeSlider from '@ui/RangeSlider.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { open } from '@tauri-apps/plugin-dialog'
 import InstanceIconPicker from '@/components/instance/InstanceIconPicker.vue'
@@ -478,7 +481,7 @@ defineExpose({ dirty })
   gap: 0.9rem;
 
   .panel__title {
-    font-size: 0.85rem;
+    font-size: 1rem;
   }
 }
 
@@ -494,9 +497,9 @@ defineExpose({ dirty })
 }
 
 .settings-tab__memory-value {
-  font-family: var(--font-ui);
-  font-size: 1rem;
-  color: var(--accent);
+  font-family: var(--font-pixel);
+  font-size: calc(2.5rem * var(--pixel-scale));
+  line-height: 1;
 }
 
 .settings-tab__link {
@@ -506,12 +509,6 @@ defineExpose({ dirty })
   text-decoration: underline;
   background: none;
   border: none;
-  cursor: pointer;
-}
-
-.settings-tab__range {
-  width: 100%;
-  accent-color: var(--accent);
   cursor: pointer;
 }
 
@@ -575,9 +572,9 @@ defineExpose({ dirty })
   gap: 0.75rem;
   padding: 0.75rem 1rem;
   background-color: var(--bg-secondary);
-  border: 1px solid var(--accent);
+  border: 2px solid var(--border-strong);
   border-radius: var(--edge-radius);
-  box-shadow: 0 6px 18px var(--shadow-color);
+  box-shadow: 6px 6px 0 var(--shadow-color);
   transform: translateY(150%);
   opacity: 0;
   pointer-events: none;

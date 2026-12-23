@@ -133,7 +133,7 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
+  border: 1px solid transparent;
   border-radius: var(--edge-radius);
   overflow: hidden;
 }

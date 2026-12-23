@@ -78,33 +78,29 @@
 
           <div class="setting-row">
             <label class="setting-row__label" for="setting-corners">Corner radius</label>
-            <div class="slider">
-              <input
-                id="setting-corners"
-                type="range"
-                min="0"
-                :max="MAX_EDGE_RADIUS"
-                :value="settings.edgeRadius"
-                @input="settingsStore.setEdgeRadius(numberOf($event))"
-              />
-              <output>{{ settings.edgeRadius === 0 ? 'Square' : `${settings.edgeRadius} px` }}</output>
-            </div>
+            <RangeSlider
+              id="setting-corners"
+              :model-value="settings.edgeRadius"
+              :max="MAX_EDGE_RADIUS"
+              :default-value="DEFAULT_EDGE_RADIUS"
+              :format="cornerLabel"
+              @update:model-value="settingsStore.setEdgeRadius"
+            />
           </div>
 
           <div class="setting-row">
             <label class="setting-row__label" for="setting-scale">Interface size</label>
-            <div class="slider">
-              <input
-                id="setting-scale"
-                type="range"
-                :min="UI_SCALE.min"
-                :max="UI_SCALE.max"
-                :step="UI_SCALE.step"
-                :value="settings.uiScale"
-                @change="settingsStore.set('uiScale', numberOf($event))"
-              />
-              <output>{{ settings.uiScale }}%</output>
-            </div>
+            <RangeSlider
+              id="setting-scale"
+              lazy
+              :model-value="settings.uiScale"
+              :min="UI_SCALE.min"
+              :max="UI_SCALE.max"
+              :step="UI_SCALE.step"
+              :default-value="100"
+              :format="percentLabel"
+              @update:model-value="settingsStore.set('uiScale', $event)"
+            />
           </div>
 
           <div class="setting-block">
@@ -153,10 +149,15 @@
             </div>
             <div class="setting-row">
               <label class="setting-row__label" for="setting-dim">Darken image</label>
-              <div class="slider">
-                <input id="setting-dim" type="range" min="0" max="85" step="5" :value="settings.backgroundDim" @input="settingsStore.set('backgroundDim', numberOf($event))" />
-                <output>{{ settings.backgroundDim }}%</output>
-              </div>
+              <RangeSlider
+                id="setting-dim"
+                :model-value="settings.backgroundDim"
+                :max="85"
+                :step="5"
+                :default-value="DEFAULT_BACKGROUND_DIM"
+                :format="percentLabel"
+                @update:model-value="settingsStore.set('backgroundDim', $event)"
+              />
             </div>
           </template>
           <ToggleRow
@@ -166,7 +167,22 @@
             :disabled="settings.motion === 'reduced'"
             @update:model-value="settingsStore.set('sceneryMotion', $event)"
           />
-          <ToggleRow label="Compact sidebar" :model-value="settings.sidebarCompact" @update:model-value="settingsStore.set('sidebarCompact', $event)" />
+          <div class="setting-row">
+            <span class="setting-row__label">Navigation</span>
+            <div class="segmented">
+              <button
+                v-for="option in navigations"
+                :key="option.value"
+                class="segmented__option"
+                :class="{ 'segmented__option--active': settings.navigation === option.value }"
+                :aria-pressed="settings.navigation === option.value"
+                @click="settingsStore.set('navigation', option.value)"
+              >
+                {{ option.label }}
+              </button>
+            </div>
+          </div>
+          <ToggleRow label="Hotbar" :model-value="settings.hotbar" @update:model-value="settingsStore.set('hotbar', $event)" />
         </template>
 
         <template v-else-if="section === 'game'">
@@ -241,6 +257,7 @@ import { computed, ref, watch } from 'vue'
 import { open } from '@tauri-apps/plugin-dialog'
 import { vBackdropClose } from '@ui/backdropClose'
 import ColorPicker from '@ui/ColorPicker.vue'
+import RangeSlider from '@ui/RangeSlider.vue'
 import AppIcon, { type IconName } from '@/components/AppIcon.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import ToggleRow from '@/components/ToggleRow.vue'
@@ -249,12 +266,15 @@ import { useEscapeKey } from '@/composables/useEscapeKey'
 import { LEGAL_LINKS } from '@/config'
 import { useNotificationsStore } from '@/stores/notifications'
 import {
+  DEFAULT_BACKGROUND_DIM,
+  DEFAULT_EDGE_RADIUS,
   MAX_EDGE_RADIUS,
   PALETTES,
   UI_SCALE,
   useSettingsStore,
   type Background,
   type FontChoice,
+  type Navigation,
   type Palette
 } from '@/stores/settings'
 import { useUpdaterStore } from '@/stores/updater'
@@ -286,9 +306,10 @@ const sections: { id: Section; label: string; icon: IconName }[] = [
   { id: 'about', label: 'Updates and about', icon: 'info' }
 ]
 
-const accents = ['#4a9eff', '#7c5cff', '#d96bd3', '#f0716c', '#ee8b3a', '#e2b93b', '#4fc36f', '#2fb8a6']
+const accents = ['#9399f5', '#4a9eff', '#d96bd3', '#f0716c', '#ee8b3a', '#e2b93b', '#4fc36f', '#2fb8a6']
 
 const fonts: { value: FontChoice; label: string }[] = [
+  { value: 'pretupid', label: 'Pretupid' },
   { value: 'minecraft', label: 'Minecraft' },
   { value: 'clean', label: 'Clean' },
   { value: 'press-start', label: 'Press Start' },
@@ -301,8 +322,17 @@ const backgrounds: { value: Background; label: string }[] = [
   { value: 'plain', label: 'None' }
 ]
 
-function numberOf(event: Event): number {
-  return Number((event.target as HTMLInputElement).value)
+const navigations: { value: Navigation; label: string }[] = [
+  { value: 'top', label: 'Top bar' },
+  { value: 'side', label: 'Side bar' }
+]
+
+function cornerLabel(value: number): string {
+  return value === 0 ? 'Square' : `${value} px`
+}
+
+function percentLabel(value: number): string {
+  return `${value}%`
 }
 
 function fileName(path: string): string {
@@ -423,12 +453,14 @@ watch(
   flex-shrink: 0;
   padding: 1.1rem 0.75rem;
   background-color: var(--bg-primary);
-  border-right: 1px solid var(--border-color);
 }
 
 .settings__title {
   padding: 0 0.6rem 0.9rem;
-  font-size: 1.05rem;
+  font-family: var(--font-pixel);
+  font-size: calc(1.875rem * var(--pixel-scale));
+  font-weight: 400;
+  line-height: 1;
 }
 
 .settings__nav-item {
@@ -453,8 +485,14 @@ watch(
 
 .settings__nav-item--active {
   font-weight: 600;
-  color: var(--text-primary);
-  background-color: var(--bg-tertiary);
+  color: var(--accent-text);
+  background-color: var(--accent);
+  box-shadow: var(--slab);
+
+  &:hover {
+    color: var(--accent-text);
+    background-color: var(--accent);
+  }
 }
 
 .settings__version {
@@ -480,7 +518,10 @@ watch(
 
 .settings__heading {
   margin: 0 0 0.35rem;
-  font-size: 1rem;
+  font-family: var(--font-pixel);
+  font-size: calc(1.875rem * var(--pixel-scale));
+  font-weight: 400;
+  line-height: 1;
 
   &:not(:first-of-type) {
     margin-top: 1.75rem;
@@ -504,7 +545,7 @@ watch(
 
 .palettes {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.6rem;
 }
 
@@ -516,12 +557,12 @@ watch(
   font-size: 0.85rem;
   text-align: center;
   color: var(--text-secondary);
-  border: 1px solid var(--border-color);
+  background-color: var(--bg-tertiary);
   border-radius: var(--edge-radius);
 
   &:hover {
     color: var(--text-primary);
-    border-color: var(--border-strong);
+    background-color: var(--surface-hover);
   }
 
   &:focus-visible {
@@ -532,8 +573,8 @@ watch(
 
 .palette--active {
   color: var(--text-primary);
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
+  font-weight: 700;
+  box-shadow: 0 0 0 3px var(--accent);
 }
 
 .palette__preview {
@@ -602,7 +643,6 @@ watch(
     padding: 0.6rem;
     overflow-x: auto;
     border-right: none;
-    border-bottom: 1px solid var(--border-color);
   }
 
   .settings__title,

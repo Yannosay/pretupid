@@ -2,15 +2,7 @@
   <div class="tray-panel">
     <header class="tray-panel__header">
       <div class="tray-panel__brand">
-        <img
-          src="@shared/branding/pretupid_logo_512x.png"
-          alt="Pretupid"
-          class="tray-panel__brand-logo"
-        />
-        <div class="tray-panel__brand-text">
-          <span class="tray-panel__brand-main">Pretupid</span>
-          <span class="tray-panel__brand-sub">Launcher</span>
-        </div>
+        <img src="@shared/branding/pretupid_logo_full.png" alt="Pretupid Launcher" class="tray-panel__brand-logo brand-wordmark" />
       </div>
       <button
         type="button"
@@ -18,7 +10,7 @@
         aria-label="Close panel"
         @click="closePanel"
       >
-        ×
+        <AppIcon name="x" :size="16" />
       </button>
     </header>
 
@@ -50,9 +42,7 @@
           <ul v-else class="tray-panel__list">
             <li v-for="instance in instances" :key="instance.id">
               <button type="button" class="tray-panel__instance" @click="launch(instance)">
-                <span class="tray-panel__instance-icon" aria-hidden="true">
-                  {{ instanceInitial(instance) }}
-                </span>
+                <InstanceIcon :instance="instance" :size="34" />
                 <span class="tray-panel__instance-body">
                   <span class="tray-panel__instance-name">{{ instance.name }}</span>
                   <span class="tray-panel__instance-meta">
@@ -69,26 +59,26 @@
           <ul class="tray-panel__nav">
             <li>
               <button type="button" class="tray-panel__nav-item" @click="openRoute('/')">
-                <span class="tray-panel__nav-dot" aria-hidden="true"></span>
+                <AppIcon name="home" :size="16" />
                 Home
               </button>
             </li>
             <li>
               <button type="button" class="tray-panel__nav-item" @click="openRoute('/library')">
-                <span class="tray-panel__nav-dot" aria-hidden="true"></span>
-                Instances
+                <AppIcon name="library" :size="16" />
+                Library
               </button>
             </li>
             <li>
               <button type="button" class="tray-panel__nav-item" @click="openRoute('/profile')">
-                <span class="tray-panel__nav-dot" aria-hidden="true"></span>
-                Profile
+                <AppIcon name="user" :size="16" />
+                Skins
               </button>
             </li>
             <li>
               <button type="button" class="tray-panel__nav-item" @click="openRoute('/browse')">
-                <span class="tray-panel__nav-dot" aria-hidden="true"></span>
-                Modrinth Library
+                <AppIcon name="compass" :size="16" />
+                Browse
               </button>
             </li>
           </ul>
@@ -97,12 +87,12 @@
     </div>
 
     <footer class="tray-panel__footer">
-      <button type="button" class="tray-panel__footer-btn" @click="openMain">
+      <button type="button" class="btn btn--small tray-panel__footer-btn" @click="openMain">
         Open Launcher
       </button>
       <button
         type="button"
-        class="tray-panel__footer-btn tray-panel__footer-btn--danger"
+        class="btn btn--secondary btn--small tray-panel__footer-btn"
         @click="quit"
       >
         Quit
@@ -112,6 +102,8 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/AppIcon.vue'
+import InstanceIcon from '@/components/InstanceIcon.vue'
 import { loaderLabel } from '@/utils/format'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
@@ -126,13 +118,6 @@ const instances = ref<Instance[]>([])
 const loading = ref(true)
 const error = ref<string | null>(null)
 const unlisteners: UnlistenFn[] = []
-
-function instanceInitial(instance: Instance): string {
-  if (!instance || typeof instance.name !== 'string') return '?'
-  const trimmed = instance.name.trim()
-  if (trimmed.length === 0) return '?'
-  return trimmed.charAt(0).toUpperCase()
-}
 
 async function loadInstances() {
   loading.value = true
@@ -228,7 +213,6 @@ onBeforeUnmount(() => {
   width: 100vw;
   height: 100vh;
   background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
   box-sizing: border-box;
   overflow: hidden;
   color: var(--text-primary);
@@ -240,7 +224,6 @@ onBeforeUnmount(() => {
   gap: 0.75rem;
   padding: 0.85rem 1rem;
   background-color: var(--bg-tertiary);
-  border-bottom: 1px solid var(--border-color);
   flex-shrink: 0;
 }
 
@@ -253,28 +236,8 @@ onBeforeUnmount(() => {
 }
 
 .tray-panel__brand-logo {
-  width: 28px;
-  height: 28px;
-  border-radius: var(--edge-radius);
-}
-
-.tray-panel__brand-text {
-  display: flex;
-  flex-direction: column;
-  gap: 0.05rem;
-  min-width: 0;
-}
-
-.tray-panel__brand-main {
-  font-family: var(--font-ui);
-  font-size: 0.85rem;
-  color: var(--accent);
-}
-
-.tray-panel__brand-sub {
-  font-family: var(--font-body);
-  font-size: 0.85rem;
-  color: var(--text-secondary);
+  width: 150px;
+  height: auto;
 }
 
 .tray-panel__close {
@@ -283,15 +246,13 @@ onBeforeUnmount(() => {
   padding: 0.1rem 0.4rem;
   color: var(--text-secondary);
   background: none;
-  border: 1px solid transparent;
   border-radius: var(--edge-radius);
   cursor: pointer;
-  transition: color var(--transition-fast), border-color var(--transition-fast);
+  transition: color var(--transition-fast);
 }
 
 .tray-panel__close:hover {
   color: var(--text-primary);
-  border-color: var(--border-color);
 }
 
 .tray-panel__body {
@@ -371,32 +332,15 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 0.6rem;
   background-color: transparent;
-  border: 1px solid transparent;
   border-radius: var(--edge-radius);
   cursor: pointer;
   text-align: left;
   color: var(--text-primary);
-  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+  transition: background-color var(--transition-fast);
 }
 
 .tray-panel__instance:hover {
   background-color: var(--bg-tertiary);
-  border-color: var(--border-color);
-}
-
-.tray-panel__instance-icon {
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-ui);
-  font-size: 0.85rem;
-  color: var(--accent-text);
-  background-color: var(--accent);
-  border: 1px solid var(--border-color);
-  border-radius: var(--edge-radius);
 }
 
 .tray-panel__instance-body {
@@ -429,63 +373,28 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 0.55rem;
   background-color: transparent;
-  border: 1px solid transparent;
   border-radius: var(--edge-radius);
   cursor: pointer;
   text-align: left;
   color: var(--text-primary);
   font-family: var(--font-body);
   font-size: 1rem;
-  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+  transition: background-color var(--transition-fast);
 }
 
 .tray-panel__nav-item:hover {
   background-color: var(--bg-tertiary);
-  border-color: var(--border-color);
-}
-
-.tray-panel__nav-dot {
-  width: 8px;
-  height: 8px;
-  background-color: var(--accent);
-  border-radius: var(--edge-radius);
-  flex-shrink: 0;
 }
 
 .tray-panel__footer {
   display: flex;
   gap: 0.4rem;
   padding: 0.6rem 0.5rem;
-  border-top: 1px solid var(--border-color);
   background-color: var(--bg-tertiary);
   flex-shrink: 0;
 }
 
 .tray-panel__footer-btn {
   flex: 1;
-  padding: 0.55rem 0.6rem;
-  font-family: var(--font-ui);
-  font-size: 0.85rem;
-  color: var(--text-primary);
-  background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  border-radius: var(--edge-radius);
-  cursor: pointer;
-  transition: background-color var(--transition-fast), border-color var(--transition-fast);
-}
-
-.tray-panel__footer-btn:hover {
-  border-color: var(--accent);
-}
-
-.tray-panel__footer-btn--danger {
-  color: #ffffff;
-  background-color: var(--danger);
-  border-color: var(--danger);
-}
-
-.tray-panel__footer-btn--danger:hover {
-  background-color: var(--danger);
-  border-color: #a93226;
 }
 </style>

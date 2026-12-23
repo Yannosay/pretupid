@@ -12,7 +12,8 @@
 .page-header__title {
   margin: 0;
   font-family: var(--font-pixel);
-  font-size: 1.4rem;
+  font-size: calc(3.125rem * var(--pixel-scale));
+  line-height: 1;
 }
 
 .page-header__subtitle {

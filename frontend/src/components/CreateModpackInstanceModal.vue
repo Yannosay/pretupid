@@ -167,7 +167,7 @@ useEscapeKey(() => true, handleClose)
 
 .modal {
   background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
+  border: 1px solid transparent;
   border-radius: var(--edge-radius);
   width: 90%;
   max-width: 520px;

@@ -1,6 +1,6 @@
 <template>
   <Transition name="launch-popup">
-    <div v-if="visible && activeState && launchStore.activeInstanceId" class="launch-popup" role="status">
+    <div v-if="visible && activeState && launchStore.activeInstanceId" class="launch-popup" :class="{ 'launch-popup--raised': raised }" role="status">
       <div class="launch-popup__header">
         <span class="launch-popup__title">{{ instanceName }}</span>
         <button class="icon-btn icon-btn--small" title="Cancel" aria-label="Cancel" @click="cancel">
@@ -24,6 +24,8 @@ import { computed } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { useLaunchStore } from '@/stores/launch'
 import { useInstanceStore } from '@/stores/instances'
+
+defineProps<{ raised?: boolean }>()
 
 const launchStore = useLaunchStore()
 const instanceStore = useInstanceStore()
@@ -55,9 +57,13 @@ function cancel() {
   gap: 0.6rem;
   padding: 0.9rem 1rem;
   background-color: var(--bg-secondary);
-  border: 1px solid var(--accent);
+  border: 2px solid var(--border-strong);
   border-radius: var(--edge-radius);
-  box-shadow: 0 6px 18px var(--shadow-color);
+  box-shadow: 6px 6px 0 var(--shadow-color);
+}
+
+.launch-popup--raised {
+  bottom: 92px;
 }
 
 .launch-popup__header {
@@ -71,9 +77,7 @@ function cancel() {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-family: var(--font-ui);
-  font-size: 0.85rem;
-  color: var(--accent);
+  font-weight: 700;
 }
 
 .launch-popup__message {

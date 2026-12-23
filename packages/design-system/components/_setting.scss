@@ -47,30 +47,11 @@ label.setting-row {
   border-bottom: none;
 }
 
-.slider {
-  display: flex;
-  align-items: center;
-  gap: 0.85rem;
-
-  input {
-    width: 190px;
-    accent-color: var(--accent);
-  }
-
-  output {
-    width: 3.6rem;
-    font-variant-numeric: tabular-nums;
-    text-align: right;
-    color: var(--text-secondary);
-  }
-}
-
 .rows {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--border-color);
+  gap: 2px;
   border-radius: var(--edge-radius);
-  background-color: var(--bg-secondary);
   overflow: hidden;
 }
 
@@ -83,10 +64,7 @@ label.setting-row {
   color: inherit;
   text-align: left;
   text-decoration: none;
-
-  & + & {
-    border-top: 1px solid var(--border-color);
-  }
+  background-color: var(--bg-secondary);
 }
 
 a.row,

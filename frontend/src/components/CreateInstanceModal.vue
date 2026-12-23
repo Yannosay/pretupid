@@ -408,7 +408,7 @@ useEscapeKey(() => true, handleClose)
   gap: 1rem;
   padding: 1rem;
   background-color: var(--bg-tertiary);
-  border: 1px solid var(--border-color);
+  border: 1px solid transparent;
   border-radius: var(--edge-radius);
 }
 

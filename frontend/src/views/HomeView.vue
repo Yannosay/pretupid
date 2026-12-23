@@ -25,7 +25,7 @@
             <div class="home__actions">
               <PlayButton :instance-id="featured.id" size="large" />
               <RouterLink :to="{ name: 'instance-detail', params: { id: featured.id } }" class="btn btn--secondary btn--large">Manage</RouterLink>
-              <DropdownMenu v-if="instanceStore.instances.length > 1" align="left">
+              <DropdownMenu v-if="!settingsStore.settings.hotbar && instanceStore.instances.length > 1" align="left">
                 <template #trigger="{ toggle, open: menuOpen }">
                   <button class="btn btn--secondary btn--large" aria-haspopup="menu" :aria-expanded="menuOpen" @click="toggle">
                     Switch
@@ -90,7 +90,7 @@
       </div>
     </section>
 
-    <div class="home__body" :class="{ 'home__body--split': news.length > 0 && others.length > 0 }">
+    <div class="home__body">
       <RouterLink
         v-if="clientPromo && featured && !setup.isPending(featured.id)"
         :to="{ name: 'instance-detail', params: { id: featured.id } }"
@@ -104,37 +104,35 @@
         <span class="btn btn--small">View</span>
       </RouterLink>
 
-      <section v-if="others.length > 0" class="home__section">
-        <header class="home__section-header">
-          <h2 class="home__section-title">Your instances</h2>
-          <span v-if="weekSeconds > 0" class="home__section-note">{{ formatPlaytime(weekSeconds) }} played this week</span>
-        </header>
-        <div class="rows">
-          <div v-for="instance in others" :key="instance.id" class="row row--link" @click="openInstance(instance)">
-            <InstanceIcon :instance="instance" :size="36" />
-            <span class="row__text">
-              <RouterLink :to="{ name: 'instance-detail', params: { id: instance.id } }" class="row__title" @click.stop>{{ instance.name }}</RouterLink>
-              <span class="row__meta">{{ loaderLabel(instance.mod_loader) }} {{ instance.minecraft_version }}</span>
-            </span>
-            <span class="row__aside">{{ instance.last_played ? formatRelative(instance.last_played) : 'New' }}</span>
-            <PlayButton :instance-id="instance.id" size="small" compact />
-          </div>
-        </div>
-      </section>
+      <div class="home__columns">
+        <PlayWeek v-if="authStore.authenticated && instanceStore.instances.length > 0" class="home__section" />
 
-      <section v-if="news.length > 0" class="home__section">
+        <section v-if="news.length > 0" class="home__section">
+          <header class="home__section-header">
+            <h2 class="home__section-title">News</h2>
+            <button class="home__section-link" @click="openWebsite('/news')">All news</button>
+          </header>
+          <div class="rows">
+            <button v-for="post in news" :key="post.id" class="row home__post" @click="readingPost = post">
+              <span class="row__text">
+                <span class="row__title">{{ post.title }}</span>
+                <span class="row__meta home__post-summary">{{ post.summary }}</span>
+              </span>
+              <span v-if="post.publishedAt" class="row__aside">{{ formatAge(new Date(post.publishedAt * 1000).toISOString()) }}</span>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <section v-if="shots.length > 0" class="home__section">
         <header class="home__section-header">
-          <h2 class="home__section-title">News</h2>
-          <button class="home__section-note home__section-link" @click="openWebsite('/news')">All news</button>
+          <h2 class="home__section-title">Latest screenshots</h2>
+          <RouterLink to="/screenshots" class="home__section-link">All screenshots</RouterLink>
         </header>
-        <div class="rows">
-          <button v-for="post in news" :key="post.id" class="row home__post" @click="readingPost = post">
-            <span class="row__text">
-              <span class="row__title">{{ post.title }}</span>
-              <span class="row__meta home__post-summary">{{ post.summary }}</span>
-            </span>
-            <span v-if="post.publishedAt" class="row__aside">{{ formatAge(new Date(post.publishedAt * 1000).toISOString()) }}</span>
-          </button>
+        <div class="home__shots">
+          <RouterLink v-for="shot in shots" :key="`${shot.instance_id}/${shot.file_name}`" to="/screenshots" class="home__shot" :title="shot.instance_name">
+            <ScreenshotImage :shot="shot" />
+          </RouterLink>
         </div>
       </section>
 
@@ -153,19 +151,22 @@ import InstanceIcon from '@/components/InstanceIcon.vue'
 import PlayButton from '@/components/PlayButton.vue'
 import HeroBackdrop from '@/components/HeroBackdrop.vue'
 import SkinPreview3D from '@/components/SkinPreview3D.vue'
+import PlayWeek from '@/components/PlayWeek.vue'
+import ScreenshotImage from '@/components/ScreenshotImage.vue'
 import NewsReaderModal from '@/components/NewsReaderModal.vue'
 import { useSetupStore } from '@/stores/setup'
 import CreateInstanceModal from '@/components/CreateInstanceModal.vue'
 import DropdownMenu from '@/components/DropdownMenu.vue'
 import { WEBSITE_URL } from '@/config'
-import { fetchNews, listPlaySessions, openExternalLink, pretupidClientStatus, type NewsPost } from '@/api'
+import { fetchNews, listScreenshots, openExternalLink, pretupidClientStatus, type NewsPost } from '@/api'
 import { useAuthStore } from '@/stores/auth'
+import { useHotbarStore } from '@/stores/hotbar'
 import { useInstanceStore } from '@/stores/instances'
 import { useProfileStore } from '@/stores/profile'
 import { useSettingsStore } from '@/stores/settings'
 import { useNotificationsStore } from '@/stores/notifications'
-import { formatAge, formatPlaytime, formatRelative, loaderLabel } from '@/utils/format'
-import type { Instance } from '@/types'
+import { formatAge, formatRelative, loaderLabel } from '@/utils/format'
+import type { Instance, Screenshot } from '@/types'
 
 defineEmits<{ (e: 'open-settings'): void }>()
 
@@ -176,21 +177,11 @@ const profileStore = useProfileStore()
 const settingsStore = useSettingsStore()
 const notifications = useNotificationsStore()
 const createOpen = ref(false)
-const weekSeconds = ref(0)
+const hotbar = useHotbarStore()
+const shots = ref<Screenshot[]>([])
 const plain = computed(() => settingsStore.settings.background === 'plain')
 
 const DEFAULT_SKIN_URL = 'https://mc-heads.net/skin/MHF_Steve'
-
-const HERO_KEY = 'pretupid-home-instance'
-function readHeroId(): string | null {
-  try {
-    return localStorage.getItem(HERO_KEY)
-  } catch {
-    return null
-  }
-}
-
-const heroId = ref<string | null>(readHeroId())
 
 let avatarDown: { x: number; y: number } | null = null
 
@@ -210,28 +201,22 @@ const readingPost = ref<NewsPost | null>(null)
 const clientPromo = ref(false)
 const setup = useSetupStore()
 
-const featured = computed(() => (heroId.value ? instanceStore.byId(heroId.value) : undefined) ?? instanceStore.recent[0] ?? null)
-const others = computed(() => instanceStore.recent.filter((i) => i.id !== featured.value?.id).slice(0, 6))
+const featured = computed(() => hotbar.selected)
 
 function selectHero(id: string, close: () => void) {
   close()
-  heroId.value = id
-  try {
-    localStorage.setItem(HERO_KEY, id)
-  } catch {
-    void 0
-  }
+  hotbar.select(id)
 }
 
 function openWebsite(path: string) {
   openExternalLink(`${WEBSITE_URL}${path}`).catch((e) => notifications.notifyError('Could not open the link', String(e)))
 }
 
-async function loadWeek() {
+async function loadShots() {
   try {
-    weekSeconds.value = (await listPlaySessions(7)).reduce((sum, session) => sum + session.seconds, 0)
+    shots.value = [...(await listScreenshots())].sort((a, b) => b.taken_at.localeCompare(a.taken_at)).slice(0, 4)
   } catch {
-    weekSeconds.value = 0
+    shots.value = []
   }
 }
 
@@ -291,7 +276,7 @@ function loadAccountData() {
 onMounted(() => {
   loadAccountData()
   loadNews()
-  loadWeek()
+  loadShots()
 })
 
 watch(() => authStore.profile?.id, loadAccountData)
@@ -310,10 +295,9 @@ watch(() => (featured.value ? setup.revision(featured.value.id) : 0), refreshPro
   position: relative;
   display: flex;
   align-items: flex-end;
-  min-height: clamp(300px, 46vh, 420px);
+  min-height: clamp(320px, 54vh, 520px);
   overflow: hidden;
   isolation: isolate;
-  border-bottom: 1px solid var(--border-color);
 }
 
 .home__hero--plain {
@@ -335,12 +319,12 @@ watch(() => (featured.value ? setup.revision(featured.value.id) : 0), refreshPro
   flex-direction: column;
   gap: 0.6rem;
   min-width: 0;
-  max-width: 600px;
+  max-width: min(680px, 62%);
 }
 
 .home__title {
-  font-size: clamp(1.6rem, 3vw, 2.3rem);
-  line-height: 1.2;
+  font-size: calc(clamp(3.2rem, 6.4vw, 5.6rem) * var(--pixel-scale));
+  line-height: 0.88;
 }
 
 .home__title--instance {
@@ -353,6 +337,7 @@ watch(() => (featured.value ? setup.revision(featured.value.id) : 0), refreshPro
 
 .home__lead {
   max-width: 460px;
+  font-size: 1.02rem;
   color: var(--text-primary);
 }
 
@@ -367,10 +352,10 @@ watch(() => (featured.value ? setup.revision(featured.value.id) : 0), refreshPro
   }
 
   .btn--secondary {
-    background-color: var(--bg-secondary);
+    background-color: var(--bg-tertiary);
 
     &:hover {
-      background-color: var(--bg-tertiary);
+      background-color: var(--surface-hover);
     }
   }
 }
@@ -404,8 +389,10 @@ watch(() => (featured.value ? setup.revision(featured.value.id) : 0), refreshPro
   padding: 1.75rem 2.25rem 2.5rem;
 }
 
-.home__body--split {
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+.home__columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 1.75rem;
 }
 
 .home__section {
@@ -423,17 +410,21 @@ watch(() => (featured.value ? setup.revision(featured.value.id) : 0), refreshPro
 }
 
 .home__section-title {
-  font-size: 1rem;
+  font-family: var(--font-pixel);
+  font-size: calc(1.875rem * var(--pixel-scale));
+  font-weight: 400;
+  line-height: 1;
 }
 
-.home__section-note {
+.home__section-link {
   font-size: 0.88rem;
   color: var(--text-secondary);
-}
 
-.home__section-link:hover {
-  color: var(--text-primary);
-  text-decoration: underline;
+  &:hover {
+    color: var(--text-primary);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 
 .home__promo {
@@ -443,7 +434,6 @@ watch(() => (featured.value ? setup.revision(featured.value.id) : 0), refreshPro
   gap: 1rem;
   padding: 0.85rem 1rem;
   background-color: var(--bg-secondary);
-  border: 1px solid var(--accent);
   border-radius: var(--edge-radius);
 
   &:hover {
@@ -467,15 +457,38 @@ watch(() => (featured.value ? setup.revision(featured.value.id) : 0), refreshPro
   -webkit-box-orient: vertical;
 }
 
-@media (max-width: 1000px) {
-  .home__body--split {
-    grid-template-columns: minmax(0, 1fr);
+.home__shots {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.home__shot {
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  background-color: var(--well-bg);
+  border-radius: var(--edge-radius);
+
+  :deep(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  &:hover,
+  &:focus-visible {
+    outline: 3px solid var(--text-primary);
+    outline-offset: -3px;
   }
 }
 
 @media (max-width: 860px) {
   .home__avatar {
     display: none;
+  }
+
+  .home__hero-copy {
+    max-width: none;
   }
 }
 </style>

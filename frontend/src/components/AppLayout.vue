@@ -1,6 +1,6 @@
 <template>
-  <div class="app-layout" :style="sidebarWidth">
-    <SidebarNav @open-settings="settingsModalOpen = true" @open-palette="paletteOpen = true" />
+  <div class="app-layout" :class="{ 'app-layout--side': settingsStore.settings.navigation === 'side' }">
+    <AppNav @open-settings="settingsModalOpen = true" @open-palette="paletteOpen = true" />
     <main class="app-layout__content">
       <div ref="viewRef" class="app-layout__view" :class="{ 'app-layout__view--bleed': route.meta.bleed }">
         <RouterView v-slot="{ Component, route: viewRoute }">
@@ -8,9 +8,10 @@
         </RouterView>
       </div>
     </main>
+    <HotbarDock v-if="dockVisible" class="app-layout__dock" />
     <SettingsModal v-model="settingsModalOpen" />
     <CommandPalette v-if="paletteOpen" @close="paletteOpen = false" @open-settings="settingsModalOpen = true" />
-    <LaunchProgressPopup />
+    <LaunchProgressPopup :raised="dockVisible" />
     <CrashDialog />
   </div>
 </template>
@@ -18,17 +19,22 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
-import SidebarNav from '@/components/SidebarNav.vue'
+import AppNav from '@/components/AppNav.vue'
+import HotbarDock from '@/components/HotbarDock.vue'
 import SettingsModal from '@/components/SettingsModal.vue'
 import CommandPalette from '@/components/CommandPalette.vue'
 import LaunchProgressPopup from '@/components/LaunchProgressPopup.vue'
 import CrashDialog from '@/components/CrashDialog.vue'
+import { useAuthStore } from '@/stores/auth'
+import { useInstanceStore } from '@/stores/instances'
 import { useSettingsStore } from '@/stores/settings'
 
 const settingsStore = useSettingsStore()
+const authStore = useAuthStore()
+const instanceStore = useInstanceStore()
 const settingsModalOpen = ref(false)
 const paletteOpen = ref(false)
-const sidebarWidth = computed(() => (settingsStore.settings.sidebarCompact ? { '--sidebar-width': '64px' } : undefined))
+const dockVisible = computed(() => settingsStore.settings.hotbar && authStore.authenticated && instanceStore.instances.length > 0)
 
 function onKeydown(event: KeyboardEvent) {
   if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return
@@ -56,17 +62,33 @@ watch(
 
 <style scoped lang="scss">
 .app-layout {
-  display: flex;
+  display: grid;
+  grid-template: 'nav' auto 'view' minmax(0, 1fr) 'dock' auto / minmax(0, 1fr);
   height: 100vh;
   overflow: hidden;
+
+  > .nav {
+    grid-area: nav;
+  }
+}
+
+.app-layout--side {
+  --notify-top: 14px;
+  grid-template: 'nav view' minmax(0, 1fr) 'nav dock' auto / auto minmax(0, 1fr);
 }
 
 .app-layout__content {
-  flex: 1;
+  position: relative;
+  grid-area: view;
   display: flex;
   flex-direction: column;
   min-width: 0;
-  position: relative;
+  min-height: 0;
+}
+
+.app-layout__dock {
+  grid-area: dock;
+  min-width: 0;
 }
 
 .app-layout__view {

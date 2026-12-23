@@ -13,7 +13,7 @@
       <select id="browse-target" v-model="targetId" class="input browse__target-select" :disabled="projectType === 'modpack'">
         <option value="">{{ projectType === 'modpack' ? 'Modpacks create a new instance' : 'Ask me each time' }}</option>
         <option v-for="instance in instanceStore.recent" :key="instance.id" :value="instance.id">
-          {{ instance.name }} — {{ instance.minecraft_version }} {{ loaderLabel(instance.mod_loader) }}
+          {{ instance.name }} ({{ loaderLabel(instance.mod_loader) }} {{ instance.minecraft_version }})
         </option>
       </select>
       <label v-if="target && projectType !== 'modpack'" class="toggle">
@@ -465,10 +465,6 @@ onMounted(async () => {
   padding: 0.55rem 2.5rem 0.55rem 0.8rem;
 }
 
-.btn--active {
-  border-color: var(--accent);
-}
-
 .browse__filters {
   display: flex;
   flex-direction: column;
@@ -510,15 +506,17 @@ onMounted(async () => {
   min-height: 190px;
   padding: 1rem;
   background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
+  box-shadow: var(--ledge);
   cursor: pointer;
-  transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
 
-  &:hover,
+  &:hover {
+    background-color: var(--bg-tertiary);
+  }
+
   &:focus-visible {
-    outline: none;
-    border-color: var(--accent);
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
   }
 }
 
@@ -527,11 +525,6 @@ onMounted(async () => {
   background: linear-gradient(90deg, var(--bg-secondary), var(--bg-tertiary), var(--bg-secondary));
   background-size: 200% 100%;
   animation: browse-shimmer 1.2s linear infinite;
-
-  &:hover {
-    box-shadow: none;
-    border-color: var(--border-color);
-  }
 }
 
 .browse__card-top {
@@ -585,8 +578,7 @@ onMounted(async () => {
   align-items: center;
   gap: 0.75rem;
   margin-top: auto;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--border-color);
+
 }
 
 .browse__card-footer .btn {

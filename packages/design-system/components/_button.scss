@@ -6,7 +6,6 @@
   &.btn--secondary {
     background-color: var(--bg-tertiary);
     color: var(--text-primary);
-    border-color: var(--border-color);
 
     &:hover {
       background-color: var(--surface-hover);
@@ -16,6 +15,7 @@
   &.btn--ghost {
     background-color: transparent;
     color: var(--text-secondary);
+    box-shadow: none;
 
     &:hover {
       background-color: var(--bg-tertiary);
@@ -24,12 +24,11 @@
   }
 
   &.btn--danger {
-    background-color: color-mix(in srgb, var(--danger) 22%, transparent);
+    background-color: color-mix(in srgb, var(--danger) 24%, var(--bg-secondary));
     color: var(--danger);
-    border-color: color-mix(in srgb, var(--danger) 45%, transparent);
 
     &:hover {
-      background-color: color-mix(in srgb, var(--danger) 34%, transparent);
+      background-color: color-mix(in srgb, var(--danger) 36%, var(--bg-secondary));
     }
   }
 
@@ -38,7 +37,7 @@
     color: #1a1406;
 
     &:hover {
-      background-color: color-mix(in srgb, var(--warning) 88%, #000000);
+      background-color: color-mix(in srgb, var(--warning) 88%, #ffffff);
     }
   }
 
@@ -47,18 +46,33 @@
     color: var(--success-text);
 
     &:hover {
-      background-color: color-mix(in srgb, var(--success) 88%, #000000);
+      background-color: color-mix(in srgb, var(--success) 88%, #ffffff);
     }
   }
 
   &.btn--small {
-    padding: 0.4rem 0.75rem;
+    padding: 0.4rem 0.75rem calc(0.4rem + 3px);
     font-size: 0.85rem;
+
+    &:active:not(:disabled) {
+      padding-top: calc(0.4rem + 3px);
+      padding-bottom: 0.4rem;
+    }
   }
 
   &.btn--large {
-    padding: 0.85rem 1.6rem;
+    padding: 0.9rem 1.7rem calc(0.9rem + 3px);
     font-size: 1rem;
+
+    &:active:not(:disabled) {
+      padding-top: calc(0.9rem + 3px);
+      padding-bottom: 0.9rem;
+    }
+  }
+
+  &.btn--active {
+    background-color: var(--accent);
+    color: var(--accent-text);
   }
 
   &.btn--block {

@@ -301,7 +301,7 @@ useEscapeKey(() => true, () => emit('close'))
   background-color: var(--bg-elevated);
   border: 1px solid var(--border-strong);
   border-radius: var(--edge-radius);
-  box-shadow: 0 24px 60px var(--shadow-color);
+  box-shadow: 6px 6px 0 var(--shadow-color);
 }
 
 .modal__header {

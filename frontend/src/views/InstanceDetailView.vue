@@ -94,7 +94,7 @@
         </div>
         <ul v-if="repairReport.failed.length" class="instance-view__failures">
           <li v-for="failure in repairReport.failed" :key="failure.title + failure.file_name">
-            <strong>{{ failure.title }}</strong> — {{ failure.reason }}
+            <strong>{{ failure.title }}</strong>: {{ failure.reason }}
           </li>
         </ul>
       </div>
@@ -193,7 +193,7 @@ const tabs: { id: TabId; label: string; icon: IconName }[] = [
   { id: 'content', label: 'Content', icon: 'puzzle' },
   { id: 'worlds', label: 'Worlds', icon: 'globe' },
   { id: 'snapshots', label: 'Snapshots', icon: 'history' },
-  { id: 'diagnose', label: 'Diagnose', icon: 'wrench' },
+  { id: 'diagnose', label: 'Diagnose', icon: 'pulse' },
   { id: 'console', label: 'Console', icon: 'terminal' },
   { id: 'settings', label: 'Settings', icon: 'sliders' }
 ]
@@ -374,7 +374,7 @@ onMounted(async () => {
   text-decoration: none;
 
   &:hover {
-    color: var(--accent);
+    color: var(--text-primary);
   }
 }
 
@@ -388,7 +388,6 @@ onMounted(async () => {
   padding: 1.5rem;
   overflow: hidden;
   isolation: isolate;
-  border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
 
   > .instance-view__icon,
@@ -420,8 +419,8 @@ onMounted(async () => {
   -webkit-box-orient: vertical;
   overflow-wrap: anywhere;
   font-family: var(--font-pixel);
-  font-size: 1.5rem;
-  line-height: 1.25;
+  font-size: calc(3.75rem * var(--pixel-scale));
+  line-height: 0.92;
 }
 
 .instance-view__tags {
@@ -451,8 +450,11 @@ onMounted(async () => {
   gap: 0.5rem;
 
   .icon-btn {
-    background-color: var(--bg-secondary);
-    border-color: var(--border-strong);
+    width: 46px;
+    height: 46px;
+    color: var(--text-primary);
+    background-color: var(--bg-tertiary);
+    box-shadow: var(--slab);
   }
 }
 

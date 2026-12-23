@@ -92,7 +92,7 @@ onMounted(refresh)
   gap: 0.9rem;
   padding: 0.85rem 1rem;
   background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
+  border: 1px solid transparent;
   border-radius: var(--edge-radius);
 }
 

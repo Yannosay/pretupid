@@ -15,7 +15,6 @@
   &:hover:not(:disabled) {
     color: var(--text-primary);
     background-color: var(--bg-tertiary);
-    border-color: var(--border-color);
   }
 
   &:disabled {
@@ -48,9 +47,9 @@
   flex-direction: column;
   gap: 2px;
   background-color: var(--bg-elevated);
-  border: 1px solid var(--border-strong);
+  border: 2px solid var(--border-strong);
   border-radius: var(--edge-radius);
-  box-shadow: 0 14px 36px var(--shadow-color);
+  box-shadow: 6px 6px 0 var(--shadow-color);
 }
 
 .menu__item {
@@ -60,7 +59,7 @@
   width: 100%;
   padding: 0.55rem 0.7rem;
   font-family: var(--font-body);
-  font-size: 1.05rem;
+  font-size: 0.94rem;
   text-align: left;
   color: var(--text-primary);
   background: none;

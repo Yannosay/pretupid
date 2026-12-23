@@ -16,7 +16,7 @@ const settingsStore = useSettingsStore()
 const settings = computed(() => settingsStore.settings)
 const image = useBackgroundImage()
 const moving = computed(() => settings.value.sceneryMotion && settings.value.motion === 'full')
-const shade = computed(() => (settings.value.background === 'image' && image.value ? settings.value.backgroundDim / 100 : 0.4))
+const shade = computed(() => (settings.value.background === 'image' && image.value ? settings.value.backgroundDim / 100 : 0.18))
 </script>
 
 <style scoped>
@@ -31,6 +31,6 @@ const shade = computed(() => (settings.value.background === 'image' && image.val
 .backdrop__shade {
   position: absolute;
   inset: 0;
-  background-color: #05070c;
+  background-color: #0c0916;
 }
 </style>

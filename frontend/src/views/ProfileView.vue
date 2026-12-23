@@ -1,8 +1,7 @@
 <template>
   <div class="profile-view">
-    <header class="profile-view__header">
-      <h1 class="profile-view__title">Skins</h1>
-      <p class="profile-view__subtitle">Pick how you look in game.</p>
+    <header class="page-header">
+      <h1 class="page-header__title">Skins</h1>
     </header>
 
     <div v-if="!authStore.authenticated" class="profile-view__auth">
@@ -338,15 +337,6 @@ onMounted(loadProfileData)
   gap: 1.25rem;
 }
 
-.profile-view__title {
-  margin: 0;
-}
-
-.profile-view__subtitle {
-  margin: 0.35rem 0 0;
-  color: var(--text-secondary);
-}
-
 .profile-view__auth {
   display: flex;
   flex-direction: column;
@@ -354,7 +344,7 @@ onMounted(loadProfileData)
   gap: 1rem;
   padding: 2rem;
   background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
+  border: 1px solid transparent;
   border-radius: var(--edge-radius);
 }
 
@@ -397,7 +387,6 @@ onMounted(loadProfileData)
 
   :deep(.skin-preview__stage) {
     background-color: #0b1020;
-    border: 2px solid var(--border-strong);
   }
 }
 
@@ -455,7 +444,7 @@ onMounted(loadProfileData)
   gap: 1rem;
   padding: 1rem 1.25rem;
   background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
+  border: 1px solid transparent;
   border-radius: var(--edge-radius);
 }
 
@@ -463,7 +452,6 @@ onMounted(loadProfileData)
   width: 52px;
   height: 52px;
   flex-shrink: 0;
-  border: 2px solid var(--border-strong);
   image-rendering: pixelated;
 }
 
@@ -508,7 +496,7 @@ onMounted(loadProfileData)
 
 .profile-view__panel {
   background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
+  border: 1px solid transparent;
   border-radius: var(--edge-radius);
   padding: 1.25rem;
 }
@@ -588,10 +576,10 @@ onMounted(loadProfileData)
   border-radius: var(--edge-radius);
   color: var(--text-primary);
   cursor: pointer;
-  transition: border-color 0.15s ease, transform 0.15s ease;
+  transition: background-color var(--transition-fast);
 
   &:hover:not(:disabled) {
-    border-color: var(--accent);
+    background-color: var(--surface-hover);
   }
 
   &:disabled {
@@ -601,7 +589,7 @@ onMounted(loadProfileData)
 
   &--active {
     border-color: var(--accent);
-    box-shadow: inset 0 0 0 1px var(--accent);
+    box-shadow: inset 0 0 0 2px var(--accent);
   }
 }
 

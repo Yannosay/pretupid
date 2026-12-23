@@ -6,43 +6,50 @@ import { getGlobalSettings, saveGlobalSettings } from '@/api'
 import type { GlobalSettings } from '@/types'
 
 export type Theme = 'dark' | 'light'
-export type Palette = 'deepslate' | 'obsidian' | 'black' | 'nether' | 'warped'
-export type FontChoice = 'minecraft' | 'clean' | 'press-start' | 'custom'
+export type Palette = 'amethyst' | 'deepslate' | 'obsidian' | 'black' | 'nether' | 'warped'
+export type FontChoice = 'pretupid' | 'minecraft' | 'clean' | 'press-start' | 'custom'
 export type Motion = 'full' | 'reduced'
 export type Background = 'scenery' | 'image' | 'plain'
+export type Navigation = 'top' | 'side'
 
 export const PALETTES: { value: Palette; label: string; swatch: [string, string, string] }[] = [
-  { value: 'deepslate', label: 'Deepslate', swatch: ['#15171c', '#1d2026', '#4a515f'] },
-  { value: 'obsidian', label: 'Obsidian', swatch: ['#120f18', '#1a1622', '#4c4160'] },
-  { value: 'black', label: 'Black', swatch: ['#000000', '#0d0d0f', '#3d3d43'] },
-  { value: 'nether', label: 'Nether', swatch: ['#1a1012', '#24171a', '#644047'] },
-  { value: 'warped', label: 'Warped', swatch: ['#0d1817', '#14211f', '#3e5d57'] }
+  { value: 'amethyst', label: 'Amethyst', swatch: ['#211f2e', '#38344d', '#5b5478'] },
+  { value: 'deepslate', label: 'Deepslate', swatch: ['#1c1e23', '#32363e', '#565d6b'] },
+  { value: 'obsidian', label: 'Obsidian', swatch: ['#110e17', '#272033', '#4c4160'] },
+  { value: 'black', label: 'Black', swatch: ['#000000', '#1f1f22', '#45454c'] },
+  { value: 'nether', label: 'Nether', swatch: ['#211315', '#41272b', '#6f474d'] },
+  { value: 'warped', label: 'Warped', swatch: ['#0f1f1d', '#223c38', '#44695f'] }
 ]
 
 export const UI_SCALE = { min: 80, max: 130, step: 5 }
 export const MAX_EDGE_RADIUS = 16
+export const DEFAULT_EDGE_RADIUS = 0
+export const DEFAULT_BACKGROUND_DIM = 40
 
 interface SettingsState {
+  version: number
   theme: Theme
   palette: Palette
   accentColor: string
   font: FontChoice
   customFontPath: string | null
   edgeRadius: number
-  lastRoundedRadius: number
   sceneryMotion: boolean
   motion: Motion
   uiScale: number
   background: Background
   backgroundImage: string | null
   backgroundDim: number
-  sidebarCompact: boolean
+  navigation: Navigation
+  hotbar: boolean
   globalSettings: GlobalSettings
 }
 
-type AppearanceKey = Exclude<keyof SettingsState, 'globalSettings'>
+type AppearanceKey = Exclude<keyof SettingsState, 'globalSettings' | 'version'>
 
-const DEFAULT_ACCENT = '#4a9eff'
+const SETTINGS_VERSION = 2
+const DEFAULT_ACCENT = '#9399f5'
+const FIRST_DESIGN = { palette: 'deepslate', accentColor: '#4a9eff', font: 'minecraft', edgeRadius: 6 }
 
 function hexToRgb(hex: string): { r: number; g: number; b: number } {
   const clean = hex.replace('#', '')
@@ -66,21 +73,21 @@ function luminance(r: number, g: number, b: number): number {
 function getContrastingText(hex: string): string {
   const { r, g, b } = hexToRgb(hex)
   const lum = luminance(r, g, b)
-  return lum > 0.35 ? '#000000' : '#ffffff'
+  return lum > 0.3 ? '#15122b' : '#ffffff'
 }
 
-function darken(hex: string, amount: number): string {
+function lighten(hex: string, amount: number): string {
   const { r, g, b } = hexToRgb(hex)
-  const factor = 1 - amount
   const toHex = (v: number) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')
-  return `#${toHex(r * factor)}${toHex(g * factor)}${toHex(b * factor)}`
+  const mix = (v: number) => toHex(v + (255 - v) * amount)
+  return `#${mix(r)}${mix(g)}${mix(b)}`
 }
 
 function applySettings(state: SettingsState) {
   const root = document.documentElement
 
   const accent = state.accentColor
-  const accentHover = darken(accent, 0.1)
+  const accentHover = lighten(accent, 0.16)
   const accentText = getContrastingText(accent)
   const edgeRadius = `${state.edgeRadius}px`
 
@@ -89,7 +96,7 @@ function applySettings(state: SettingsState) {
   else delete root.dataset.palette
   root.dataset.motion = state.motion
   root.style.fontSize = `${(16 * state.uiScale) / 100}px`
-  root.dataset.font = state.font === 'custom' && !customFontReady ? 'minecraft' : state.font
+  root.dataset.font = state.font === 'custom' && !customFontReady ? 'pretupid' : state.font
   if (state.font === 'custom' && state.customFontPath && state.customFontPath !== loadedFontPath) {
     void loadCustomFont(state.customFontPath)
   }
@@ -119,7 +126,7 @@ async function loadCustomFont(path: string) {
     document.documentElement.dataset.font = 'custom'
   } catch (error) {
     customFontReady = false
-    document.documentElement.dataset.font = 'minecraft'
+    document.documentElement.dataset.font = 'pretupid'
     console.error('[pretupid] custom font failed to load:', error)
   }
 }
@@ -138,20 +145,21 @@ export function defaultGlobalSettings(): GlobalSettings {
 
 function defaultSettings(): SettingsState {
   return {
+    version: SETTINGS_VERSION,
     theme: 'dark',
-    palette: 'deepslate',
+    palette: 'amethyst',
     accentColor: DEFAULT_ACCENT,
-    font: 'minecraft',
+    font: 'pretupid',
     customFontPath: null,
-    edgeRadius: 6,
-    lastRoundedRadius: 6,
+    edgeRadius: DEFAULT_EDGE_RADIUS,
     sceneryMotion: true,
     motion: 'full',
     uiScale: 100,
     background: 'scenery',
     backgroundImage: null,
-    backgroundDim: 40,
-    sidebarCompact: false,
+    backgroundDim: DEFAULT_BACKGROUND_DIM,
+    navigation: 'top',
+    hotbar: true,
     globalSettings: defaultGlobalSettings()
   }
 }
@@ -164,31 +172,43 @@ function within(value: unknown, min: number, max: number, fallback: number): num
   return typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback
 }
 
+type StoredSettings = Partial<Record<keyof SettingsState, unknown>>
+
+function upgrade(stored: StoredSettings & { sidebarCompact?: unknown }): StoredSettings {
+  if (typeof stored.version === 'number' && stored.version >= SETTINGS_VERSION) return stored
+  const next: StoredSettings = { ...stored, navigation: stored.sidebarCompact === true ? 'side' : 'top' }
+  for (const key of Object.keys(FIRST_DESIGN) as (keyof typeof FIRST_DESIGN)[]) {
+    if (next[key] === FIRST_DESIGN[key]) delete next[key]
+  }
+  return next
+}
+
 function normalize(value: unknown): SettingsState {
   const base = defaultSettings()
   if (!value || typeof value !== 'object') return base
-  const input = value as Partial<Record<keyof SettingsState, unknown>>
+  const input = upgrade(value as StoredSettings)
   const text = (entry: unknown) => (typeof entry === 'string' && entry ? entry : null)
   const flag = (entry: unknown, fallback: boolean) => (typeof entry === 'boolean' ? entry : fallback)
   const customFontPath = text(input.customFontPath)
   const backgroundImage = text(input.backgroundImage)
-  const font = pick<FontChoice>(input.font, ['minecraft', 'clean', 'press-start', 'custom'], base.font)
+  const font = pick<FontChoice>(input.font, ['pretupid', 'minecraft', 'clean', 'press-start', 'custom'], base.font)
   const background = pick<Background>(input.background, ['scenery', 'image', 'plain'], base.background)
   return {
+    version: SETTINGS_VERSION,
     theme: pick<Theme>(input.theme, ['dark', 'light'], base.theme),
     palette: pick(input.palette, PALETTES.map((p) => p.value), base.palette),
     accentColor: /^#[0-9a-f]{6}$/i.test(String(input.accentColor)) ? String(input.accentColor) : base.accentColor,
-    font: font === 'custom' && !customFontPath ? 'minecraft' : font,
+    font: font === 'custom' && !customFontPath ? 'pretupid' : font,
     customFontPath,
     edgeRadius: within(input.edgeRadius, 0, MAX_EDGE_RADIUS, base.edgeRadius),
-    lastRoundedRadius: within(input.lastRoundedRadius, 1, MAX_EDGE_RADIUS, base.lastRoundedRadius),
     sceneryMotion: flag(input.sceneryMotion, base.sceneryMotion),
     motion: pick<Motion>(input.motion, ['full', 'reduced'], base.motion),
     uiScale: within(input.uiScale, UI_SCALE.min, UI_SCALE.max, base.uiScale),
     background: background === 'image' && !backgroundImage ? 'scenery' : background,
     backgroundImage,
     backgroundDim: within(input.backgroundDim, 0, 85, base.backgroundDim),
-    sidebarCompact: flag(input.sidebarCompact, base.sidebarCompact),
+    navigation: pick<Navigation>(input.navigation, ['top', 'side'], base.navigation),
+    hotbar: flag(input.hotbar, base.hotbar),
     globalSettings: { ...base.globalSettings, ...(input.globalSettings as Partial<GlobalSettings> | undefined) }
   }
 }
@@ -249,9 +269,7 @@ export const useSettingsStore = defineStore('settings', () => {
   }
 
   function setEdgeRadius(radius: number) {
-    const value = Math.min(MAX_EDGE_RADIUS, Math.max(0, radius))
-    settings.value.edgeRadius = value
-    if (value > 0) settings.value.lastRoundedRadius = value
+    settings.value.edgeRadius = Math.min(MAX_EDGE_RADIUS, Math.max(0, radius))
   }
 
   async function updateGlobalSettings(change: Partial<GlobalSettings>) {
