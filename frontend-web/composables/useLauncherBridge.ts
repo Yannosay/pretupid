@@ -4,6 +4,7 @@ const PROTOCOL = 'pretupid'
 
 interface SyncPayload {
   theme: 'dark' | 'light'
+  palette: string
   accent: string
   edge: number
 }
@@ -46,6 +47,7 @@ export function useLauncherBridge() {
   function syncSettings(payload: SyncPayload) {
     const params: Record<string, string> = {
       theme: payload.theme,
+      palette: payload.palette,
       accent: payload.accent,
       edge: String(payload.edge)
     }

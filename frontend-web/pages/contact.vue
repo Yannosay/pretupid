@@ -92,14 +92,13 @@ const channels: { icon: SiteIconName; label: string; hint: string; href: string 
 .contact-page__card {
   padding: 1.75rem;
   background-color: var(--bg-secondary);
-  border: 2px solid var(--border-color);
+  border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
 }
 
 .contact-page__card-title {
-  font-family: var(--font-pixel);
   font-weight: 700;
-  font-size: 1.1rem;
+  font-size: 1.25rem;
   margin: 0 0 1.25rem;
 }
 
@@ -115,16 +114,15 @@ const channels: { icon: SiteIconName; label: string; hint: string; href: string 
   gap: 0.4rem;
   padding: 1rem;
   background-color: var(--bg-tertiary);
-  border: 2px solid var(--border-color);
+  border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
   text-decoration: none;
   color: inherit;
-  transition: border-color var(--transition-fast), transform var(--transition-fast);
+  transition: border-color var(--transition-fast);
 }
 
 .contact-page__link:hover {
   border-color: var(--accent);
-  transform: translate(-2px, -2px);
 }
 
 .contact-page__link-icon {
@@ -134,9 +132,7 @@ const channels: { icon: SiteIconName; label: string; hint: string; href: string 
 .contact-page__link-label {
   font-family: var(--font-body);
   font-weight: 600;
-  letter-spacing: 0.08em;
   font-size: 0.85rem;
-  text-transform: uppercase;
   color: var(--accent);
 }
 

@@ -3,39 +3,45 @@
     <HeroSection />
 
     <section id="features" class="home__section">
-      <header v-reveal class="home__section-header">
+      <header class="home__section-header">
         <h2 class="home__section-title">FREE OF PRICE AND ADS</h2>
         <p class="home__section-subtitle">
           Open Source and makes no revenue -- though supporting the project is appreciated!
         </p>
       </header>
 
+      <div v-for="spotlight in spotlights" :key="spotlight.title" class="home__spotlight">
+        <div class="home__spotlight-copy">
+          <h3 class="home__spotlight-title">{{ spotlight.title }}</h3>
+          <p v-for="line in spotlight.text" :key="line" class="home__spotlight-text">{{ line }}</p>
+        </div>
+        <img :src="spotlight.image" :alt="spotlight.alt" :width="spotlight.width" :height="spotlight.height" loading="lazy" class="home__shot" />
+      </div>
+    </section>
+
+    <section class="home__section">
       <div class="home__features-grid">
         <FeatureCard
-          v-for="(feature, index) in highlightedFeatures"
+          v-for="feature in highlightedFeatures"
           :key="feature.title"
-          v-reveal="(index % 3) * 90"
           :icon="feature.icon"
           :title="feature.title"
           :description="feature.description"
         />
       </div>
-
-      <div class="home__section-more">
-        <NuxtLink to="/features" class="btn btn--secondary">See all features</NuxtLink>
-      </div>
+      <NuxtLink to="/features" class="btn btn--secondary home__more">See all features</NuxtLink>
     </section>
 
-    <ClientShowcase v-reveal />
+    <ClientShowcase />
 
     <section class="home__gallery" aria-labelledby="gallery-title">
-      <header v-reveal class="home__section-header">
+      <header class="home__section-header">
         <h2 id="gallery-title" class="home__section-title">See before you install it</h2>
       </header>
       <div class="home__gallery-grid">
-        <figure v-for="(shot, index) in screenshots" :key="shot.src" v-reveal="index * 120" class="home__shot">
-          <img :src="shot.src" :alt="shot.alt" width="1600" height="1000" loading="lazy" class="home__shot-image" />
-          <figcaption class="home__shot-caption">
+        <figure v-for="shot in screenshots" :key="shot.src" class="home__figure">
+          <img :src="shot.src" :alt="shot.alt" width="1600" height="900" loading="lazy" class="home__shot" />
+          <figcaption class="home__caption">
             <strong>{{ shot.title }}</strong>
             <span>{{ shot.text }}</span>
           </figcaption>
@@ -43,7 +49,7 @@
       </div>
     </section>
 
-    <section v-reveal class="home__trust">
+    <section class="home__trust">
       <div class="home__trust-copy">
         <h2 class="home__section-title home__trust-title">It's the bare minimum</h2>
         <p class="home__section-subtitle">
@@ -55,32 +61,14 @@
       <ul class="home__trust-list">
         <li><SiteIcon name="check" :size="18" />Verified downloads</li>
         <li><SiteIcon name="lock" :size="18" />Encrypted sign-in</li>
-        <li><SiteIcon name="shield" :size="18" />Sandboxed modpacks</li>
+        <li><SiteIcon name="shield" :size="18" />Modpacks stay in their folder</li>
         <li><SiteIcon name="key" :size="18" />Signed updates</li>
         <li><SiteIcon name="eye-off" :size="18" />No telemetry</li>
       </ul>
     </section>
 
-    <section class="home__cta">
-      <div v-reveal class="home__cta-inner">
-        <div class="home__cta-content">
-          <span class="home__cta-eyebrow">Free for Windows, macOS and Linux</span>
-          <h2 class="home__cta-title">Get Pretupid Launcher</h2>
-          <p class="home__cta-text">
-            Sign in with Microsoft, pick a version or a modpack, and press Play!!
-          </p>
-        </div>
-        <div class="home__cta-actions">
-          <NuxtLink to="/download" class="btn btn--large">Download</NuxtLink>
-          <button type="button" class="btn btn--secondary btn--large" @click="openLauncher">
-            Open Launcher
-          </button>
-        </div>
-      </div>
-    </section>
-
     <section class="home__faq">
-      <header v-reveal class="home__section-header">
+      <header class="home__section-header">
         <h2 class="home__section-title">(Probably) asked questions</h2>
       </header>
 
@@ -90,8 +78,41 @@
 </template>
 
 <script setup lang="ts">
-import { useLauncherBridge } from '~/composables/useLauncherBridge'
 import { highlightedFeatures } from '~/composables/features'
+
+const spotlights = [
+  {
+    title: 'Mods that cannot touch your PC',
+    text: [
+      'Mods are programs, and a bad one can read your files, passwords and saved logins. Sandbox Mode (beta) runs Minecraft in a Windows AppContainer, so mods only reach the instance they belong to.',
+      'Turn it on per instance in its settings. Windows only for now.'
+    ],
+    image: '/screenshots/launcher-sandbox.webp',
+    alt: 'The Sandbox Mode switch in the settings of an instance',
+    width: 740,
+    height: 354
+  },
+  {
+    title: 'An update broke it? Go back',
+    text: [
+      'Pretupid takes a snapshot of your mods and configs before it updates them. Restore any of them and the instance is back to how it was, worlds untouched.'
+    ],
+    image: '/screenshots/launcher-snapshots.webp',
+    alt: 'The list of snapshots of an instance',
+    width: 740,
+    height: 366
+  },
+  {
+    title: 'Find the mod that crashes your game',
+    text: [
+      'Pretupid checks for missing dependencies, duplicates and mods for the wrong version. If nothing stands out, it switches off half of your mods at a time and asks if the game still crashes, until one is left.'
+    ],
+    image: '/screenshots/launcher-diagnose.webp',
+    alt: 'The Diagnose tab of an instance with the problems it found',
+    width: 740,
+    height: 466
+  }
+]
 
 const screenshots = [
   {
@@ -108,8 +129,6 @@ const screenshots = [
   }
 ]
 
-const { openLauncher } = useLauncherBridge()
-
 const faqItems = [
   {
     question: 'Is Pretupid Launcher free?',
@@ -121,6 +140,15 @@ const faqItems = [
       'Yes, it is safe to use, specifically explained in the Security Section. Windows may display a warning when installing the launcher, but this is because I did not pay the $99/year Microsoft developer fee to get a verified publisher certificate. (I am not rich :P)'
   },
   {
+    question: 'What does Sandbox Mode protect?',
+    answer:
+      'It keeps mods away from your documents, browser data and other programs. Mods can still use the internet and your Minecraft session while you play, and change files inside that one instance. Links and folders do not open from inside the game while it is on. It is a beta for Windows 10 and 11.'
+  },
+  {
+    question: 'Can I bring my instances from another launcher?',
+    answer: 'Yes. Library, Import from launcher finds your Modrinth App, Prism Launcher, MultiMC and CurseForge instances and copies them. The originals stay as they are.'
+  },
+  {
     question: 'Does it collect any data?',
     answer:
       "The launcher has no telemetry and no analytics. Pretupid Client's online features (friends, cosmetics and news) need your Minecraft name and UUID, and you can turn presence sharing off in its settings."
@@ -128,7 +156,7 @@ const faqItems = [
   {
     question: 'What does Pretupid Client add?',
     answer:
-      'Performance tweaks, a movable HUD, zoom, Freecam, cosmetics and a nametag style other players can see, emotes, chat emoji, screenies and memes, a camera path editor, friends with chat and invites, and an in-game skin library. It runs on Minecraft 1.21.2 up to 26.3. Install it from any Fabric instance in the launcher.'
+      'Performance tweaks, a movable HUD with more than 30 elements, zoom, Freecam, cosmetics and a nametag style other players can see, emotes, chat emoji, screenies and memes, a camera path editor, friends with chat and invites, and an in-game skin library. It runs on Minecraft 1.21.2 up to 26.3. Install it from any Fabric instance in the launcher.'
   },
   {
     question: 'Will Pretupid Client get me banned on servers?',
@@ -163,102 +191,111 @@ const faqItems = [
 </script>
 
 <style scoped lang="scss">
-@use 'design-system/mixins' as *;
-
-.home__gallery {
-  display: flex;
-  flex-direction: column;
-  gap: 2rem;
-}
-
-.home__gallery-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
-  gap: 1.5rem;
-}
-
-.home__shot {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  margin: 0;
-  padding: 0.75rem;
-  background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  border-radius: var(--edge-radius);
-}
-
-.home__shot-image {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: var(--edge-radius);
-}
-
-.home__shot-caption {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  padding: 0 0.25rem 0.25rem;
-  color: var(--text-secondary);
-
-  strong {
-    font-size: 1.1rem;
-    color: var(--text-primary);
-  }
-}
-
-
 .home {
   display: flex;
   flex-direction: column;
-  gap: 5rem;
+  gap: 6rem;
 }
 
-.home__section {
+.home__section,
+.home__gallery {
   display: flex;
   flex-direction: column;
-  gap: 2.5rem;
+  gap: 3rem;
 }
 
 .home__section-header {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 0.75rem;
-  max-width: 46rem;
-  margin: 0 auto;
+  gap: 0.5rem;
 }
 
-
 .home__section-title {
-  font-family: var(--font-pixel);
-  font-weight: 700;
-  font-size: clamp(1.5rem, 3vw, 2.2rem);
   margin: 0;
+  font-family: var(--font-pixel);
+  font-size: clamp(1.5rem, 3vw, 2.1rem);
+  line-height: 1.25;
 }
 
 .home__section-subtitle {
-  font-family: var(--font-body);
-  font-size: 1.25rem;
+  max-width: 44rem;
+  margin: 0;
   color: var(--text-secondary);
+}
+
+.home__spotlight {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  align-items: center;
+  gap: 1.5rem 3rem;
+}
+
+.home__spotlight-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.home__spotlight-title {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.3;
+}
+
+.home__spotlight-text {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.home__shot {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border-color);
+  border-radius: var(--edge-radius);
+}
+
+.home__features-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 2rem 2.5rem;
+}
+
+.home__more {
+  align-self: flex-start;
+}
+
+.home__gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 2rem;
+}
+
+.home__figure {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
   margin: 0;
 }
 
-.home__section-more {
+.home__caption {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  color: var(--text-secondary);
+
+  strong {
+    color: var(--text-primary);
+  }
 }
 
 .home__trust {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   align-items: center;
-  gap: 2rem;
+  gap: 2rem 3rem;
   padding: 2.5rem;
   background-color: var(--bg-secondary);
-  border: 2px solid var(--border-color);
+  border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
 }
 
@@ -266,21 +303,13 @@ const faqItems = [
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.9rem;
-}
-
-.home__trust-title {
-  text-align: left;
-}
-
-.home__trust-link {
-  margin-top: 0.5rem;
+  gap: 1rem;
 }
 
 .home__trust-list {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 0.9rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -289,11 +318,6 @@ const faqItems = [
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    padding: 0.7rem 1rem;
-    font-size: 1.2rem;
-    background-color: var(--bg-tertiary);
-    border: 2px solid var(--border-color);
-    border-radius: var(--edge-radius);
   }
 
   .site-icon {
@@ -301,78 +325,26 @@ const faqItems = [
   }
 }
 
-@media (max-width: 800px) {
+.home__faq {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 2rem 3rem;
+}
+
+@media (max-width: 860px) {
+  .home {
+    gap: 4rem;
+  }
+
+  .home__spotlight,
+  .home__trust,
+  .home__faq {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .home__trust {
-    grid-template-columns: 1fr;
     padding: 1.5rem;
   }
-}
-
-.home__features-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 1.5rem;
-}
-
-.home__cta {
-  padding: 3rem 0;
-}
-
-.home__cta-inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.5rem;
-  padding: 2.5rem;
-  background-color: var(--bg-secondary);
-  border: 2px solid var(--border-color);
-  border-radius: var(--edge-radius);
-  @include block-shadow(var(--shadow-color));
-}
-
-.home__cta-content {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  max-width: 32rem;
-}
-
-.home__cta-eyebrow {
-  font-family: var(--font-body);
-  font-weight: 600;
-  font-size: 0.85rem;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--accent);
-}
-
-.home__cta-title {
-  font-family: var(--font-pixel);
-  font-weight: 700;
-  font-size: 1.6rem;
-  margin: 0;
-}
-
-.home__cta-text {
-  font-family: var(--font-body);
-  font-size: 1.15rem;
-  color: var(--text-secondary);
-  margin: 0;
-}
-
-.home__cta-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
-
-.home__faq {
-  max-width: 820px;
-  width: 100%;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 2rem;
 }
 </style>

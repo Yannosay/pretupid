@@ -52,6 +52,17 @@ export const featureGroups: FeatureGroup[] = [
         description: 'Drop .jar mods or .zip packs onto an instance. Pretupid recognises them on Modrinth and fills in names and icons.'
       },
       {
+        icon: 'copy',
+        title: 'Bring your instances',
+        description: 'Import instances from the Modrinth App, Prism Launcher, PolyMC, MultiMC and CurseForge. The originals stay where they are.',
+        highlight: true
+      },
+      {
+        icon: 'clock',
+        title: 'Snapshots',
+        description: 'Your mods and configs are saved before every update and version change. Restore an older state with one click.'
+      },
+      {
         icon: 'layers',
         title: 'Modpack import and export',
         description: 'Install packs straight from Modrinth or from a .mrpack file, and share your own setup as a .mrpack.'
@@ -75,6 +86,26 @@ export const featureGroups: FeatureGroup[] = [
         description:
           'When the game crashes, Pretupid reads the log and tells you the likely cause.',
         highlight: true
+      },
+      {
+        icon: 'puzzle',
+        title: 'Mod check and crash finder',
+        description: 'Finds missing dependencies, duplicates and mods for the wrong version. The crash finder narrows down the one mod that breaks your game.'
+      },
+      {
+        icon: 'folder',
+        title: 'World backups',
+        description: 'Back up a world before you try something risky and restore it from the Worlds tab.'
+      },
+      {
+        icon: 'server',
+        title: 'Server list',
+        description: 'See who is online, the ping and the version of your servers, and join with the instance you choose.'
+      },
+      {
+        icon: 'image',
+        title: 'All your screenshots',
+        description: 'Browse the screenshots of every instance in one place.'
       },
       {
         icon: 'server',
@@ -103,6 +134,11 @@ export const featureGroups: FeatureGroup[] = [
     title: 'Security & privacy',
     subtitle: 'Your account and your PC deserve better than a guess.',
     features: [
+      {
+        icon: 'shield',
+        title: 'Sandbox Mode (beta)',
+        description: 'Run an instance in a Windows AppContainer. Mods cannot read or change files outside that instance or start other programs. They can still go online and use your Minecraft session while you play.'
+      },
       {
         icon: 'check',
         title: 'Verified downloads',
@@ -134,7 +170,7 @@ export const featureGroups: FeatureGroup[] = [
       {
         icon: 'palette',
         title: 'Your colours',
-        description: 'Dark or light theme, any accent colour and blocky or rounded corners, synced from this website in one click.'
+        description: 'Six themes, any accent colour, your own background picture, square to round corners, interface size and a compact sidebar.'
       },
       {
         icon: 'wrench',
@@ -145,6 +181,11 @@ export const featureGroups: FeatureGroup[] = [
         icon: 'download',
         title: 'Pre-download',
         description: 'Download everything an instance needs ahead of time so the first launch is instant.'
+      },
+      {
+        icon: 'bolt',
+        title: 'Search everything',
+        description: 'Press Ctrl K to start an instance, open a page or search Modrinth from the keyboard.'
       },
       {
         icon: 'terminal',
@@ -171,7 +212,7 @@ export const featureGroups: FeatureGroup[] = [
       {
         icon: 'layers',
         title: 'Movable HUD',
-        description: 'FPS, CPS, ping, keystrokes, armor, potions, coordinates, biome, day and time, the block you look at, saturation, item counter, light level and more, placed exactly where you want.'
+        description: 'FPS, CPS, ping, keystrokes, armor, potions, coordinates, biome, day and time, the block you look at, saturation, inventory, item cooldowns, target health, server TPS, elytra flight, experience, a stopwatch and more, placed exactly where you want.'
       },
       {
         icon: 'palette',
@@ -182,6 +223,21 @@ export const featureGroups: FeatureGroup[] = [
         icon: 'folder',
         title: 'Waypoints',
         description: 'Press N to manage waypoints per world. Coloured markers float in the world with their distance, death points clear themselves when you get back, and Nether and Overworld coordinates convert for you.'
+      },
+      {
+        icon: 'box',
+        title: 'Held item size',
+        description: 'Make swords, shields and blocks in your hands smaller or bigger and move them around the screen.'
+      },
+      {
+        icon: 'refresh',
+        title: 'Auto Reconnect',
+        description: 'Joins the server again after a lost connection, with a delay and a limit you choose. It does not retry after a ban.'
+      },
+      {
+        icon: 'alert',
+        title: 'Mention Alert',
+        description: 'Plays a sound and shows a note when someone writes your name, or any other word you pick, in chat.'
       },
       {
         icon: 'eye-off',

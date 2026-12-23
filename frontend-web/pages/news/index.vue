@@ -34,7 +34,7 @@ interface NewsSummary {
   publishedAt: number | null
 }
 
-useHead({ title: 'News · Pretupid' })
+useHead({ title: 'News — Pretupid' })
 
 const { data, error } = await useFetch<{ posts: NewsSummary[] }>('/api/news')
 const posts = computed(() => data.value?.posts ?? [])
@@ -79,12 +79,11 @@ function formatDate(seconds: number): string {
   color: inherit;
   text-decoration: none;
   background-color: var(--bg-secondary);
-  border: 2px solid var(--border-color);
+  border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
-  transition: transform var(--transition-fast), border-color var(--transition-fast);
+  transition: border-color var(--transition-fast);
 
   &:hover {
-    transform: translate(-2px, -2px);
     border-color: var(--accent);
   }
 }
@@ -100,7 +99,6 @@ function formatDate(seconds: number): string {
 .news-card__category,
 .news-card__pinned {
   padding: 0.1rem 0.5rem;
-  text-transform: uppercase;
   border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
 }

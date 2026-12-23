@@ -30,7 +30,7 @@ const { data: post } = await useFetch<NewsPost>(`/api/news/${encodeURIComponent(
 const html = computed(() => (post.value ? renderMarkdown(post.value.body) : ''))
 
 useHead(() => ({
-  title: post.value ? `${post.value.title} · Pretupid News` : 'News · Pretupid',
+  title: post.value ? `${post.value.title} — Pretupid News` : 'News — Pretupid',
   meta: post.value?.summary ? [{ name: 'description', content: post.value.summary }] : []
 }))
 </script>
@@ -60,13 +60,11 @@ useHead(() => ({
 }
 
 .news-post__category {
-  text-transform: uppercase;
   color: var(--accent);
 }
 
 .news-post__title {
   margin: 0;
-  font-family: var(--font-pixel);
   font-weight: 700;
   font-size: 2rem;
   line-height: 1.3;

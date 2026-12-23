@@ -81,14 +81,13 @@
 
 .legal-page__section {
   background-color: var(--bg-secondary);
-  border: 2px solid var(--border-color);
+  border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
   padding: 1.5rem;
   margin-bottom: 1.5rem;
 }
 
 .legal-page__section h2 {
-  font-family: var(--font-pixel);
   font-weight: 700;
   font-size: 1.3rem;
   margin-bottom: 1rem;

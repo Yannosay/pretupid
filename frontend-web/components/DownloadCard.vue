@@ -59,24 +59,16 @@ const platformLabel = computed(() => {
   gap: 1rem;
   padding: 2rem;
   background-color: var(--bg-secondary);
-  border: 2px solid var(--border-color);
+  border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
-  transition: transform var(--transition-normal), box-shadow var(--transition-normal), border-color var(--transition-normal);
 }
 
-.download-card:hover {
-  transform: translate(-3px, -3px);
-  @include block-shadow(var(--shadow-color));
-}
 
 .download-card--featured {
   border-color: var(--accent);
   background-color: var(--bg-tertiary);
 }
 
-.download-card--featured:hover {
-  border-color: var(--accent);
-}
 
 
 .download-card__top {
@@ -90,17 +82,13 @@ const platformLabel = computed(() => {
   font-family: var(--font-body);
   font-weight: 600;
   font-size: 0.85rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--accent);
 }
 
 .download-card__badge {
   font-family: var(--font-body);
   font-weight: 600;
-  letter-spacing: 0.08em;
-  font-size: 0.55rem;
-  text-transform: uppercase;
+  font-size: 0.75rem;
   color: var(--accent-text);
   background-color: var(--accent);
   padding: 0.2rem 0.5rem;
@@ -108,7 +96,6 @@ const platformLabel = computed(() => {
 }
 
 .download-card__title {
-  font-family: var(--font-pixel);
   font-weight: 700;
   font-size: 1.25rem;
   margin: 0;

@@ -17,17 +17,7 @@
 
       <div class="client__stage">
         <div class="client__window">
-          <Transition name="client-shot" mode="out-in">
-            <img
-              :key="active.id"
-              :src="active.image"
-              :alt="active.alt"
-              width="1600"
-              height="900"
-              class="client__shot"
-              loading="lazy"
-            />
-          </Transition>
+          <img :src="active.image" :alt="active.alt" width="1600" height="900" class="client__shot" />
         </div>
 
         <div class="client__tooltip" role="status" aria-live="polite">
@@ -96,7 +86,7 @@ const slides: Slide[] = [
     icon: 'palette',
     title: 'Cosmetics everyone sees',
     text: 'Capes that move with you, wings, crowns, pets and a nametag you style yourself. Every Pretupid player sees them.',
-    key: 'Right Shift · Cosmetics',
+    key: 'Right Shift, then Cosmetics',
     image: '/screenshots/client-ingame.webp',
     alt: 'A player with a crown, angel wings, a ghost pet and a styled nametag in a cherry grove, with FPS, keystrokes and armor on the HUD'
   },
@@ -105,7 +95,7 @@ const slides: Slide[] = [
     icon: 'smile',
     title: 'Emoji in chat',
     text: 'Type :sob: or pick one from the button. Pretupid players see real emoji; everyone else just sees your words.',
-    key: 'Chat · :name:',
+    key: 'Type :name: in chat',
     image: '/screenshots/client-emoji.webp',
     alt: 'Minecraft chat in a cherry grove with pickaxe, fire, crying and laughing emoji'
   },
@@ -114,7 +104,7 @@ const slides: Slide[] = [
     icon: 'image',
     title: 'Screenies and memes',
     text: 'Grab a screenshot without the HUD at up to three times your screen size and add filters and text. The Meme Editor retakes your shot from funny camera angles.',
-    key: 'F4 · F7',
+    key: 'F4 and F7',
     image: '/screenshots/client-screenie.webp',
     alt: 'The Meme Editor with a face close-up of a player, a creeper right behind them and the caption When you hear Ssssssss'
   },
@@ -123,7 +113,7 @@ const slides: Slide[] = [
     icon: 'video',
     title: 'Freecam and Cinematic Studio',
     text: 'Fly the camera freely, build shots from keyframes or templates like orbit and dolly zoom, and render them as frames for your videos.',
-    key: 'F6 · K · J',
+    key: 'F6, K and J',
     image: '/screenshots/client-cinematic.webp',
     alt: 'Cinematic Studio with an orbit template drawn as a circle of keyframes in a cherry grove and the timeline below'
   },
@@ -301,7 +291,7 @@ function compareVersions(a: string, b: string): number {
   border: 2px solid #28007f;
   outline: 2px solid rgba(16, 0, 16, 0.94);
   box-shadow: inset 0 0 0 1px #5000ff;
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
 }
 
 .client__tooltip-title {
@@ -366,7 +356,7 @@ function compareVersions(a: string, b: string): number {
   position: absolute;
   right: 3px;
   bottom: 1px;
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 0.75rem;
   color: #fff;
   text-shadow: 1px 1px 0 #3f3f3f;
@@ -382,14 +372,14 @@ function compareVersions(a: string, b: string): number {
 
 .client__versions-label {
   margin-right: 0.3rem;
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 0.85rem;
   color: #a8b0c2;
 }
 
 .client__version {
   padding: 0.2rem 0.45rem;
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 0.8rem;
   color: #55ff55;
   background-color: rgba(0, 0, 0, 0.5);
@@ -410,7 +400,7 @@ function compareVersions(a: string, b: string): number {
   justify-content: center;
   min-width: 18rem;
   padding: 0.85rem 1.5rem;
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 1.05rem;
   color: #fff;
   text-decoration: none;
@@ -432,7 +422,7 @@ function compareVersions(a: string, b: string): number {
 }
 
 .client__link {
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 0.9rem;
   color: #d6dbe6;
   text-underline-offset: 4px;
@@ -449,23 +439,6 @@ function compareVersions(a: string, b: string): number {
   line-height: 1.5;
   text-align: center;
   color: #8f98ab;
-}
-
-.client-shot-enter-active,
-.client-shot-leave-active {
-  transition: opacity 0.25s steps(4, end);
-}
-
-.client-shot-enter-from,
-.client-shot-leave-to {
-  opacity: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .client-shot-enter-active,
-  .client-shot-leave-active {
-    transition: none;
-  }
 }
 
 @media (max-width: 720px) {

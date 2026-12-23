@@ -31,7 +31,7 @@ const openIndex = ref(-1)
 
 .faq__item {
   background-color: var(--bg-secondary);
-  border: 2px solid var(--border-color);
+  border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
   overflow: hidden;
 }

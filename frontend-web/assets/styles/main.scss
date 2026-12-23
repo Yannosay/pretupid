@@ -21,9 +21,13 @@ h1,
 h2,
 h3,
 h4 {
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-weight: 700;
   letter-spacing: 0;
+}
+
+h1 {
+  font-family: var(--font-pixel);
 }
 
 p,
@@ -34,7 +38,6 @@ li {
 .btn {
   font-family: var(--font-body);
   font-weight: 600;
-  letter-spacing: 0.01em;
 }
 .markdown {
   line-height: 1.6;
@@ -67,17 +70,13 @@ li {
     display: inline-flex;
     align-items: center;
     padding: 0.6rem 1.2rem;
-    font-family: var(--font-pixel);
+    font-family: var(--font-ui);
     font-size: 0.9rem;
     color: var(--accent-text);
     text-decoration: none;
     background-color: var(--accent);
     border-radius: var(--edge-radius);
     transition: filter var(--transition-fast);
-
-    &:hover {
-      filter: brightness(1.1);
-    }
   }
 
   .markdown__figure {
@@ -140,41 +139,4 @@ li {
     border-top: 2px solid var(--border-color);
     margin: 1.5rem 0;
   }
-}
-
-.reveal {
-  opacity: 0;
-  transform: translateY(24px);
-  transition:
-    opacity 0.6s ease-out var(--reveal-delay, 0ms),
-    transform 0.6s ease-out var(--reveal-delay, 0ms);
-}
-
-.reveal--visible {
-  opacity: 1;
-  transform: none;
-}
-
-.spotlight {
-  position: relative;
-  isolation: isolate;
-}
-
-.spotlight::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: radial-gradient(
-    320px circle at var(--spot-x, 50%) var(--spot-y, -40%),
-    color-mix(in srgb, var(--accent) 16%, transparent),
-    transparent 70%
-  );
-  opacity: 0;
-  transition: opacity var(--transition-normal);
-  pointer-events: none;
-}
-
-.spotlight:hover::after {
-  opacity: 1;
 }

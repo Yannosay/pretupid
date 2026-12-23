@@ -91,14 +91,13 @@ const { openLauncher } = useLauncherBridge()
 .about-page__card {
   padding: 1.75rem;
   background-color: var(--bg-secondary);
-  border: 2px solid var(--border-color);
+  border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
 }
 
 .about-page__card-title {
-  font-family: var(--font-pixel);
   font-weight: 700;
-  font-size: 1.1rem;
+  font-size: 1.25rem;
   margin: 0 0 1rem;
 }
 
@@ -149,7 +148,7 @@ const { openLauncher } = useLauncherBridge()
 .about-page__cta {
   padding: 2rem;
   background-color: var(--bg-secondary);
-  border: 2px dashed var(--border-color);
+  border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
   display: flex;
   align-items: center;

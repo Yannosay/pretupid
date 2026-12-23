@@ -76,15 +76,13 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 1.5rem;
   padding: 0.9rem 2rem;
-  background-color: color-mix(in srgb, var(--bg-primary) 82%, transparent);
-  backdrop-filter: blur(10px);
-  border-bottom: 2px solid var(--border-color);
+  background-color: var(--bg-primary);
+  border-bottom: 1px solid var(--border-color);
   transition: padding var(--transition-fast), background-color var(--transition-fast);
 }
 
 .navbar--scrolled {
   padding: 0.65rem 2rem;
-  background-color: color-mix(in srgb, var(--bg-primary) 94%, transparent);
 }
 
 .navbar__brand {
@@ -117,7 +115,7 @@ onBeforeUnmount(() => {
 .navbar__link {
   position: relative;
   font-family: var(--font-body);
-  font-size: 1.15rem;
+  font-size: 1rem;
   color: var(--text-secondary);
   text-decoration: none;
   padding: 0.25rem 0;
@@ -166,7 +164,7 @@ onBeforeUnmount(() => {
   height: 38px;
   color: var(--text-secondary);
   background-color: transparent;
-  border: 2px solid var(--border-color);
+  border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
   cursor: pointer;
   transition: color var(--transition-fast), border-color var(--transition-fast);
@@ -186,9 +184,12 @@ onBeforeUnmount(() => {
   .navbar__nav {
     order: 3;
     width: 100%;
-    justify-content: center;
-    gap: 1rem;
-    font-size: 1rem;
+    justify-content: space-between;
+    gap: 0.25rem 0.5rem;
+  }
+
+  .navbar__link {
+    font-size: 0.9rem;
   }
 
   .navbar__wordmark {
