@@ -133,8 +133,9 @@ async function duplicate() {
 }
 
 .instance-card--row {
-  flex-direction: row-reverse;
+  flex-direction: row;
   align-items: center;
+  gap: 0.9rem;
   padding: 0.6rem 0.9rem;
   border: none;
   border-radius: 0;
@@ -144,13 +145,20 @@ async function duplicate() {
   }
 
   .instance-card__top {
-    flex: 1;
-    flex-direction: row;
-    align-items: center;
-    min-width: 0;
+    display: contents;
+
+    > :last-child {
+      order: 3;
+    }
+  }
+
+  .instance-card__status {
+    order: 1;
+    margin: 0;
   }
 
   .instance-card__heading {
+    flex: 1;
     gap: 0.05rem;
     padding-top: 0;
   }
@@ -161,6 +169,7 @@ async function duplicate() {
 
   .instance-card__footer {
     flex-direction: row-reverse;
+    order: 2;
     margin: 0;
   }
 }

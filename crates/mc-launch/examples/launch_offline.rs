@@ -10,7 +10,8 @@ use tokio::sync::{mpsc, watch};
 #[tokio::main]
 async fn main() {
     let mut args = std::env::args().skip(1);
-    let usage = "launch_offline <data-dir> <version> <loader> <sandbox|direct> <seconds>";
+    let usage =
+        "launch_offline <data-dir> <version> <loader> <sandbox|direct> <seconds> [game args]";
     let base = PathBuf::from(args.next().expect(usage));
     let version = args.next().expect(usage);
     let loader = LoaderKind::parse(&args.next().expect(usage)).expect(usage);
@@ -38,7 +39,7 @@ async fn main() {
             java_path: None,
             auto_install_java: true,
             extra_jvm_args: Vec::new(),
-            extra_game_args: Vec::new(),
+            extra_game_args: args.collect(),
             verify_files: false,
             quick_play_server: None,
             sandbox: sandboxed.then(|| SandboxOptions {

@@ -254,7 +254,7 @@ function reportResult(result: InstallResult, verb: string) {
     )
   }
   if (result.warnings.length > 0) {
-    notifications.notifyWarning('Some items need attention', result.warnings.slice(0, 3).join(' · '))
+    notifications.notifyWarning('Some items need attention', result.warnings.slice(0, 3).join(', '))
   }
 }
 

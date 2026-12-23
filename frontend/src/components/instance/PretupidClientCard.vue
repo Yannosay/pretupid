@@ -17,11 +17,8 @@
       <span class="pretupid-card__meta">
         <template v-if="busy">Downloading and verifying the client. This takes a few seconds.</template>
         <template v-else-if="status?.installed">
-          {{ status.version_name ?? 'Installed' }}
-          <template v-if="status.latest_version && status.latest_version !== status.version_name">
-            · {{ status.latest_version }} installs on next launch
-          </template>
-          · Press Right Shift in game to open the menu
+          {{ status.version_name ?? 'Installed' }}<template v-if="status.latest_version && status.latest_version !== status.version_name">, {{ status.latest_version }} installs on next launch</template>.
+          Press Right Shift in game to open the menu.
         </template>
         <template v-else>
           Mod menu, HUD editor, FPS tools, zoom, cosmetics, friends and the Pretupid badge.
@@ -74,7 +71,7 @@ async function install() {
     const result = await installPretupidClient(props.instance.id)
     notifications.notifySuccess('Pretupid Client installed', result.installed.map((m) => m.title).join(', '))
     if (result.warnings.length > 0) {
-      notifications.notifyWarning('Some items need attention', result.warnings.slice(0, 3).join(' · '))
+      notifications.notifyWarning('Some items need attention', result.warnings.slice(0, 3).join(', '))
     }
     emit('installed')
     await refresh()

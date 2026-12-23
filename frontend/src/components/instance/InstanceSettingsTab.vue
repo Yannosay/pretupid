@@ -27,9 +27,9 @@
         <div class="settings-tab__memory">
           <span class="settings-tab__memory-value">{{ formatMemory(settings.memory_max_mb) }}</span>
           <span v-if="system" class="form-hint">
-            of {{ formatMemory(system.total_memory_mb) }} ·
+            of {{ formatMemory(system.total_memory_mb) }}
             <button class="settings-tab__link" @click="settings.memory_max_mb = system.recommended_memory_mb">
-              use recommended {{ formatMemory(system.recommended_memory_mb) }}
+              Use recommended {{ formatMemory(system.recommended_memory_mb) }}
             </button>
           </span>
         </div>
@@ -466,6 +466,10 @@ defineExpose({ dirty })
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
   gap: 1rem;
+}
+
+.settings-tab__grid > :nth-child(-n + 2) {
+  grid-row: span 2;
 }
 
 .settings-tab__card {

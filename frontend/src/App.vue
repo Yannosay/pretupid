@@ -8,7 +8,7 @@ import WhatsNewOverlay from '@/components/WhatsNewOverlay.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useInstanceStore } from '@/stores/instances'
 import { useProfileStore } from '@/stores/profile'
-import { useSettingsStore } from '@/stores/settings'
+import { PALETTES, useSettingsStore } from '@/stores/settings'
 import { useSplashStore } from '@/stores/splash'
 import { useUpdaterStore } from '@/stores/updater'
 import { useLaunchStore } from '@/stores/launch'
@@ -22,6 +22,7 @@ interface DeepLinkAction {
   theme?: string | null
   accent?: string | null
   edge?: string | null
+  palette?: string | null
 }
 
 const authStore = useAuthStore()
@@ -50,6 +51,11 @@ function applyDeepLinkAction(payload: DeepLinkAction) {
     if (!Number.isNaN(parsed) && parsed >= 0 && parsed <= 24) {
       settingsStore.setEdgeRadius(parsed)
     }
+  }
+
+  const palette = PALETTES.find((entry) => entry.value === payload.palette)
+  if (palette) {
+    settingsStore.set('palette', palette.value)
   }
 
   notifications.notifySuccess(

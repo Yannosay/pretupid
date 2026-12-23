@@ -376,7 +376,7 @@ async function installInto(instance: Instance, project: ModrinthSearchResult, ve
       `${project.title} installed`,
       extra > 0 ? `Added to ${instance.name} with ${extra} required dependenc${extra === 1 ? 'y' : 'ies'}.` : `Added to ${instance.name}.`
     )
-    if (result.warnings.length > 0) notifications.notifyWarning('Heads up', result.warnings.slice(0, 3).join(' · '))
+    if (result.warnings.length > 0) notifications.notifyWarning('Heads up', result.warnings.slice(0, 3).join(', '))
     if (target.value?.id === instance.id) {
       const next = new Set(installedIds.value)
       for (const m of result.installed) next.add(m.project_id)

@@ -46,7 +46,7 @@
             </option>
           </select>
           <span v-if="versions.length > 0 && selectedVersion" class="form-hint">
-            {{ selectedVersion.game_versions.join(', ') }} ·
+            {{ selectedVersion.game_versions.join(', ') }},
             {{ selectedVersion.loaders.join(', ') }}
           </span>
         </div>

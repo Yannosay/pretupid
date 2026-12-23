@@ -39,6 +39,7 @@ pub fn handle_url(app: &AppHandle, raw: &str) {
             let mut theme: Option<String> = None;
             let mut accent: Option<String> = None;
             let mut edge: Option<String> = None;
+            let mut palette: Option<String> = None;
 
             for (key, value) in parsed.query_pairs() {
                 if value.len() > 32 {
@@ -54,6 +55,7 @@ pub fn handle_url(app: &AppHandle, raw: &str) {
                     "theme" => theme = Some(value.into_owned()),
                     "accent" => accent = Some(value.into_owned()),
                     "edge" => edge = Some(value.into_owned()),
+                    "palette" => palette = Some(value.into_owned()),
                     _ => {}
                 }
             }
@@ -62,7 +64,8 @@ pub fn handle_url(app: &AppHandle, raw: &str) {
                 "type": "settings",
                 "theme": theme,
                 "accent": accent,
-                "edge": edge
+                "edge": edge,
+                "palette": palette
             });
 
             if let Some(state) = app.try_state::<AppState>() {
