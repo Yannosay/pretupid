@@ -7,7 +7,6 @@ const LANDING_POINT = 0.5
 export function useSceneReel(reel: Ref<HTMLElement | null>, frame: Ref<HTMLElement | null>, count: number) {
   const current = ref(0)
   const previous = ref(0)
-  const position = ref(0)
   const pinned = ref(false)
   let query: MediaQueryList | null = null
   let timer: ReturnType<typeof setInterval> | null = null
@@ -31,8 +30,8 @@ export function useSceneReel(reel: Ref<HTMLElement | null>, frame: Ref<HTMLEleme
     request = 0
     const state = pinned.value ? track() : null
     if (!state) return
-    position.value = Math.min(1, Math.max(0, state.offset / state.travel)) * count
-    show(Math.min(count - 1, Math.floor(position.value)))
+    const progress = Math.min(1, Math.max(0, state.offset / state.travel))
+    show(Math.min(count - 1, Math.floor(progress * count)))
   }
 
   function schedule() {
@@ -41,7 +40,6 @@ export function useSceneReel(reel: Ref<HTMLElement | null>, frame: Ref<HTMLEleme
 
   function updateMode() {
     pinned.value = query?.matches ?? false
-    position.value = 0
     schedule()
   }
 
@@ -54,16 +52,6 @@ export function useSceneReel(reel: Ref<HTMLElement | null>, frame: Ref<HTMLEleme
     }
     const target = (state.travel * (index + LANDING_POINT)) / count
     window.scrollTo({ top: window.scrollY + target - state.offset, behavior: 'smooth' })
-  }
-
-  function skip() {
-    if (!reel.value || !frame.value) return
-    const stickyTop = Number.parseFloat(getComputedStyle(frame.value).top) || 0
-    window.scrollTo({ top: window.scrollY + reel.value.getBoundingClientRect().bottom - stickyTop, behavior: 'smooth' })
-  }
-
-  function push(index: number) {
-    return Math.min(1, Math.max(0, position.value - index))
   }
 
   onMounted(() => {
@@ -86,5 +74,5 @@ export function useSceneReel(reel: Ref<HTMLElement | null>, frame: Ref<HTMLEleme
     if (request) cancelAnimationFrame(request)
   })
 
-  return { current, previous, pinned, select, skip, push }
+  return { current, previous, pinned, select }
 }

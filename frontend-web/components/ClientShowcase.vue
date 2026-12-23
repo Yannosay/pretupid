@@ -26,7 +26,6 @@
             :src="slide.image"
             :alt="slide.alt"
             :aria-hidden="index !== current"
-            :style="{ '--push': push(index) }"
             width="1600"
             height="900"
             loading="lazy"
@@ -38,31 +37,25 @@
           />
         </div>
 
-        <div class="client__caption">
-          <div class="client__controls">
-            <div class="client__hotbar" role="tablist" aria-label="Pretupid Client features">
-              <button
-                v-for="(slide, index) in slides"
-                :key="slide.id"
-                type="button"
-                role="tab"
-                class="client__slot"
-                :class="{ 'client__slot--active': index === current }"
-                :aria-selected="index === current"
-                :aria-label="slide.title"
-                :title="slide.title"
-                @click="select(index)"
-              >
-                <SiteIcon :name="slide.icon" :size="22" />
-              </button>
-            </div>
-            <button type="button" class="client__skip" @click="skip">
-              Skip
-              <SiteIcon name="arrow-down" :size="18" />
+        <div class="client__caption" :aria-live="pinned ? 'off' : 'polite'">
+          <div class="client__hotbar" role="tablist" aria-label="Pretupid Client features">
+            <button
+              v-for="(slide, index) in slides"
+              :key="slide.id"
+              type="button"
+              role="tab"
+              class="client__slot"
+              :class="{ 'client__slot--active': index === current }"
+              :aria-selected="index === current"
+              :aria-label="slide.title"
+              :title="slide.title"
+              @click="select(index)"
+            >
+              <SiteIcon :name="slide.icon" :size="22" />
             </button>
           </div>
 
-          <div class="client__detail" :aria-live="pinned ? 'off' : 'polite'">
+          <div :key="active.id" class="client__detail">
             <div>
               <h3 class="client__detail-title">{{ active.title }}</h3>
               <p class="client__detail-text">{{ active.text }}</p>
@@ -169,7 +162,7 @@ const slides: Slide[] = [
 
 const reel = ref<HTMLElement | null>(null)
 const frame = ref<HTMLElement | null>(null)
-const { current, previous, pinned, select, skip, push } = useSceneReel(reel, frame, slides.length)
+const { current, previous, pinned, select } = useSceneReel(reel, frame, slides.length)
 const active = computed(() => slides[current.value]!)
 
 const { data: info } = useFetch<DownloadInfo>('/api/download/info', { lazy: true, server: false })
@@ -274,6 +267,15 @@ function compareVersions(a: string, b: string): number {
   .client__shot--fades {
     transition: opacity 0.35s linear;
   }
+
+  .client__shot--shown,
+  .client__shot--fades {
+    animation: client-drift 14s ease-out both;
+  }
+
+  .client__detail {
+    animation: client-caption 0.3s ease-out;
+  }
 }
 
 .client__caption {
@@ -290,10 +292,6 @@ function compareVersions(a: string, b: string): number {
   background-color: #2b283b;
   border-radius: var(--edge-radius);
   box-shadow: 0 4px 0 #14102a;
-}
-
-.client__skip {
-  display: none;
 }
 
 .client__slot {
@@ -401,7 +399,7 @@ function compareVersions(a: string, b: string): number {
 
 @media (min-width: 801px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) {
   .client__reel {
-    height: calc(100vh - var(--navbar-height) + var(--scenes) * 18vh);
+    height: calc(100vh - var(--navbar-height) + var(--scenes) * 9vh);
     margin: 3rem calc(50% - 50vw) 5rem;
   }
 
@@ -425,7 +423,6 @@ function compareVersions(a: string, b: string): number {
 
   .client__shot {
     object-position: center 20%;
-    transform: scale(calc(1 + var(--push) * 0.05));
     transform-origin: 50% 40%;
   }
 
@@ -440,40 +437,9 @@ function compareVersions(a: string, b: string): number {
     margin: 0 auto;
   }
 
-  .client__controls {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: 0.75rem;
-  }
-
   .client__hotbar {
     flex: none;
     margin-top: 0;
-  }
-
-  .client__skip {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.6rem 0.75rem;
-    font: inherit;
-    font-weight: 600;
-    color: var(--client-muted);
-    background: none;
-    border: 0;
-    border-radius: var(--edge-radius);
-    cursor: pointer;
-
-    &:hover {
-      color: var(--client-ink);
-      background-color: #38344d;
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--client-ink);
-      outline-offset: 1px;
-    }
   }
 
   .client__detail {
@@ -486,6 +452,47 @@ function compareVersions(a: string, b: string): number {
 
   .client__detail-title {
     margin-bottom: 0.4rem;
+  }
+}
+
+@media (min-width: 801px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .client__reel {
+      view-timeline: --client-reel block;
+    }
+
+    .client__screen {
+      animation: client-open linear both;
+      animation-timeline: --client-reel;
+      animation-range: entry 25% entry 100%;
+    }
+  }
+}
+
+@keyframes client-drift {
+  from {
+    transform: scale(1);
+  }
+
+  to {
+    transform: scale(1.07);
+  }
+}
+
+@keyframes client-caption {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+}
+
+@keyframes client-open {
+  from {
+    clip-path: inset(16% 14%);
+  }
+
+  to {
+    clip-path: inset(0);
   }
 }
 
