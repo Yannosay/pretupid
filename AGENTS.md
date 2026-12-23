@@ -26,6 +26,7 @@ and
 `Pretupid Client v[version]`
 
 with their own text. Make sure that `Pretupid Launcher v[version]` holds not Client as download.
+Make sure all supporting versions for Pretupid Client get the update.
 
 ## Project map
 
