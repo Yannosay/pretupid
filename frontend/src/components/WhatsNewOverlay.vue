@@ -7,7 +7,7 @@
             <span class="whats-new__eyebrow">Update installed</span>
             <h2 class="whats-new__title">What's new in {{ displayVersion }}</h2>
           </div>
-          <button class="whats-new__close" aria-label="Close" @click="dismiss">×</button>
+          <button class="modal__close" aria-label="Close" @click="dismiss"><AppIcon name="x" :size="18" /></button>
         </header>
 
         <div class="whats-new__body">
@@ -34,6 +34,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/AppIcon.vue'
 import { vBackdropClose } from '@ui/backdropClose'
 import { renderMarkdown } from '@ui/markdown'
 import { computed, onMounted, ref } from 'vue'
@@ -133,8 +134,8 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   background-color: var(--bg-secondary);
-  border: 1px solid transparent;
   border-radius: var(--edge-radius);
+  box-shadow: 6px 6px 0 var(--shadow-color);
   overflow: hidden;
 }
 
@@ -158,22 +159,10 @@ onMounted(() => {
 
 .whats-new__title {
   font-family: var(--font-pixel);
-  font-size: 1rem;
-  margin: 0;
-}
-
-.whats-new__close {
-  font-size: 1.75rem;
+  font-size: calc(2.5rem * var(--pixel-scale));
+  font-weight: 400;
   line-height: 1;
-  background: none;
-  border: none;
-  color: var(--text-secondary);
-  cursor: pointer;
-  padding: 0 0.25rem;
-}
-
-.whats-new__close:hover {
-  color: var(--text-primary);
+  margin: 0;
 }
 
 .whats-new__body {
@@ -202,18 +191,19 @@ onMounted(() => {
   :deep(h3),
   :deep(h4) {
     margin: 1.25rem 0 0.5rem;
-    font-family: var(--font-pixel);
     line-height: 1.3;
-    color: var(--accent);
   }
 
-  :deep(h2) {
-    font-size: 0.95rem;
+  :deep(h2),
+  :deep(h3) {
+    font-family: var(--font-pixel);
+    font-size: calc(1.875rem * var(--pixel-scale));
+    font-weight: 400;
+    line-height: 1;
   }
 
-  :deep(h3),
   :deep(h4) {
-    font-size: 0.85rem;
+    font-size: 1.05rem;
   }
 
   :deep(> :first-child) {

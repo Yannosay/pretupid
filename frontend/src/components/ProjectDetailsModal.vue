@@ -12,7 +12,7 @@
             <p class="modal__subtitle">by {{ project.author }}, {{ formatCount(project.downloads) }} downloads</p>
           </div>
         </div>
-        <button class="modal__close" aria-label="Close" @click="emit('close')">×</button>
+        <button class="modal__close" aria-label="Close" @click="emit('close')"><AppIcon name="x" :size="18" /></button>
       </div>
 
       <div class="modal__body">

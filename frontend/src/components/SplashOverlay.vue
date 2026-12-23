@@ -66,7 +66,8 @@ const splash = useSplashStore()
 
 .splash-overlay__title {
   font-family: var(--font-pixel);
-  font-size: 1.4rem;
+  font-size: calc(2.5rem * var(--pixel-scale));
+  line-height: 1;
   color: var(--text-primary);
 }
 

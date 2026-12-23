@@ -11,10 +11,7 @@
       @click.stop="store.toggle()"
     >
       <span class="notify__icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">
-          <path d="M6 8a6 6 0 1 1 12 0v6l2 3H4l2-3z" />
-          <path d="M10 21h4" />
-        </svg>
+        <AppIcon name="bell" :size="18" />
       </span>
       <span v-if="store.unreadCount > 0" class="notify__badge">{{ store.unreadCount > 9 ? '9+' : store.unreadCount }}</span>
     </button>
@@ -31,9 +28,8 @@
         </header>
 
         <div v-if="!store.hasItems" class="notify__empty">
-          <span class="notify__empty-icon" aria-hidden="true">✧</span>
+          <AppIcon name="bell" :size="24" class="notify__empty-icon" />
           <p class="notify__empty-text">All caught up.</p>
-          <p class="notify__empty-hint">Updates, downloads and errors will appear here.</p>
         </div>
 
         <ul v-else class="notify__list">
@@ -43,7 +39,7 @@
             class="notify__item"
             :class="[`notify__item--${item.kind}`, { 'notify__item--unread': !item.read }]"
           >
-            <span class="notify__item-icon" aria-hidden="true">{{ iconFor(item.kind) }}</span>
+            <span class="notify__item-icon" aria-hidden="true"><AppIcon :name="ICONS[item.kind]" :size="14" /></span>
             <div class="notify__item-body">
               <p class="notify__item-title">{{ item.title }}</p>
               <p class="notify__item-message">{{ item.message }}</p>
@@ -62,7 +58,7 @@
               aria-label="Dismiss notification"
               @click="store.dismiss(item.id)"
             >
-              ×
+              <AppIcon name="x" :size="14" />
             </button>
           </li>
         </ul>
@@ -74,23 +70,18 @@
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import AppIcon, { type IconName } from '@/components/AppIcon.vue'
 import { useNotificationsStore, type AppNotification, type NotificationKind } from '@/stores/notifications'
 
 const store = useNotificationsStore()
 const rootRef = ref<HTMLElement | null>(null)
 const panelRef = ref<HTMLElement | null>(null)
 
-function iconFor(kind: NotificationKind): string {
-  switch (kind) {
-    case 'success':
-      return '✓'
-    case 'warning':
-      return '!'
-    case 'error':
-      return '×'
-    default:
-      return 'i'
-  }
+const ICONS: Record<NotificationKind, IconName> = {
+  info: 'news',
+  success: 'check',
+  warning: 'alert',
+  error: 'x'
 }
 
 function runAction(item: AppNotification) {

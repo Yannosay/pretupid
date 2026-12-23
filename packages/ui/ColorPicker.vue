@@ -251,57 +251,42 @@ onBeforeUnmount(stopDrag)
 
 <style scoped>
 .color-picker {
-  --mc-slot: #8b8b8b;
-  --mc-slot-dark: #373737;
-  --mc-slot-light: #ffffff;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
   width: 100%;
   max-width: 296px;
   user-select: none;
-  image-rendering: pixelated;
 }
 
 .color-picker__dyes {
   display: grid;
   grid-template-columns: repeat(8, 1fr);
   gap: 4px;
-  padding: 4px;
-  background-color: var(--mc-slot);
-  box-shadow: inset 2px 2px 0 var(--mc-slot-dark), inset -2px -2px 0 var(--mc-slot-light);
 }
 
 .color-picker__dye {
   aspect-ratio: 1;
   padding: 0;
   border: none;
+  border-radius: var(--edge-radius);
+  box-shadow: var(--slab);
   cursor: pointer;
-  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.35), inset -2px -2px 0 rgba(0, 0, 0, 0.35);
-  transition: transform 0.08s ease;
 }
 
 .color-picker__dye:hover {
-  outline: 2px solid #ffffff;
-  outline-offset: -1px;
+  outline: 2px solid var(--border-strong);
 }
 
-.color-picker__dye--active {
-  outline: 2px solid #ffffff;
-  outline-offset: -1px;
-  box-shadow: inset 0 0 0 3px rgba(0, 0, 0, 0.55);
-}
-
+.color-picker__dye--active,
 .color-picker__dye:focus-visible {
-  outline: 2px solid var(--text-primary, #fff);
+  outline: 2px solid var(--text-primary);
   outline-offset: 1px;
 }
 
 .color-picker__pad {
   position: relative;
   height: 150px;
-  border: 3px solid var(--mc-slot);
-  box-shadow: 0 0 0 2px var(--mc-slot-dark);
   cursor: crosshair;
   touch-action: none;
   outline: none;
@@ -309,7 +294,8 @@ onBeforeUnmount(stopDrag)
 
 .color-picker__pad:focus-visible,
 .color-picker__hue:focus-visible {
-  box-shadow: 0 0 0 2px var(--text-primary, #fff);
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
 }
 
 .color-picker__pad-white,
@@ -332,17 +318,18 @@ onBeforeUnmount(stopDrag)
   width: 14px;
   height: 14px;
   border: 2px solid #ffffff;
-  box-shadow: 0 0 0 2px #000000;
+  border-radius: min(var(--edge-radius), 7px);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.7);
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
 
 .color-picker__hue {
   position: relative;
-  height: 18px;
-  margin: 0 5px;
-  border: 2px solid var(--mc-slot-dark);
+  height: 14px;
+  margin: 6px 0;
   background: linear-gradient(90deg, #f00, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.24);
   cursor: pointer;
   touch-action: none;
   outline: none;
@@ -351,11 +338,11 @@ onBeforeUnmount(stopDrag)
 .color-picker__hue-thumb {
   position: absolute;
   top: 50%;
-  width: 10px;
-  height: 26px;
-  background-color: #c6c6c6;
-  border: 2px solid #000000;
-  box-shadow: inset 2px 2px 0 #ffffff, inset -2px -2px 0 #555555;
+  width: 14px;
+  height: 24px;
+  background-color: #ffffff;
+  border-radius: min(var(--edge-radius), 7px);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.28), 0 0 0 2px var(--bg-primary);
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
@@ -363,41 +350,40 @@ onBeforeUnmount(stopDrag)
 .color-picker__row {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.5rem;
 }
 
 .color-picker__swatch {
   display: flex;
-  width: 36px;
-  height: 36px;
   flex-shrink: 0;
-  padding: 4px;
-  background-color: var(--mc-slot);
-  box-shadow: inset 2px 2px 0 var(--mc-slot-dark), inset -2px -2px 0 var(--mc-slot-light);
+  width: 38px;
+  height: 38px;
 }
 
 .color-picker__swatch span {
   flex: 1;
-  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.3), inset -2px -2px 0 rgba(0, 0, 0, 0.3);
+  border-radius: var(--edge-radius);
+  box-shadow: var(--slab);
 }
 
 .color-picker__hex {
   display: flex;
   flex: 1;
-  min-width: 0;
   align-items: center;
   gap: 0.2rem;
-  height: 36px;
-  padding: 0 0.7rem;
-  font-family: var(--font-ui);
-  font-size: 0.85rem;
-  color: #a0a0a0;
-  background-color: #000000;
-  border: 2px solid #a0a0a0;
+  min-width: 0;
+  height: 38px;
+  padding: 0 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  color: var(--text-dim);
+  background-color: var(--well-bg);
+  border-radius: var(--edge-radius);
+  box-shadow: var(--well);
 }
 
 .color-picker__hex:focus-within {
-  border-color: #ffffff;
+  outline: 2px solid var(--accent);
 }
 
 .color-picker__hex input {
@@ -405,7 +391,7 @@ onBeforeUnmount(stopDrag)
   width: 100%;
   min-width: 0;
   font: inherit;
-  color: #ffffff;
+  color: var(--text-primary);
   background: none;
   border: none;
   outline: none;

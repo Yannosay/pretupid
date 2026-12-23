@@ -130,8 +130,7 @@
 }
 
 .notify__empty-icon {
-  font-size: 2rem;
-  color: var(--accent);
+  color: var(--text-dim);
 }
 
 .notify__empty-text {
@@ -139,12 +138,6 @@
   font-size: 0.85rem;
   margin: 0;
   color: var(--text-primary);
-}
-
-.notify__empty-hint {
-  font-size: 0.9rem;
-  color: var(--text-secondary);
-  margin: 0;
 }
 
 .notify__list {
@@ -183,30 +176,24 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-ui);
-  font-size: 0.85rem;
+  background-color: var(--well-bg);
   border-radius: var(--edge-radius);
-  border: 1px solid var(--border-color);
 }
 
 .notify__item--info .notify__item-icon {
   color: var(--accent);
-  border-color: var(--accent);
 }
 
 .notify__item--success .notify__item-icon {
   color: var(--success);
-  border-color: var(--success);
 }
 
 .notify__item--warning .notify__item-icon {
   color: var(--warning);
-  border-color: var(--warning);
 }
 
 .notify__item--error .notify__item-icon {
   color: var(--danger);
-  border-color: var(--danger);
 }
 
 .notify__item-body {

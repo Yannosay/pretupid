@@ -6,7 +6,7 @@
           <h3 class="modal__title">Install {{ title }}</h3>
           <p class="modal__subtitle">Choose the instance to add it to.</p>
         </div>
-        <button class="modal__close" aria-label="Close" @click="emit('close')">×</button>
+        <button class="modal__close" aria-label="Close" @click="emit('close')"><AppIcon name="x" :size="18" /></button>
       </div>
       <div class="modal__body">
         <div v-if="instanceStore.instances.length === 0" class="empty empty--centered">

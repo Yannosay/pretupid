@@ -6,7 +6,7 @@
           <h3 class="modal__title">{{ instanceName }} crashed</h3>
           <p class="modal__subtitle">Exit code {{ crash.code ?? 'unknown' }}</p>
         </div>
-        <button class="modal__close" aria-label="Close" @click="dismiss">×</button>
+        <button class="modal__close" aria-label="Close" @click="dismiss"><AppIcon name="x" :size="18" /></button>
       </div>
       <div class="modal__body">
         <template v-if="crash.hints.length > 0">

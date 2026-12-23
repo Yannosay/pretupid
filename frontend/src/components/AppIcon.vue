@@ -67,12 +67,14 @@ export type IconName =
   | 'list'
   | 'palette'
   | 'edit'
+  | 'bell'
 
 const props = withDefaults(defineProps<{ name: IconName; size?: number }>(), { size: 18 })
 
 const SOLID = new Set<IconName>(['play', 'stop'])
 
 const ICONS: Record<IconName, string[]> = {
+  bell: ['M6 8a6 6 0 1 1 12 0v6l2 3H4l2-3z', 'M10 21h4'],
   home: ['M3 11l9-8 9 8', 'M5 10v10h14V10', 'M10 20v-6h4v6'],
   library: ['M4 4h4v16H4z', 'M10 4h4v16h-4z', 'M16 5l4 1-3 14-4-1'],
   compass: ['M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z', 'M15.5 8.5l-2 5-5 2 2-5z'],
