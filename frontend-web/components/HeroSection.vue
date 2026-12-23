@@ -1,6 +1,6 @@
 <template>
   <section class="hero">
-    <div class="hero__world" aria-hidden="true">
+    <div ref="worldRef" class="hero__world" aria-hidden="true">
       <ClientOnly>
         <PixelScenery seed="pretupid-website" :parallax="scroll" />
       </ClientOnly>
@@ -49,48 +49,11 @@
 import PixelScenery from '@ui/PixelScenery.vue'
 import wordmark from '@shared/branding/pretupid_logo_full.png'
 import { useLauncherBridge } from '~/composables/useLauncherBridge'
-import { platformLabel, useVisitorPlatform, type VisitorPlatform } from '~/composables/useVisitorPlatform'
-
-interface PlatformOption {
-  id: VisitorPlatform
-  label: string
-  url: string
-}
 
 const { openLauncher } = useLauncherBridge()
-const { platform } = useVisitorPlatform()
-
-const platforms: PlatformOption[] = [
-  { id: 'windows', label: platformLabel('windows'), url: '/api/download/launcher/windows' },
-  { id: 'macos', label: platformLabel('macos'), url: '/api/download/launcher/macos?variant=arm64' },
-  { id: 'linux', label: platformLabel('linux'), url: '/api/download/launcher/linux?variant=appimage' }
-]
-
-const primary = computed(() => platforms.find((option) => option.id === platform.value) ?? platforms[0]!)
-const others = computed(() => platforms.filter((option) => option.id !== primary.value.id))
-
-const scroll = ref(0)
-let frame = 0
-let reducedMotion = false
-
-function onScroll() {
-  if (frame || reducedMotion) return
-  frame = requestAnimationFrame(() => {
-    frame = 0
-    scroll.value = Math.min(window.scrollY, 1600)
-  })
-}
-
-onMounted(() => {
-  reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  onScroll()
-  window.addEventListener('scroll', onScroll, { passive: true })
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('scroll', onScroll)
-  if (frame) cancelAnimationFrame(frame)
-})
+const { primary, others } = useLauncherDownloads()
+const worldRef = ref<HTMLElement | null>(null)
+const scroll = useParallax(worldRef)
 </script>
 
 <style scoped lang="scss">
@@ -101,13 +64,14 @@ onBeforeUnmount(() => {
   grid-template-columns: minmax(0, 29rem) minmax(0, 1fr);
   align-items: center;
   gap: 3.5rem;
-  min-height: min(44rem, calc(100vh - 60px));
-  padding: 3rem 0 5rem;
+  min-height: max(40rem, 100svh);
+  margin-top: calc(-2rem - var(--navbar-height));
+  padding: calc(var(--navbar-height) + 2rem) 0 5rem;
 }
 
 .hero__world {
   position: absolute;
-  top: -2rem;
+  top: 0;
   bottom: 0;
   left: calc(50% - 50vw);
   z-index: 0;
@@ -198,7 +162,7 @@ onBeforeUnmount(() => {
     grid-template-columns: minmax(0, 1fr);
     gap: 2.5rem;
     min-height: 0;
-    padding: 2rem 0 4rem;
+    padding: calc(var(--navbar-height) + 2rem) 0 4rem;
   }
 
   .hero__content {
@@ -208,6 +172,13 @@ onBeforeUnmount(() => {
   .hero__window {
     width: 100%;
     box-shadow: 6px 6px 0 rgba(10, 6, 24, 0.5);
+  }
+}
+
+@media (max-width: 800px) {
+  .hero {
+    margin-top: -2rem;
+    padding-top: 2.5rem;
   }
 }
 </style>

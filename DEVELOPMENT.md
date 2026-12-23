@@ -64,6 +64,7 @@ Locally, `python pretupid-client/scripts/publish-modrinth.py v0.1.7 --dry-run` r
 ## Assets
 
 - `assets/branding/pretupid_logo_512x.png` is the icon and `pretupid_logo_full.png` the wordmark. Both are hand-made source files: never edit them. `npm run sync-branding` regenerates the app icons from the icon, and the client build derives its icon, menu logo and nametag badge from it.
+- The flight at the end of the home page is rendered by Cinematic Studio: `PRETUPID_FILM=1 ./gradlew :runClientGameTest` in `pretupid-client` writes the frames, which are then graded and encoded to `frontend-web/public/film`.
 - Hats, back items and pets are catalog cosmetics like capes, trails and emotes: admins create and edit their boxes, colors, optional textures and animations in the admin page, and players get changes without a client update. The client bundles the starting set in `pretupid-client/src/main/resources/assets/pretupid/wearables/defaults.json` for its first offline start; keep it in sync with `frontend-web/migrations/0005_wearables.sql` when the starting set changes.
 - Nametag styles are not catalog cosmetics: players combine color, motion, colors, speed and bold freely in the client, and the presence service shares the exact combination. The presets players can start from live only in `pretupid-client/src/main/resources/assets/pretupid/nametags/defaults.json`.
 - `npm run dev:desktop` serves the launcher UI in a browser with a mocked backend (`frontend/src/dev/tauriMock.ts`), which is handy for layout work.

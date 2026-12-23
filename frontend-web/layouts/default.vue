@@ -1,6 +1,6 @@
 <template>
   <div class="site-layout">
-    <SiteNavbar @open-settings="settingsOpen = true" />
+    <SiteNavbar :clear="atTop && route.path === '/'" @open-settings="settingsOpen = true" />
     <main class="site-main">
       <slot />
     </main>
@@ -26,9 +26,12 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 
 const settingsOpen = ref(false)
 const showScrollTop = ref(false)
+const atTop = ref(true)
+const route = useRoute()
 
 function onScroll() {
   showScrollTop.value = window.scrollY > 600
+  atTop.value = window.scrollY < 40
 }
 
 function scrollToTop() {
@@ -36,6 +39,7 @@ function scrollToTop() {
 }
 
 onMounted(() => {
+  onScroll()
   window.addEventListener('scroll', onScroll, { passive: true })
 })
 
@@ -48,6 +52,7 @@ onBeforeUnmount(() => {
 @use 'design-system/mixins' as *;
 
 .site-layout {
+  --navbar-height: 60px;
   min-height: 100vh;
   overflow-x: clip;
   display: flex;

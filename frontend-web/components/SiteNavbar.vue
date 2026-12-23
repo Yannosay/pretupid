@@ -1,5 +1,5 @@
 <template>
-  <header class="navbar">
+  <header class="navbar" :class="{ 'navbar--clear': clear }">
     <NuxtLink to="/" class="navbar__brand">
       <img :src="wordmark" alt="Pretupid" width="210" height="19" class="navbar__wordmark brand-wordmark" />
       <img :src="icon" alt="Pretupid" width="34" height="34" class="navbar__icon" />
@@ -39,6 +39,8 @@ import wordmark from '@shared/branding/pretupid_logo_full.png'
 import icon from '@shared/branding/pretupid_logo_512x.png'
 import { useLauncherBridge } from '~/composables/useLauncherBridge'
 
+defineProps<{ clear?: boolean }>()
+
 defineEmits<{
   (e: 'open-settings'): void
 }>()
@@ -54,14 +56,40 @@ const { openLauncher } = useLauncherBridge()
   display: flex;
   align-items: stretch;
   gap: 1.75rem;
-  min-height: 60px;
+  min-height: var(--navbar-height);
   padding: 0 1.5rem;
   background-color: var(--bg-secondary);
   box-shadow: 0 3px 0 var(--ledge-color);
+  transition: background-color var(--transition-normal), box-shadow var(--transition-normal);
+}
+
+@media (min-width: 801px) {
+  .navbar--clear {
+    background-color: transparent;
+    box-shadow: none;
+
+    .navbar__link {
+      color: #f6f4ff;
+
+      &:hover {
+        background-color: rgba(20, 15, 38, 0.45);
+      }
+    }
+
+    .navbar__wordmark {
+      filter: none;
+    }
+
+    .navbar__link.router-link-active {
+      color: #f6f4ff;
+      background-color: transparent;
+    }
+  }
 }
 
 .navbar__brand {
   display: flex;
+  flex: none;
   align-items: center;
 }
 

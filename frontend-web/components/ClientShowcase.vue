@@ -16,7 +16,11 @@
       </header>
 
       <div class="client__stage">
-        <img :src="active.image" :alt="active.alt" width="1600" height="900" class="client__shot" />
+        <div class="client__screen">
+          <Transition name="cut">
+            <img :key="active.id" :src="active.image" :alt="active.alt" width="1600" height="900" class="client__shot" />
+          </Transition>
+        </div>
 
         <div class="client__hotbar" role="tablist" aria-label="Pretupid Client features">
           <button
@@ -148,6 +152,7 @@ function select(index: number) {
 }
 
 onMounted(() => {
+  paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   timer = setInterval(() => {
     if (!paused && !document.hidden) {
       current.value = (current.value + 1) % slides.length
@@ -237,13 +242,39 @@ function compareVersions(a: string, b: string): number {
   box-shadow: 10px 10px 0 rgba(10, 6, 24, 0.55);
 }
 
-.client__shot {
-  display: block;
-  width: 100%;
-  height: auto;
+.client__screen {
+  position: relative;
   aspect-ratio: 16 / 9;
-  object-fit: cover;
+  overflow: hidden;
   border-radius: var(--edge-radius);
+}
+
+.client__shot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cut-enter-active {
+    z-index: 1;
+    transition: opacity 0.7s linear, transform 1.6s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .cut-leave-active {
+    transition: opacity 0.7s linear;
+  }
+
+  .cut-enter-from {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+
+  .cut-leave-to {
+    opacity: 0.99;
+  }
 }
 
 .client__hotbar {

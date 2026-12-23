@@ -76,6 +76,8 @@
 
       <FaqAccordion :items="faqItems" />
     </section>
+
+    <ClosingScene />
   </div>
 </template>
 
@@ -91,8 +93,8 @@ const spotlights = [
     ],
     image: '/screenshots/launcher-sandbox.webp',
     alt: 'The Sandbox Mode switch in the settings of an instance',
-    width: 1322,
-    height: 261
+    width: 1600,
+    height: 900
   },
   {
     title: 'An update broke it? Go back',
@@ -101,8 +103,8 @@ const spotlights = [
     ],
     image: '/screenshots/launcher-snapshots.webp',
     alt: 'The list of snapshots of an instance',
-    width: 1366,
-    height: 624
+    width: 1600,
+    height: 900
   },
   {
     title: 'Find the mod that crashes your game',
@@ -111,8 +113,8 @@ const spotlights = [
     ],
     image: '/screenshots/launcher-diagnose.webp',
     alt: 'The Diagnose tab of an instance with the problems it found',
-    width: 1366,
-    height: 736
+    width: 1600,
+    height: 900
   }
 ]
 
@@ -243,6 +245,22 @@ const faqItems = [
   height: auto;
   border-radius: var(--edge-radius);
   box-shadow: 8px 8px 0 var(--shadow-color);
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .home__spotlight .home__shot {
+      animation: home-shot linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 40%;
+    }
+  }
+}
+
+@keyframes home-shot {
+  from {
+    transform: scale(0.88);
+  }
 }
 
 .home__features-grid {
