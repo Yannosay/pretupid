@@ -1,4 +1,4 @@
-Pretupid Reimagined 2.0 for the client: a new menu, 31 redrawn and new wearables, 11 new emotes and support for Minecraft 26.4 and 26.4.1.
+Pretupid Reimagined 2.0 for the client: a new menu, 31 redrawn and new wearables, 10 new emotes and support for Minecraft 26.4 and 26.4.1.
 
 ## What's new
 
@@ -13,7 +13,7 @@ Pretupid Reimagined 2.0 for the client: a new menu, 31 redrawn and new wearables
 - **Back:** backpack, greatsword, fox tail and mech wings.
 - **Pets:** slime, baby dragon, cat, bee and gem sprite.
 - **Trails:** amethyst, frost, soul fire, melody, runes and dusk.
-- **Emotes:** point, facepalm, dab, handspring, pirouette, jumping jacks, meditate, sit, robot, air guitar and push-ups.
+- **Emotes:** point, facepalm, handspring, pirouette, jumping jacks, meditate, sit, robot, air guitar and push-ups.
 - **Random outfit:** one button picks a hat, back item and pet for you.
 - **Nametags** move up so tall hats no longer cover them.
 - **Fixed holes** in hats, back items and pets where you could see through them.
