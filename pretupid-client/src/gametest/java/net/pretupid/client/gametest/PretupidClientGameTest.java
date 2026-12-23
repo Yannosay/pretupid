@@ -65,6 +65,10 @@ import net.pretupid.client.ui.screen.HudEditorScreen;
 public final class PretupidClientGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		if (System.getenv("PRETUPID_FILM") != null) {
+			inScenicWorld(context, (world, spot) -> film(context, world, spot));
+			return;
+		}
 		check(System.getenv("PRETUPID_CLIENT_SETTINGS_DIR") != null, "Run the game tests with runClientGameTest so they do not overwrite your own client settings");
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			waitForChunks(world);
@@ -134,22 +138,65 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 		testAutoReconnect(context);
 		testTitleScreenEntrance(context);
 		if (System.getenv("PRETUPID_SHOWCASE") != null) {
-			try (TestSingleplayerContext scenic = context.worldBuilder().setUseConsistentSettings(false).adjustSettings(state -> state.setSeed("pretupid")).create()) {
-				waitForChunks(scenic);
-				BlockPos spot = scenic.getServer().computeOnServer(PretupidClientGameTest::scenicSpot);
-				for (String command : new String[] {"gamerule doDaylightCycle false", "gamerule advance_time false", "gamerule doWeatherCycle false", "gamerule doMobSpawning false", "weather clear", "difficulty easy"}) {
-					try {
-						scenic.getServer().runCommand(command);
-					} catch (RuntimeException ignored) {
-					}
-				}
-				scenic.getServer().runCommand("fill " + (spot.getX() - 5) + " " + spot.getY() + " " + (spot.getZ() - 5) + " " + (spot.getX() + 5) + " " + (spot.getY() + 4) + " " + (spot.getZ() + 5) + " minecraft:air");
-				scenic.getServer().runCommand("tp @a " + spot.getX() + " " + spot.getY() + " " + spot.getZ() + " 160 8");
-				context.waitTicks(40);
-				waitForChunks(scenic);
-				showcase(context, scenic, spot);
-			}
+			inScenicWorld(context, (world, spot) -> showcase(context, world, spot));
 		}
+	}
+
+	private static void inScenicWorld(ClientGameTestContext context, java.util.function.BiConsumer<TestSingleplayerContext, BlockPos> scene) {
+		try (TestSingleplayerContext scenic = context.worldBuilder().setUseConsistentSettings(false).adjustSettings(state -> state.setSeed("pretupid")).create()) {
+			waitForChunks(scenic);
+			BlockPos spot = scenic.getServer().computeOnServer(PretupidClientGameTest::scenicSpot);
+			for (String command : new String[] {"gamerule doDaylightCycle false", "gamerule advance_time false", "gamerule doWeatherCycle false", "gamerule doMobSpawning false", "weather clear", "difficulty easy"}) {
+				try {
+					scenic.getServer().runCommand(command);
+				} catch (RuntimeException ignored) {
+				}
+			}
+			scenic.getServer().runCommand("fill " + (spot.getX() - 5) + " " + spot.getY() + " " + (spot.getZ() - 5) + " " + (spot.getX() + 5) + " " + (spot.getY() + 4) + " " + (spot.getZ() + 5) + " minecraft:air");
+			scenic.getServer().runCommand("tp @a " + spot.getX() + " " + spot.getY() + " " + spot.getZ() + " 160 8");
+			context.waitTicks(40);
+			waitForChunks(scenic);
+			scene.accept(scenic, spot);
+		}
+	}
+
+	private static void film(ClientGameTestContext context, TestSingleplayerContext world, BlockPos feet) {
+		context.getInput().resizeWindow(1920, 1080);
+		context.runOnClient(minecraft -> {
+			minecraft.options.renderDistance().set(14);
+			PretupidClient.get().modules().get(CinematicModule.class).setEnabled(true);
+		});
+		world.getServer().runCommand("time set 13100");
+		world.getServer().runCommand("clear @a");
+		world.getServer().runCommand("tp @a " + feet.getX() + " " + feet.getY() + " " + feet.getZ() + " 90 4");
+		context.waitTicks(700);
+		calm(context);
+		net.minecraft.world.phys.Vec3 eye = context.computeOnClient(minecraft -> minecraft.player.getEyePosition());
+		render(context, "flight", List.of(0, 1, 2, 3, 4), step -> eye.add(34 - step * 7, 17 - step * 0.8, 26 - step * 5), eye.add(-60, -4, -46), 0f, 11.0);
+	}
+
+	private static void render(ClientGameTestContext context, String name, List<Integer> steps, java.util.function.IntFunction<net.minecraft.world.phys.Vec3> path,
+		net.minecraft.world.phys.Vec3 target, float turn, double seconds) {
+		context.runOnClient(minecraft -> {
+			var director = PretupidClient.get().cinematic();
+			director.newShot();
+			director.current().rename(name);
+			for (int i = 0; i < steps.size(); i++) {
+				net.minecraft.world.phys.Vec3 camera = path.apply(steps.get(i));
+				net.minecraft.world.phys.Vec3 delta = target.subtract(camera);
+				float yaw = (float) Math.toDegrees(Math.atan2(-delta.x, delta.z)) + turn;
+				float pitch = (float) -Math.toDegrees(Math.atan2(delta.y, Math.sqrt(delta.x * delta.x + delta.z * delta.z)));
+				director.current().add(new net.pretupid.client.cinematic.CameraKeyframe(seconds * i / (steps.size() - 1), camera, yaw, pitch, 0f, 52f,
+					net.pretupid.client.cinematic.CameraKeyframe.Ease.LINEAR));
+			}
+			check(director.startRender(30, 1, result -> check(!result.failed(), "The " + name + " shot could not be rendered")), "The " + name + " shot did not start");
+		});
+		for (int i = 0; i < 4000 && context.computeOnClient(minecraft -> PretupidClient.get().cinematic().rendering()); i++) {
+			context.waitTick();
+		}
+		check(!context.computeOnClient(minecraft -> PretupidClient.get().cinematic().rendering()), "The " + name + " shot did not finish");
+		context.waitTicks(40);
+		context.runOnClient(minecraft -> PretupidClient.get().cinematic().deleteShot());
 	}
 
 	private static BlockPos scenicSpot(net.minecraft.server.MinecraftServer server) {
@@ -221,6 +268,8 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 				Object level = TestSingleplayerContext.class.getMethod(accessor).invoke(world);
 				level.getClass().getMethod("waitForChunksRender").invoke(level);
 				return;
+			} catch (java.lang.reflect.InvocationTargetException exception) {
+				throw new AssertionError("The chunks did not finish rendering", exception.getCause());
 			} catch (ReflectiveOperationException exception) {
 				continue;
 			}
