@@ -56,7 +56,7 @@
                 <span class="tray-panel__instance-body">
                   <span class="tray-panel__instance-name">{{ instance.name }}</span>
                   <span class="tray-panel__instance-meta">
-                    {{ instance.minecraft_version }} · {{ instance.mod_loader }}
+                    {{ loaderLabel(instance.mod_loader) }} {{ instance.minecraft_version }}
                   </span>
                 </span>
               </button>
@@ -112,6 +112,7 @@
 </template>
 
 <script setup lang="ts">
+import { loaderLabel } from '@/utils/format'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
@@ -265,10 +266,9 @@ onBeforeUnmount(() => {
 }
 
 .tray-panel__brand-main {
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 0.85rem;
   color: var(--accent);
-  letter-spacing: 0.03em;
 }
 
 .tray-panel__brand-sub {
@@ -328,9 +328,8 @@ onBeforeUnmount(() => {
 .tray-panel__section-label {
   display: block;
   padding: 0 0.5rem 0.4rem;
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 0.85rem;
-  letter-spacing: 0.08em;
   color: var(--text-secondary);
 }
 
@@ -343,7 +342,7 @@ onBeforeUnmount(() => {
 }
 
 .tray-panel__empty-title {
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 0.85rem;
   color: var(--text-primary);
   margin: 0 0 0.25rem;
@@ -392,7 +391,7 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 0.85rem;
   color: var(--accent-text);
   background-color: var(--accent);
@@ -409,7 +408,7 @@ onBeforeUnmount(() => {
 }
 
 .tray-panel__instance-name {
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 0.85rem;
   color: var(--text-primary);
   overflow: hidden;
@@ -465,9 +464,8 @@ onBeforeUnmount(() => {
 .tray-panel__footer-btn {
   flex: 1;
   padding: 0.55rem 0.6rem;
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 0.85rem;
-  letter-spacing: 0.05em;
   color: var(--text-primary);
   background-color: var(--bg-secondary);
   border: 1px solid var(--border-color);

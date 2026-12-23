@@ -65,14 +65,8 @@ const splash = useSplashStore()
   width: 88px;
   height: 88px;
   filter: drop-shadow(0 10px 30px color-mix(in srgb, var(--accent) 40%, transparent));
-  animation: splash-float 2.4s ease-in-out infinite;
 }
 
-@keyframes splash-float {
-  50% {
-    transform: translateY(-4px);
-  }
-}
 
 @media (prefers-reduced-motion: reduce) {
   .splash-overlay__logo {
@@ -109,7 +103,7 @@ const splash = useSplashStore()
 }
 
 .splash-overlay__progress-text {
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 0.85rem;
   color: var(--text-secondary);
   white-space: nowrap;

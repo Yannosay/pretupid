@@ -291,7 +291,6 @@ useEscapeKey(() => true, () => emit('close'))
   justify-content: center;
   padding: 1rem;
   background-color: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(4px);
 }
 
 .skin-import {

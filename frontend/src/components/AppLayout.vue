@@ -1,30 +1,48 @@
 <template>
-  <div class="app-layout">
-    <SidebarNav @open-settings="settingsModalOpen = true" />
+  <div class="app-layout" :style="sidebarWidth">
+    <SidebarNav @open-settings="settingsModalOpen = true" @open-palette="paletteOpen = true" />
     <main class="app-layout__content">
       <div ref="viewRef" class="app-layout__view" :class="{ 'app-layout__view--bleed': route.meta.bleed }">
         <RouterView v-slot="{ Component, route: viewRoute }">
-          <Transition name="view" mode="out-in">
-            <component :is="Component" :key="viewRoute.path" @open-settings="settingsModalOpen = true" />
-          </Transition>
+          <component :is="Component" :key="viewRoute.path" @open-settings="settingsModalOpen = true" />
         </RouterView>
       </div>
     </main>
     <SettingsModal v-model="settingsModalOpen" />
+    <CommandPalette v-if="paletteOpen" @close="paletteOpen = false" @open-settings="settingsModalOpen = true" />
     <LaunchProgressPopup />
     <CrashDialog />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 import SidebarNav from '@/components/SidebarNav.vue'
 import SettingsModal from '@/components/SettingsModal.vue'
+import CommandPalette from '@/components/CommandPalette.vue'
 import LaunchProgressPopup from '@/components/LaunchProgressPopup.vue'
 import CrashDialog from '@/components/CrashDialog.vue'
+import { useSettingsStore } from '@/stores/settings'
 
+const settingsStore = useSettingsStore()
 const settingsModalOpen = ref(false)
+const paletteOpen = ref(false)
+const sidebarWidth = computed(() => (settingsStore.settings.sidebarCompact ? { '--sidebar-width': '64px' } : undefined))
+
+function onKeydown(event: KeyboardEvent) {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return
+  if (event.key.toLowerCase() === 'k') {
+    event.preventDefault()
+    paletteOpen.value = !paletteOpen.value
+  } else if (event.key === ',') {
+    event.preventDefault()
+    settingsModalOpen.value = true
+  }
+}
+
+onMounted(() => window.addEventListener('keydown', onKeydown))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 const route = useRoute()
 const viewRef = ref<HTMLElement | null>(null)
 
@@ -63,22 +81,5 @@ watch(
 
 .app-layout__view--bleed {
   padding: 0;
-}
-
-.view-enter-active,
-.view-leave-active {
-  transition: opacity 0.14s ease;
-}
-
-.view-enter-from,
-.view-leave-to {
-  opacity: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .view-enter-active,
-  .view-leave-active {
-    transition: none;
-  }
 }
 </style>

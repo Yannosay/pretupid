@@ -64,7 +64,7 @@ function toggle() {
   border-radius: var(--edge-radius);
   cursor: pointer;
   isolation: isolate;
-  transition: background-color var(--transition-normal), border-color var(--transition-normal), box-shadow var(--transition-normal), transform var(--transition-fast);
+  transition: background-color var(--transition-normal), border-color var(--transition-normal), box-shadow var(--transition-normal);
 
   &:hover:not(:disabled) {
     border-color: var(--border-strong);
@@ -111,7 +111,7 @@ function toggle() {
     height: 100%;
     image-rendering: pixelated;
     filter: grayscale(0.85) brightness(0.8);
-    transition: filter var(--transition-normal), transform var(--transition-normal);
+    transition: filter var(--transition-normal);
   }
 }
 
@@ -154,15 +154,13 @@ function toggle() {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 0.92rem;
 }
 
 .client-offer__tag {
   padding: 0.1rem 0.35rem;
   font-size: 0.58rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--accent);
   border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
   border-radius: var(--edge-radius);
@@ -193,7 +191,7 @@ function toggle() {
     height: 18px;
     background-color: var(--text-secondary);
     border-radius: var(--edge-radius);
-    transition: transform var(--transition-normal), background-color var(--transition-fast);
+    transition: background-color var(--transition-fast);
   }
 }
 
@@ -203,7 +201,6 @@ function toggle() {
     linear-gradient(110deg, color-mix(in srgb, var(--accent) 16%, transparent), transparent 75%),
     var(--bg-tertiary);
   border-color: transparent;
-  box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 28%, transparent);
 
   &:hover:not(:disabled) {
     border-color: transparent;
@@ -266,11 +263,6 @@ function toggle() {
   }
 }
 
-@keyframes client-offer-float {
-  50% {
-    transform: translateY(-3px);
-  }
-}
 
 @keyframes client-offer-twinkle {
   0%,

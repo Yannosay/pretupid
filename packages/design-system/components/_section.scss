@@ -19,9 +19,8 @@
 
 .section__eyebrow {
   display: inline-block;
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 0.85rem;
-  letter-spacing: 0.1em;
   color: var(--accent);
   background-color: var(--bg-secondary);
   border: 1px solid var(--border-color);
@@ -31,9 +30,8 @@
 }
 
 .section__title {
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: clamp(1.2rem, 2.5vw, 1.8rem);
-  letter-spacing: 0.02em;
   margin: 0;
 }
 

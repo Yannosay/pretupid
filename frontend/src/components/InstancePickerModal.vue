@@ -25,8 +25,8 @@
               <span class="list__body">
                 <span class="picker__name">{{ entry.instance.name }}</span>
                 <span class="list__meta">
-                  {{ entry.instance.minecraft_version }} · {{ loaderLabel(entry.instance.mod_loader) }}
-                  <template v-if="entry.reason"> · {{ entry.reason }}</template>
+                  {{ loaderLabel(entry.instance.mod_loader) }} {{ entry.instance.minecraft_version }}
+                  <template v-if="entry.reason">, {{ entry.reason }}</template>
                 </span>
               </span>
               <AppIcon v-if="entry.compatible" name="plus" :size="16" />

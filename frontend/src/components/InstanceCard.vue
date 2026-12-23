@@ -1,16 +1,16 @@
 <template>
   <article
     class="instance-card"
-    :class="{ 'instance-card--running': state.running, 'instance-card--installing': installing }"
+    :class="{ 'instance-card--row': row, 'instance-card--running': state.running, 'instance-card--installing': installing }"
     tabindex="0"
     @click="open"
     @keydown.enter="open"
   >
     <div class="instance-card__top">
-      <InstanceIcon :instance="instance" :size="56" />
+      <InstanceIcon :instance="instance" :size="row ? 36 : 52" />
       <div class="instance-card__heading">
         <h3 class="instance-card__name" :title="instance.name">{{ instance.name }}</h3>
-        <span class="instance-card__version">{{ instance.minecraft_version }} · {{ loaderLabel(instance.mod_loader) }}</span>
+        <span class="instance-card__version">{{ loaderLabel(instance.mod_loader) }} {{ instance.minecraft_version }}</span>
       </div>
       <DropdownMenu @keydown.enter.stop>
         <template #trigger="{ toggle, open: menuOpen }">
@@ -37,11 +37,9 @@
     </div>
 
     <p v-if="installing" class="instance-card__status">
-      <span class="instance-card__pulse" />
       {{ installState?.message || 'Installing modpack' }}
     </p>
     <p v-else-if="state.running" class="instance-card__status instance-card__status--running">
-      <span class="instance-card__pulse" />
       Running
     </p>
     <div class="instance-card__footer">
@@ -49,9 +47,7 @@
         <PlayButton :instance-id="instance.id" size="small" />
       </span>
       <span v-if="!installing && !state.running" class="instance-card__meta">
-        <AppIcon name="clock" :size="12" />
-        {{ instance.last_played ? formatRelative(instance.last_played) : 'New' }}
-        <template v-if="instance.playtime_seconds > 0"> · {{ formatPlaytime(instance.playtime_seconds) }}</template>
+        {{ instance.last_played ? formatRelative(instance.last_played) : 'New' }}<template v-if="instance.playtime_seconds > 0">, {{ formatPlaytime(instance.playtime_seconds) }}</template>
       </span>
     </div>
   </article>
@@ -72,7 +68,7 @@ import { openInstanceFolder } from '@/api'
 import { formatPlaytime, formatRelative, loaderLabel } from '@/utils/format'
 import type { Instance } from '@/types'
 
-const props = defineProps<{ instance: Instance }>()
+const props = defineProps<{ instance: Instance; row?: boolean }>()
 const emit = defineEmits<{ (e: 'delete', instance: Instance): void }>()
 
 const router = useRouter()
@@ -124,15 +120,48 @@ async function duplicate() {
   border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
   cursor: pointer;
-  transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
+  transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
 
-  &:hover,
+  &:hover {
+    background-color: var(--bg-tertiary);
+  }
+
   &:focus-visible {
-    outline: none;
-    border-color: color-mix(in srgb, var(--accent) 70%, transparent);
-    background-color: var(--bg-elevated);
-    transform: translateY(-2px);
-    box-shadow: 0 10px 24px var(--shadow-color);
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.instance-card--row {
+  flex-direction: row-reverse;
+  align-items: center;
+  padding: 0.6rem 0.9rem;
+  border: none;
+  border-radius: 0;
+
+  & + & {
+    border-top: 1px solid var(--border-color);
+  }
+
+  .instance-card__top {
+    flex: 1;
+    flex-direction: row;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .instance-card__heading {
+    gap: 0.05rem;
+    padding-top: 0;
+  }
+
+  .instance-card__name {
+    -webkit-line-clamp: 1;
+  }
+
+  .instance-card__footer {
+    flex-direction: row-reverse;
+    margin: 0;
   }
 }
 
@@ -163,7 +192,7 @@ async function duplicate() {
   display: -webkit-box;
   margin: 0;
   overflow: hidden;
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 0.92rem;
   line-height: 1.3;
   text-transform: none;
@@ -199,25 +228,11 @@ async function duplicate() {
   color: var(--success);
 }
 
-.instance-card__pulse {
-  width: 8px;
-  height: 8px;
-  flex-shrink: 0;
-  background-color: currentColor;
-  animation: card-pulse 1.2s ease-in-out infinite;
-}
-
 .instance-card__footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
   margin-top: auto;
-}
-
-@keyframes card-pulse {
-  50% {
-    opacity: 0.3;
-  }
 }
 </style>

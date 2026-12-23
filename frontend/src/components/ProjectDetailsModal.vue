@@ -9,7 +9,7 @@
           </div>
           <div>
             <h3 class="modal__title">{{ project.title }}</h3>
-            <p class="modal__subtitle">by {{ project.author }} · {{ formatCount(project.downloads) }} downloads</p>
+            <p class="modal__subtitle">by {{ project.author }}, {{ formatCount(project.downloads) }} downloads</p>
           </div>
         </div>
         <button class="modal__close" aria-label="Close" @click="emit('close')">×</button>
@@ -52,7 +52,7 @@
               <span class="list__body">
                 <span class="details__version-name">{{ version.name }}</span>
                 <span class="list__meta">
-                  {{ summarize(version.game_versions) }} · {{ version.loaders.join(', ') }} · {{ formatRelative(version.date_published) }}
+                  {{ summarize(version.game_versions) }}, {{ version.loaders.join(', ') }}, {{ formatRelative(version.date_published) }}
                 </span>
               </span>
             </button>

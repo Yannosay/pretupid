@@ -1,7 +1,8 @@
 <template>
-  <aside class="sidebar">
+  <aside class="sidebar" :class="{ 'sidebar--compact': compact }">
     <RouterLink to="/" class="sidebar__brand" aria-label="Pretupid Launcher home">
-      <img src="@shared/branding/pretupid_logo_full.png" alt="Pretupid Launcher" class="sidebar__brand-logo brand-wordmark" />
+      <img v-if="compact" src="@shared/branding/pretupid_logo_512x.png" alt="" class="sidebar__brand-mark" />
+      <img v-else src="@shared/branding/pretupid_logo_full.png" alt="" class="sidebar__brand-logo brand-wordmark" />
     </RouterLink>
 
     <nav class="sidebar__nav" aria-label="Main">
@@ -12,11 +13,18 @@
         class="sidebar__link"
         :class="{ 'sidebar__link--active': isActive(item.to) }"
         :aria-current="isActive(item.to) ? 'page' : undefined"
+        :title="compact ? item.label : undefined"
       >
         <AppIcon :name="item.icon" :size="18" />
         <span class="sidebar__link-label">{{ item.label }}</span>
       </RouterLink>
     </nav>
+
+    <button class="sidebar__link" :title="compact ? 'Search (Ctrl+K)' : undefined" @click="$emit('open-palette')">
+      <AppIcon name="search" :size="18" />
+      <span class="sidebar__link-label">Search</span>
+      <kbd class="sidebar__key">Ctrl K</kbd>
+    </button>
 
     <div class="sidebar__spacer" />
 
@@ -80,19 +88,24 @@ import { useAuthStore } from '@/stores/auth'
 import { useNotificationsStore } from '@/stores/notifications'
 import { useLaunchStore } from '@/stores/launch'
 import { useInstanceStore } from '@/stores/instances'
+import { useSettingsStore } from '@/stores/settings'
 
-defineEmits<{ (e: 'open-settings'): void }>()
+defineEmits<{ (e: 'open-settings'): void; (e: 'open-palette'): void }>()
 
 const authStore = useAuthStore()
 const notifications = useNotificationsStore()
 const launchStore = useLaunchStore()
 const instanceStore = useInstanceStore()
 const route = useRoute()
+const settingsStore = useSettingsStore()
+const compact = computed(() => settingsStore.settings.sidebarCompact)
 
 const items: { to: string; label: string; icon: IconName }[] = [
   { to: '/', label: 'Home', icon: 'home' },
   { to: '/library', label: 'Library', icon: 'library' },
   { to: '/browse', label: 'Browse', icon: 'compass' },
+  { to: '/servers', label: 'Servers', icon: 'server' },
+  { to: '/screenshots', label: 'Screenshots', icon: 'image' },
   { to: '/profile', label: 'Skins', icon: 'user' }
 ]
 
@@ -157,9 +170,8 @@ async function handleLogout() {
   padding: 1rem 0.75rem 0.85rem;
   overflow-y: auto;
   overflow-x: hidden;
-  background-color: color-mix(in srgb, var(--bg-primary) 72%, transparent);
+  background-color: var(--bg-secondary);
   border-right: 1px solid var(--border-color);
-  backdrop-filter: blur(14px);
 }
 
 .sidebar__brand {
@@ -208,17 +220,8 @@ async function handleLogout() {
 
 .sidebar__link--active {
   color: var(--text-primary);
-  background-color: color-mix(in srgb, var(--accent) 18%, transparent);
-
-  &::before {
-    content: '';
-    position: absolute;
-    left: -0.75rem;
-    top: 20%;
-    bottom: 20%;
-    width: 3px;
-    background-color: var(--accent);
-  }
+  font-weight: 600;
+  background-color: var(--surface-hover);
 
   .app-icon {
     color: var(--accent);
@@ -226,8 +229,15 @@ async function handleLogout() {
 }
 
 .sidebar__link-label {
-  font-family: var(--font-pixel);
-  font-size: 0.9rem;
+  font-family: var(--font-ui);
+  font-size: 0.94rem;
+}
+
+.sidebar__key {
+  margin-left: auto;
+  font-family: inherit;
+  font-size: 0.75rem;
+  color: var(--text-dim);
 }
 
 .sidebar__spacer {
@@ -262,7 +272,6 @@ async function handleLogout() {
   margin: 0 0.15rem 0 0.25rem;
   image-rendering: pixelated;
   filter: drop-shadow(1px 1px 0 rgb(0 0 0 / 0.45));
-  animation: sidebar-gem-bob 1.6s steps(1, end) infinite;
 }
 
 .sidebar__gem-dark {
@@ -283,7 +292,6 @@ async function handleLogout() {
 
 .sidebar__gem-glint {
   fill: #e6ffee;
-  animation: sidebar-gem-glint 1.6s steps(1, end) infinite;
 }
 
 .sidebar__now-text,
@@ -296,15 +304,12 @@ async function handleLogout() {
 .sidebar__now-label,
 .sidebar__quick-label {
   font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--text-dim);
 }
 
 .sidebar__now-label {
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 0.68rem;
-  letter-spacing: 0.04em;
   text-transform: none;
   color: var(--text-secondary);
 }
@@ -404,34 +409,56 @@ async function handleLogout() {
   justify-content: flex-start;
 }
 
-@keyframes sidebar-gem-bob {
-  0% {
-    transform: translateY(0);
+.sidebar--compact {
+  width: 64px;
+
+  .sidebar__brand {
+    justify-content: center;
+    padding: 0.1rem 0 0.9rem;
   }
 
-  50% {
-    transform: translateY(-1px);
+  .sidebar__link,
+  .sidebar__now {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .sidebar__link-label,
+  .sidebar__key,
+  .sidebar__now-text,
+  .sidebar__quick-link,
+  .sidebar__account-name,
+  .sidebar__settings span {
+    display: none;
+  }
+
+  .sidebar__now-gem {
+    margin: 0;
+  }
+
+  .sidebar__quick {
+    justify-content: center;
+    padding: 0;
+    background: none;
+    border: none;
+  }
+
+  .sidebar__account,
+  .sidebar__tools {
+    flex-direction: column;
+    padding: 0;
+  }
+
+  .sidebar__settings {
+    flex: none;
+    justify-content: center;
   }
 }
 
-@keyframes sidebar-gem-glint {
-  0% {
-    fill: #e6ffee;
-  }
-
-  25% {
-    fill: #5ee38a;
-  }
-
-  75% {
-    fill: #e6ffee;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sidebar__now-gem,
-  .sidebar__gem-glint {
-    animation: none;
-  }
+.sidebar__brand-mark {
+  width: 34px;
+  height: 34px;
+  image-rendering: pixelated;
 }
 </style>

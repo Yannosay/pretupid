@@ -37,8 +37,8 @@
           Crash reports
         </button>
         <span class="modal__footer-spacer" />
-        <button class="btn btn--secondary btn--small" @click="viewInstance">Open instance</button>
-        <button class="btn btn--small" @click="dismiss">OK</button>
+        <button class="btn btn--secondary btn--small" @click="viewInstance('console')">View console</button>
+        <button class="btn btn--small" @click="viewInstance('diagnose')">Find the cause</button>
       </div>
     </div>
   </div>
@@ -96,11 +96,11 @@ async function openReports() {
   }
 }
 
-function viewInstance() {
+function viewInstance(tab: 'console' | 'diagnose') {
   if (!crash.value) return
   const id = crash.value.instance_id
   dismiss()
-  router.push({ name: 'instance-detail', params: { id }, query: { tab: 'console' } })
+  router.push({ name: 'instance-detail', params: { id }, query: { tab } })
 }
 useEscapeKey(() => Boolean(crash.value), dismiss)
 </script>
@@ -131,7 +131,7 @@ useEscapeKey(() => Boolean(crash.value), dismiss)
 
 .crash__hint-title {
   display: block;
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 0.85rem;
   color: var(--text-primary);
 }

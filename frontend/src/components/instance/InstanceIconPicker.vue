@@ -288,10 +288,9 @@ function onDrop(event: DragEvent) {
   border: 2px solid transparent;
   border-radius: calc(var(--edge-radius) + 2px);
   cursor: pointer;
-  transition: border-color var(--transition-fast), transform var(--transition-fast);
+  transition: border-color var(--transition-fast);
 
   &:hover:not(:disabled) {
-    transform: translateY(-2px);
     border-color: var(--border-strong);
   }
 

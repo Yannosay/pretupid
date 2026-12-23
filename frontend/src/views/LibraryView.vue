@@ -4,11 +4,14 @@
       <div>
         <h1 class="page-header__title">Library</h1>
         <p class="page-header__subtitle">
-          {{ instanceStore.instances.length }} {{ instanceStore.instances.length === 1 ? 'instance' : 'instances' }}
-          <template v-if="totalPlaytime > 0"> · {{ formatPlaytime(totalPlaytime) }} played</template>
+          {{ subtitle }}
         </p>
       </div>
       <div class="page-header__actions">
+        <button class="btn btn--secondary" :disabled="!authStore.authenticated" @click="importOpen = true">
+          <AppIcon name="download" :size="14" />
+          Import from launcher
+        </button>
         <button class="btn" :disabled="!authStore.authenticated" @click="createModalOpen = true">
           <AppIcon name="plus" :size="14" />
           New instance
@@ -38,6 +41,19 @@
             @click="sort = option.value"
           >
             {{ option.label }}
+          </button>
+        </div>
+        <div class="segmented library__layout" role="group" aria-label="Layout">
+          <button
+            v-for="option in layouts"
+            :key="option.value"
+            class="segmented__option"
+            :class="{ 'segmented__option--active': layout === option.value }"
+            :title="option.label"
+            :aria-label="option.label"
+            @click="layout = option.value"
+          >
+            <AppIcon :name="option.value" :size="16" />
           </button>
         </div>
       </div>
@@ -83,11 +99,15 @@
         <p class="empty__hint">Try a different search or group.</p>
       </div>
 
-      <div v-else class="library__grid">
-        <InstanceCard v-for="instance in visible" :key="instance.id" :instance="instance" @delete="pendingDelete = $event" />
-      </div>
+      <section v-for="part in sections" v-else :key="part.name" class="library__section">
+        <h2 v-if="part.name" class="library__section-title">{{ part.name }}</h2>
+        <div :class="layout === 'grid' ? 'library__grid' : 'rows'">
+          <InstanceCard v-for="instance in part.instances" :key="instance.id" :instance="instance" :row="layout === 'list'" @delete="pendingDelete = $event" />
+        </div>
+      </section>
     </template>
 
+    <ImportLauncherModal v-if="importOpen" @close="importOpen = false" />
     <CreateInstanceModal v-if="createModalOpen" @close="createModalOpen = false" @created="handleCreated" />
 
     <ConfirmDialog
@@ -105,10 +125,11 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
 import InstanceCard from '@/components/InstanceCard.vue'
 import CreateInstanceModal from '@/components/CreateInstanceModal.vue'
+import ImportLauncherModal from '@/components/ImportLauncherModal.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { useInstanceStore } from '@/stores/instances'
 import { useAuthStore } from '@/stores/auth'
@@ -119,15 +140,26 @@ import type { Instance } from '@/types'
 
 type SortMode = 'recent' | 'name' | 'playtime'
 
+type Layout = 'grid' | 'list'
+
 const SORT_KEY = 'pretupid.library.sort'
+const LAYOUT_KEY = 'pretupid.library.layout'
+
+const layouts: { value: Layout; label: string }[] = [
+  { value: 'grid', label: 'Grid' },
+  { value: 'list', label: 'List' }
+]
 
 const router = useRouter()
+const route = useRoute()
 const instanceStore = useInstanceStore()
 const authStore = useAuthStore()
 const launchStore = useLaunchStore()
 const notifications = useNotificationsStore()
 
 const createModalOpen = ref(false)
+const importOpen = ref(false)
+const layout = ref<Layout>(localStorage.getItem(LAYOUT_KEY) === 'list' ? 'list' : 'grid')
 const search = ref('')
 const group = ref<string | null>(null)
 const sort = ref<SortMode>(readSort())
@@ -158,6 +190,18 @@ watch(sort, (value) => {
   }
 })
 
+watch(layout, (value) => localStorage.setItem(LAYOUT_KEY, value))
+
+watch(
+  () => route.query.new,
+  (value) => {
+    if (!value) return
+    createModalOpen.value = true
+    router.replace({ query: {} }).catch(() => void 0)
+  },
+  { immediate: true }
+)
+
 const totalPlaytime = computed(() => instanceStore.instances.reduce((sum, i) => sum + (i.playtime_seconds ?? 0), 0))
 
 const visible = computed(() => {
@@ -175,6 +219,19 @@ const visible = computed(() => {
   if (sort.value === 'name') list.sort((a, b) => a.name.localeCompare(b.name))
   if (sort.value === 'playtime') list.sort((a, b) => (b.playtime_seconds ?? 0) - (a.playtime_seconds ?? 0))
   return list
+})
+
+const subtitle = computed(() => {
+  const count = instanceStore.instances.length
+  const label = `${count} ${count === 1 ? 'instance' : 'instances'}`
+  return totalPlaytime.value > 0 ? `${label}, ${formatPlaytime(totalPlaytime.value)} played` : label
+})
+
+const sections = computed(() => {
+  if (group.value || !instanceStore.groups.length) return [{ name: '', instances: visible.value }]
+  const named = instanceStore.groups.map((name) => ({ name, instances: visible.value.filter((i) => i.group_name === name) }))
+  const rest = visible.value.filter((i) => !i.group_name)
+  return [...named, { name: 'Other', instances: rest }].filter((part) => part.instances.length > 0)
 })
 
 function handleCreated(instance: Instance) {
@@ -246,6 +303,20 @@ onMounted(async () => {
   justify-content: center;
   gap: 0.75rem;
   margin-top: 0.5rem;
+}
+
+.library__section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.library__section-title {
+  font-size: 0.95rem;
+}
+
+.library__layout {
+  margin-left: auto;
 }
 
 .library__grid {

@@ -132,11 +132,9 @@ onMounted(refresh)
 }
 
 .pretupid-card--active {
-  box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 22%, transparent);
 
   .pretupid-card__logo {
     filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 65%, transparent));
-    animation: pretupid-card-float 3s ease-in-out infinite;
   }
 }
 
@@ -163,7 +161,7 @@ onMounted(refresh)
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 0.95rem;
   color: var(--text-primary);
 }
@@ -189,11 +187,6 @@ onMounted(refresh)
   }
 }
 
-@keyframes pretupid-card-float {
-  50% {
-    transform: translateY(-3px);
-  }
-}
 
 @media (prefers-reduced-motion: reduce) {
   .pretupid-card__frame,

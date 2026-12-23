@@ -36,6 +36,9 @@ export interface InstanceSettings {
   extra_jvm_args: string[]
   extra_game_args: string[]
   quick_play_server: string | null
+  sandbox: boolean
+  sandbox_network: boolean
+  sandbox_lan: boolean
 }
 
 export interface VersionEntry {
@@ -94,6 +97,98 @@ export interface GlobalSettings {
   auto_install_java: boolean
   show_snapshots: boolean
   auto_update_enabled: boolean
+  hide_while_playing: boolean
+  backup_worlds: boolean
+  sandbox_new_instances: boolean
+}
+
+export interface World {
+  folder: string
+  name: string
+  game_mode: string
+  hardcore: boolean
+  version: string | null
+  last_played: string | null
+  size_bytes: number
+}
+
+export interface WorldBackup {
+  file_name: string
+  world: string
+  created_at: string
+  size_bytes: number
+  automatic: boolean
+}
+
+export interface WorldOverview {
+  worlds: World[]
+  backups: WorldBackup[]
+}
+
+export interface SnapshotSummary {
+  id: string
+  label: string
+  automatic: boolean
+  created_at: string
+  minecraft_version: string
+  mod_loader: string
+  added: string[]
+  removed: string[]
+  changed: string[]
+  file_count: number
+}
+
+export interface HealthIssue {
+  kind: 'damaged' | 'duplicate' | 'loader' | 'conflict' | 'missing'
+  message: string
+  mod_ids: string[]
+  search: string | null
+}
+
+export interface HealthReport {
+  checked: number
+  issues: HealthIssue[]
+}
+
+export interface CrashFinderState {
+  phase: 'idle' | 'testing' | 'found' | 'inconclusive'
+  round: number
+  rounds_left: number
+  active: number
+  suspects: { id: string; title: string; icon_url: string | null }[]
+}
+
+export interface Screenshot {
+  instance_id: string
+  instance_name: string
+  file_name: string
+  taken_at: string
+  size_bytes: number
+}
+
+export interface PlaySession {
+  instance_id: string
+  started_at: string
+  seconds: number
+}
+
+export interface ServerStatus {
+  online: boolean
+  players: number
+  max_players: number
+  version: string
+  motd: string
+  latency_ms: number
+  icon: string | null
+}
+
+export interface ForeignInstance {
+  key: string
+  launcher: string
+  name: string
+  minecraft_version: string
+  mod_loader: string
+  loader_version: string | null
 }
 
 export interface ModrinthSearchResult {

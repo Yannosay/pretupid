@@ -1,14 +1,13 @@
 <template>
   <div class="home">
-    <section class="home__hero surface-dark">
-      <PixelScenery :seed="featured?.id ?? authStore.profile?.id ?? 'pretupid'" :moving="settingsStore.settings.sceneryMotion" />
+    <section class="home__hero" :class="plain ? 'home__hero--plain' : 'surface-dark'">
+      <HeroBackdrop :seed="featured?.id ?? authStore.profile?.id ?? 'pretupid'" />
 
       <div class="home__hero-inner">
         <div class="home__hero-copy">
           <template v-if="!authStore.authenticated">
-            <p class="home__eyebrow">Welcome to Pretupid</p>
-            <h1 class="home__title">Your Minecraft,<br />ready in one click.</h1>
-            <p class="home__lead">Sign in with your Microsoft account to create worlds, install modpacks and change your skin.</p>
+            <h1 class="home__title">Sign in to play Minecraft</h1>
+            <p class="home__lead">Pretupid uses your Microsoft account to start the game and change your skin.</p>
             <div class="home__actions">
               <button class="btn btn--large" :disabled="authStore.loading" @click="signIn">
                 <AppIcon name="login" :size="18" />
@@ -18,58 +17,39 @@
           </template>
 
           <template v-else-if="featured">
-            <p class="home__eyebrow">{{ greeting }}, {{ authStore.profile?.name }}</p>
             <h1 class="home__title home__title--instance" :title="featured.name">{{ featured.name }}</h1>
-            <div class="home__facts">
-              <span class="home__fact">Minecraft {{ featured.minecraft_version }}</span>
-              <span class="home__fact">{{ loaderLabel(featured.mod_loader) }}</span>
-              <span class="home__fact">
-                <AppIcon name="clock" :size="12" />
-                {{ featured.last_played ? `Played ${formatRelative(featured.last_played).toLowerCase()}` : 'Not played yet' }}
-              </span>
-            </div>
+            <p class="home__lead">
+              {{ loaderLabel(featured.mod_loader) }} {{ featured.minecraft_version }},
+              {{ featured.last_played ? `played ${formatRelative(featured.last_played).toLowerCase()}` : 'not played yet' }}
+            </p>
             <div class="home__actions">
-              <div class="home__launch">
-                <PlayButton :instance-id="featured.id" size="large" />
-                <DropdownMenu v-if="instanceStore.instances.length > 1" align="left">
-                  <template #trigger="{ toggle, open: menuOpen }">
-                    <button
-                      class="btn btn--secondary btn--large home__switch"
-                      title="Switch instance"
-                      aria-label="Switch instance"
-                      aria-haspopup="menu"
-                      :aria-expanded="menuOpen"
-                      @click="toggle"
-                    >
-                      <AppIcon name="chevron-down" :size="18" />
-                    </button>
-                  </template>
-                  <template #default="{ close }">
-                    <p class="home__switch-label">Play instead</p>
-                    <button
-                      v-for="instance in instanceStore.recent"
-                      :key="instance.id"
-                      class="menu__item home__switch-item"
-                      :class="{ 'home__switch-item--active': instance.id === featured.id }"
-                      role="menuitem"
-                      @click="selectHero(instance.id, close)"
-                    >
-                      <InstanceIcon :instance="instance" :size="22" />
-                      <span class="home__switch-name">{{ instance.name }}</span>
-                      <span class="home__switch-meta">{{ instance.minecraft_version }}</span>
-                    </button>
-                  </template>
-                </DropdownMenu>
-              </div>
-              <RouterLink :to="{ name: 'instance-detail', params: { id: featured.id } }" class="btn btn--secondary btn--large home__manage">
-                <AppIcon name="sliders" :size="16" />
-                Manage
-              </RouterLink>
+              <PlayButton :instance-id="featured.id" size="large" />
+              <RouterLink :to="{ name: 'instance-detail', params: { id: featured.id } }" class="btn btn--secondary btn--large">Manage</RouterLink>
+              <DropdownMenu v-if="instanceStore.instances.length > 1" align="left">
+                <template #trigger="{ toggle, open: menuOpen }">
+                  <button class="btn btn--secondary btn--large" aria-haspopup="menu" :aria-expanded="menuOpen" @click="toggle">
+                    Switch
+                    <AppIcon name="chevron-down" :size="16" />
+                  </button>
+                </template>
+                <template #default="{ close }">
+                  <button
+                    v-for="instance in instanceStore.recent"
+                    :key="instance.id"
+                    class="menu__item home__switch-item"
+                    role="menuitem"
+                    @click="selectHero(instance.id, close)"
+                  >
+                    <InstanceIcon :instance="instance" :size="24" />
+                    <span class="home__switch-name">{{ instance.name }}</span>
+                    <AppIcon v-if="instance.id === featured.id" name="check" :size="14" />
+                  </button>
+                </template>
+              </DropdownMenu>
             </div>
           </template>
 
           <template v-else-if="instanceStore.error && !instanceStore.loaded">
-            <p class="home__eyebrow">Something went wrong</p>
             <h1 class="home__title">Your instances could not be loaded</h1>
             <p class="home__lead">{{ instanceStore.error }}</p>
             <div class="home__actions">
@@ -81,18 +61,14 @@
           </template>
 
           <template v-else-if="instanceStore.loaded">
-            <p class="home__eyebrow">{{ greeting }}, {{ authStore.profile?.name }}</p>
-            <h1 class="home__title">Let's build your first world.</h1>
-            <p class="home__lead">Start with plain Minecraft, add a mod loader, or grab a ready-made modpack.</p>
+            <h1 class="home__title">Create your first instance</h1>
+            <p class="home__lead">Pick a Minecraft version, install a modpack, or bring your setup from another launcher.</p>
             <div class="home__actions">
               <button class="btn btn--large" @click="createOpen = true">
                 <AppIcon name="plus" :size="18" />
-                Create instance
+                New instance
               </button>
-              <RouterLink to="/browse?type=modpack" class="btn btn--secondary btn--large">
-                <AppIcon name="box" :size="16" />
-                Find a modpack
-              </RouterLink>
+              <RouterLink to="/browse?type=modpack" class="btn btn--secondary btn--large">Find a modpack</RouterLink>
             </div>
           </template>
 
@@ -105,7 +81,7 @@
         <div
           v-if="authStore.authenticated"
           class="home__avatar"
-          title="Drag to rotate · click to change skin"
+          title="Drag to turn, click to change skin"
           @pointerdown="onAvatarDown"
           @click="onAvatarClick"
         >
@@ -114,107 +90,55 @@
       </div>
     </section>
 
-    <div class="home__body">
+    <div class="home__body" :class="{ 'home__body--split': news.length > 0 && others.length > 0 }">
       <RouterLink
         v-if="clientPromo && featured && !setup.isPending(featured.id)"
         :to="{ name: 'instance-detail', params: { id: featured.id } }"
         class="home__promo"
       >
         <img src="@shared/branding/pretupid_logo_512x.png" alt="" class="home__promo-logo" />
-        <span class="home__promo-text">
-          <span class="home__promo-title">Add Pretupid Client to {{ featured.name }}</span>
-          <span class="home__promo-hint">Zoom, Freelook, a movable HUD, emotes, cosmetics your friends can see and culling for smoother frames. Free, one click.</span>
+        <span class="row__text">
+          <span class="row__title">Add Pretupid Client to {{ featured.name }}</span>
+          <span class="row__meta">Zoom, Freelook, a movable HUD, emotes and cosmetics. Free.</span>
         </span>
-        <span class="btn btn--small home__promo-cta">Get it</span>
+        <span class="btn btn--small">View</span>
       </RouterLink>
 
       <section v-if="others.length > 0" class="home__section">
         <header class="home__section-header">
-          <h2 class="home__section-title">Jump back in</h2>
-          <RouterLink to="/library" class="home__section-link">
-            Library
-            <AppIcon name="back" :size="12" class="home__chevron" />
-          </RouterLink>
+          <h2 class="home__section-title">Your instances</h2>
+          <span v-if="weekSeconds > 0" class="home__section-note">{{ formatPlaytime(weekSeconds) }} played this week</span>
         </header>
-        <div class="home__recent">
-          <RouterLink
-            v-for="instance in others"
-            :key="instance.id"
-            :to="{ name: 'instance-detail', params: { id: instance.id } }"
-            class="home__tile"
-          >
-            <InstanceIcon :instance="instance" :size="44" />
-            <span class="home__tile-text">
-              <span class="home__tile-name">{{ instance.name }}</span>
-              <span class="home__tile-meta">{{ instance.minecraft_version }} · {{ loaderLabel(instance.mod_loader) }}</span>
+        <div class="rows">
+          <div v-for="instance in others" :key="instance.id" class="row row--link" @click="openInstance(instance)">
+            <InstanceIcon :instance="instance" :size="36" />
+            <span class="row__text">
+              <RouterLink :to="{ name: 'instance-detail', params: { id: instance.id } }" class="row__title" @click.stop>{{ instance.name }}</RouterLink>
+              <span class="row__meta">{{ loaderLabel(instance.mod_loader) }} {{ instance.minecraft_version }}</span>
             </span>
-            <span class="home__tile-play" @click.prevent>
-              <PlayButton :instance-id="instance.id" size="small" compact />
-            </span>
-          </RouterLink>
+            <span class="row__aside">{{ instance.last_played ? formatRelative(instance.last_played) : 'New' }}</span>
+            <PlayButton :instance-id="instance.id" size="small" compact />
+          </div>
         </div>
       </section>
 
       <section v-if="news.length > 0" class="home__section">
         <header class="home__section-header">
-          <h2 class="home__section-title">What's new</h2>
-          <button class="home__section-link" @click="openWebsite('/news')">
-            All news
-            <AppIcon name="back" :size="12" class="home__chevron" />
-          </button>
+          <h2 class="home__section-title">News</h2>
+          <button class="home__section-note home__section-link" @click="openWebsite('/news')">All news</button>
         </header>
-        <div class="home__news">
-          <button v-for="post in news" :key="post.id" class="home__news-card" @click="readingPost = post">
-            <span class="home__news-tag" :class="`home__news-tag--${post.category}`">{{ categoryLabel(post.category) }}</span>
-            <span class="home__news-title">{{ post.title }}</span>
-            <span class="home__news-summary">{{ post.summary }}</span>
-            <span class="home__news-footer">
-              <span v-if="post.publishedAt" class="home__news-date">{{ formatRelative(new Date(post.publishedAt * 1000).toISOString()) }}</span>
-              <span class="home__news-read">Read</span>
+        <div class="rows">
+          <button v-for="post in news" :key="post.id" class="row home__post" @click="readingPost = post">
+            <span class="row__text">
+              <span class="row__title">{{ post.title }}</span>
+              <span class="row__meta home__post-summary">{{ post.summary }}</span>
             </span>
+            <span v-if="post.publishedAt" class="row__aside">{{ formatAge(new Date(post.publishedAt * 1000).toISOString()) }}</span>
           </button>
         </div>
       </section>
 
       <NewsReaderModal v-if="readingPost" :preview="readingPost" @close="readingPost = null" />
-
-      <section v-if="authStore.authenticated" class="home__section">
-        <header class="home__section-header">
-          <h2 class="home__section-title">Do more</h2>
-        </header>
-        <div class="home__shortcuts">
-          <button class="home__shortcut" @click="createOpen = true">
-            <span class="home__shortcut-icon"><AppIcon name="plus" :size="20" /></span>
-            <span class="home__shortcut-title">New instance</span>
-            <span class="home__shortcut-hint">Any version, any loader</span>
-          </button>
-          <RouterLink to="/browse?type=modpack" class="home__shortcut">
-            <span class="home__shortcut-icon"><AppIcon name="box" :size="20" /></span>
-            <span class="home__shortcut-title">Modpacks</span>
-            <span class="home__shortcut-hint">Installed in one click</span>
-          </RouterLink>
-          <RouterLink to="/browse?type=shader" class="home__shortcut">
-            <span class="home__shortcut-icon"><AppIcon name="sparkle" :size="20" /></span>
-            <span class="home__shortcut-title">Shaders</span>
-            <span class="home__shortcut-hint">Make it look stunning</span>
-          </RouterLink>
-          <RouterLink to="/profile" class="home__shortcut">
-            <span class="home__shortcut-icon"><AppIcon name="user" :size="20" /></span>
-            <span class="home__shortcut-title">Skins</span>
-            <span class="home__shortcut-hint">Swap your look</span>
-          </RouterLink>
-        </div>
-      </section>
-
-      <section v-else class="home__section">
-        <div class="home__shortcuts">
-          <div v-for="point in guestPoints" :key="point.title" class="home__shortcut home__shortcut--static">
-            <span class="home__shortcut-icon"><AppIcon :name="point.icon" :size="20" /></span>
-            <span class="home__shortcut-title">{{ point.title }}</span>
-            <span class="home__shortcut-hint">{{ point.hint }}</span>
-          </div>
-        </div>
-      </section>
     </div>
 
     <CreateInstanceModal v-if="createOpen" @close="createOpen = false" @created="openInstance" />
@@ -224,23 +148,23 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
-import AppIcon, { type IconName } from '@/components/AppIcon.vue'
+import AppIcon from '@/components/AppIcon.vue'
 import InstanceIcon from '@/components/InstanceIcon.vue'
 import PlayButton from '@/components/PlayButton.vue'
-import PixelScenery from '@ui/PixelScenery.vue'
+import HeroBackdrop from '@/components/HeroBackdrop.vue'
 import SkinPreview3D from '@/components/SkinPreview3D.vue'
 import NewsReaderModal from '@/components/NewsReaderModal.vue'
 import { useSetupStore } from '@/stores/setup'
 import CreateInstanceModal from '@/components/CreateInstanceModal.vue'
 import DropdownMenu from '@/components/DropdownMenu.vue'
 import { WEBSITE_URL } from '@/config'
-import { fetchNews, openExternalLink, pretupidClientStatus, type NewsPost } from '@/api'
+import { fetchNews, listPlaySessions, openExternalLink, pretupidClientStatus, type NewsPost } from '@/api'
 import { useAuthStore } from '@/stores/auth'
 import { useInstanceStore } from '@/stores/instances'
 import { useProfileStore } from '@/stores/profile'
 import { useSettingsStore } from '@/stores/settings'
 import { useNotificationsStore } from '@/stores/notifications'
-import { formatRelative, loaderLabel } from '@/utils/format'
+import { formatAge, formatPlaytime, formatRelative, loaderLabel } from '@/utils/format'
 import type { Instance } from '@/types'
 
 defineEmits<{ (e: 'open-settings'): void }>()
@@ -252,25 +176,12 @@ const profileStore = useProfileStore()
 const settingsStore = useSettingsStore()
 const notifications = useNotificationsStore()
 const createOpen = ref(false)
+const weekSeconds = ref(0)
+const plain = computed(() => settingsStore.settings.background === 'plain')
 
 const DEFAULT_SKIN_URL = 'https://mc-heads.net/skin/MHF_Steve'
 
-const guestPoints: { icon: IconName; title: string; hint: string }[] = [
-  { icon: 'box', title: 'Every loader', hint: 'Fabric, Quilt, Forge and NeoForge' },
-  { icon: 'compass', title: 'Modrinth built in', hint: 'Mods and packs with dependencies' },
-  { icon: 'user', title: 'Skin library', hint: 'Save skins and switch in seconds' },
-  { icon: 'check', title: 'Verified files', hint: 'Every download is checksum-checked' }
-]
-
 const HERO_KEY = 'pretupid-home-instance'
-const NEWS_CATEGORY_LABELS: Record<string, string> = {
-  news: 'News',
-  update: 'Update',
-  announcement: 'Announcement',
-  event: 'Event',
-  maintenance: 'Maintenance'
-}
-
 function readHeroId(): string | null {
   try {
     return localStorage.getItem(HERO_KEY)
@@ -312,12 +223,16 @@ function selectHero(id: string, close: () => void) {
   }
 }
 
-function categoryLabel(category: string): string {
-  return NEWS_CATEGORY_LABELS[category] ?? 'News'
-}
-
 function openWebsite(path: string) {
   openExternalLink(`${WEBSITE_URL}${path}`).catch((e) => notifications.notifyError('Could not open the link', String(e)))
+}
+
+async function loadWeek() {
+  try {
+    weekSeconds.value = (await listPlaySessions(7)).reduce((sum, session) => sum + session.seconds, 0)
+  } catch {
+    weekSeconds.value = 0
+  }
 }
 
 async function loadNews() {
@@ -341,14 +256,6 @@ async function refreshPromo() {
     clientPromo.value = false
   }
 }
-
-const greeting = computed(() => {
-  const hour = new Date().getHours()
-  if (hour < 5) return 'Up late'
-  if (hour < 12) return 'Good morning'
-  if (hour < 18) return 'Good afternoon'
-  return 'Good evening'
-})
 
 const previewSkinUrl = computed(
   () =>
@@ -384,6 +291,7 @@ function loadAccountData() {
 onMounted(() => {
   loadAccountData()
   loadNews()
+  loadWeek()
 })
 
 watch(() => authStore.profile?.id, loadAccountData)
@@ -402,20 +310,22 @@ watch(() => (featured.value ? setup.revision(featured.value.id) : 0), refreshPro
   position: relative;
   display: flex;
   align-items: flex-end;
-  min-height: clamp(340px, 52vh, 460px);
+  min-height: clamp(300px, 46vh, 420px);
   overflow: hidden;
   isolation: isolate;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.home__hero--plain {
+  min-height: 0;
 }
 
 .home__hero-inner {
   position: relative;
   z-index: 1;
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 2rem;
   width: 100%;
-  padding: 3rem 2.5rem 1.75rem;
+  padding: 2.5rem 2.25rem 2.25rem;
 }
 
 .home__hero-copy {
@@ -423,29 +333,14 @@ watch(() => (featured.value ? setup.revision(featured.value.id) : 0), refreshPro
   z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
+  gap: 0.6rem;
   min-width: 0;
-  max-width: 560px;
-  padding-bottom: 0.5rem;
-  animation: home-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.home__eyebrow {
-  margin: 0;
-  font-size: 0.85rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--accent) 70%, #ffffff);
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
+  max-width: 600px;
 }
 
 .home__title {
-  margin: 0;
-  font-size: clamp(1.7rem, 3.2vw, 2.5rem);
-  line-height: 1.15;
-  color: #ffffff;
-  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35), 0 4px 24px rgba(0, 0, 0, 0.5);
+  font-size: clamp(1.6rem, 3vw, 2.3rem);
+  line-height: 1.2;
 }
 
 .home__title--instance {
@@ -457,72 +352,31 @@ watch(() => (featured.value ? setup.revision(featured.value.id) : 0), refreshPro
 }
 
 .home__lead {
-  margin: 0;
   max-width: 460px;
-  font-size: 1rem;
-  color: rgba(255, 255, 255, 0.82);
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
-}
-
-.home__facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.home__fact {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.25rem 0.6rem;
-  font-size: 0.82rem;
-  color: rgba(255, 255, 255, 0.9);
-  background-color: rgba(0, 0, 0, 0.38);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: var(--edge-radius);
-  backdrop-filter: blur(6px);
+  color: var(--text-primary);
 }
 
 .home__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem;
-  margin-top: 0.4rem;
-}
-
-.home__launch {
-  display: flex;
-  gap: 2px;
+  margin-top: 0.9rem;
 
   :deep(.play-btn) {
-    min-width: 9rem;
+    min-width: 10rem;
   }
-}
 
-.home__switch {
-  padding-left: 0.75rem;
-  padding-right: 0.75rem;
-  background-color: rgba(0, 0, 0, 0.35);
-  backdrop-filter: blur(6px);
-}
+  .btn--secondary {
+    background-color: var(--bg-secondary);
 
-.home__switch-label {
-  margin: 0;
-  padding: 0.35rem 0.75rem 0.25rem;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-dim);
+    &:hover {
+      background-color: var(--bg-tertiary);
+    }
+  }
 }
 
 .home__switch-item {
   min-width: 260px;
-  gap: 0.6rem;
-}
-
-.home__switch-item--active {
-  color: var(--accent);
 }
 
 .home__switch-name {
@@ -531,381 +385,97 @@ watch(() => (featured.value ? setup.revision(featured.value.id) : 0), refreshPro
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  text-align: left;
-}
-
-.home__switch-meta {
-  font-size: 0.78rem;
-  color: var(--text-dim);
-}
-
-.home__manage {
-  background-color: rgba(0, 0, 0, 0.35);
-  backdrop-filter: blur(6px);
 }
 
 .home__avatar {
   position: absolute;
-  cursor: grab;
   right: clamp(0.5rem, 4vw, 3rem);
-  bottom: -120px;
-  z-index: 0;
-  mask-image: linear-gradient(180deg, #000 0%, #000 52%, transparent 78%);
-  transition: transform var(--transition-normal);
+  bottom: -150px;
+  cursor: grab;
+}
 
-  &:hover {
-    transform: translateY(-6px);
-  }
+.home__hero--plain .home__avatar {
+  display: none;
 }
 
 .home__body {
-  display: flex;
-  flex-direction: column;
-  gap: 2rem;
-  padding: 1.5rem 2.5rem 2.5rem;
+  display: grid;
+  gap: 1.75rem;
+  padding: 1.75rem 2.25rem 2.5rem;
+}
+
+.home__body--split {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
 }
 
 .home__section {
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
+  gap: 0.75rem;
+  min-width: 0;
 }
 
 .home__section-header {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
+  gap: 1rem;
 }
 
 .home__section-title {
   font-size: 1rem;
 }
 
-.home__section-link {
-  padding: 0;
-  font: inherit;
-  background: none;
-  border: none;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  font-size: 0.85rem;
+.home__section-note {
+  font-size: 0.88rem;
   color: var(--text-secondary);
-  text-decoration: none;
-
-  &:hover {
-    color: var(--accent);
-  }
 }
 
-.home__chevron {
-  transform: rotate(180deg);
-}
-
-.home__recent {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
-  gap: 0.75rem;
-}
-
-.home__tile {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-width: 0;
-  padding: 0.7rem;
-  color: inherit;
-  text-decoration: none;
-  background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  border-radius: var(--edge-radius);
-  transition: border-color var(--transition-fast), transform var(--transition-fast), background-color var(--transition-fast);
-
-  &:hover {
-    border-color: var(--border-strong);
-    background-color: var(--bg-elevated);
-    transform: translateY(-2px);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-}
-
-.home__tile-text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 0.15rem;
-  min-width: 0;
-}
-
-.home__tile-name {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-weight: 600;
-}
-
-.home__tile-meta {
-  font-size: 0.8rem;
-  color: var(--text-dim);
-}
-
-.home__tile-play {
-  flex-shrink: 0;
-  opacity: 0.85;
-  transition: opacity var(--transition-fast);
-
-  .home__tile:hover & {
-    opacity: 1;
-  }
+.home__section-link:hover {
+  color: var(--text-primary);
+  text-decoration: underline;
 }
 
 .home__promo {
   display: flex;
+  grid-column: 1 / -1;
   align-items: center;
   gap: 1rem;
-  padding: 0.9rem 1rem;
-  color: inherit;
-  text-decoration: none;
-  background:
-    linear-gradient(100deg, color-mix(in srgb, var(--accent) 22%, transparent), color-mix(in srgb, var(--accent) 4%, transparent) 70%),
-    var(--bg-secondary);
-  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  padding: 0.85rem 1rem;
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--accent);
   border-radius: var(--edge-radius);
-  transition: transform var(--transition-fast), border-color var(--transition-fast);
 
   &:hover {
-    transform: translateY(-2px);
-    border-color: var(--accent);
+    background-color: var(--bg-tertiary);
   }
 }
 
 .home__promo-logo {
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
   image-rendering: pixelated;
 }
 
-.home__promo-text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 0.2rem;
-  min-width: 0;
+.home__post {
+  align-items: baseline;
 }
 
-.home__promo-title {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-family: var(--font-pixel);
-  font-size: 0.92rem;
-}
-
-.home__promo-hint {
-  font-size: 0.85rem;
-  color: var(--text-secondary);
-}
-
-.home__promo-cta {
-  flex-shrink: 0;
-}
-
-.home__news {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
-  gap: 0.75rem;
-}
-
-.home__news-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.4rem;
-  padding: 1rem;
-  text-align: left;
-  font: inherit;
-  color: inherit;
-  background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  border-radius: var(--edge-radius);
-  cursor: pointer;
-  transition: border-color var(--transition-fast), transform var(--transition-fast);
-
-  &:hover {
-    border-color: var(--border-strong);
-    transform: translateY(-2px);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-}
-
-.home__news-tag {
-  padding: 0.1rem 0.45rem;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--accent);
-  background-color: color-mix(in srgb, var(--accent) 14%, transparent);
-  border-radius: var(--edge-radius);
-}
-
-.home__news-tag--update {
-  color: var(--success);
-  background-color: color-mix(in srgb, var(--success) 14%, transparent);
-}
-
-.home__news-tag--event {
-  color: #c084fc;
-  background-color: rgba(192, 132, 252, 0.14);
-}
-
-.home__news-tag--maintenance {
-  color: var(--warning);
-  background-color: color-mix(in srgb, var(--warning) 14%, transparent);
-}
-
-.home__news-title {
-  font-size: 0.98rem;
-  font-weight: 700;
-}
-
-.home__news-summary {
+.home__post-summary {
   display: -webkit-box;
-  overflow: hidden;
-  font-size: 0.85rem;
-  color: var(--text-secondary);
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
 
-.home__news-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  width: 100%;
-  margin-top: auto;
-}
-
-.home__news-date {
-  font-size: 0.78rem;
-  color: var(--text-dim);
-}
-
-.home__news-read {
-  margin-left: auto;
-  font-family: var(--font-pixel);
-  font-size: 0.7rem;
-  color: var(--accent);
-  opacity: 0;
-  transform: translateX(-4px);
-  transition: opacity var(--transition-fast), transform var(--transition-fast);
-}
-
-.home__news-card:hover .home__news-read,
-.home__news-card:focus-visible .home__news-read {
-  opacity: 1;
-  transform: none;
-}
-
-.home__shortcuts {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
-  gap: 0.75rem;
-}
-
-.home__shortcut {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.3rem;
-  padding: 1rem;
-  text-align: left;
-  color: inherit;
-  text-decoration: none;
-  font: inherit;
-  background:
-    linear-gradient(150deg, color-mix(in srgb, var(--accent) 10%, transparent), transparent 60%),
-    var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  border-radius: var(--edge-radius);
-  cursor: pointer;
-  transition: border-color var(--transition-fast), transform var(--transition-fast);
-
-  &:hover {
-    border-color: color-mix(in srgb, var(--accent) 60%, transparent);
-    transform: translateY(-2px);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
+@media (max-width: 1000px) {
+  .home__body--split {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
-.home__shortcut--static {
-  cursor: default;
-
-  &:hover {
-    border-color: var(--border-color);
-    transform: none;
-  }
-}
-
-.home__shortcut-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-  margin-bottom: 0.35rem;
-  color: var(--accent);
-  background-color: color-mix(in srgb, var(--accent) 14%, transparent);
-  border-radius: var(--edge-radius);
-}
-
-.home__shortcut-title {
-  font-family: var(--font-pixel);
-  font-size: 0.9rem;
-}
-
-.home__shortcut-hint {
-  font-size: 0.82rem;
-  color: var(--text-secondary);
-}
-
-@keyframes home-rise {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-}
-
-@media (max-width: 900px) {
+@media (max-width: 860px) {
   .home__avatar {
     display: none;
-  }
-
-  .home__hero-inner,
-  .home__body {
-    padding-left: 1.5rem;
-    padding-right: 1.5rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .home__hero-copy {
-    animation: none;
   }
 }
 </style>

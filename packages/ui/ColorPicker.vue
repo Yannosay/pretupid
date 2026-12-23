@@ -282,7 +282,6 @@ onBeforeUnmount(stopDrag)
 }
 
 .color-picker__dye:hover {
-  transform: translateY(-1px);
   outline: 2px solid #ffffff;
   outline-offset: -1px;
 }
@@ -390,7 +389,7 @@ onBeforeUnmount(stopDrag)
   gap: 0.2rem;
   height: 36px;
   padding: 0 0.7rem;
-  font-family: var(--font-pixel, monospace);
+  font-family: var(--font-ui);
   font-size: 0.85rem;
   color: #a0a0a0;
   background-color: #000000;
@@ -406,7 +405,6 @@ onBeforeUnmount(stopDrag)
   width: 100%;
   min-width: 0;
   font: inherit;
-  text-transform: uppercase;
   color: #ffffff;
   background: none;
   border: none;

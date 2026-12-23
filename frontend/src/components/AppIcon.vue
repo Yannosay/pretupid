@@ -56,6 +56,15 @@ export type IconName =
   | 'info'
   | 'chevron-down'
   | 'news'
+  | 'shield'
+  | 'history'
+  | 'globe'
+  | 'command'
+  | 'panel'
+  | 'grid'
+  | 'list'
+  | 'palette'
+  | 'edit'
 
 const props = withDefaults(defineProps<{ name: IconName; size?: number }>(), { size: 18 })
 
@@ -92,6 +101,15 @@ const ICONS: Record<IconName, string[]> = {
   'arrow-up': ['M12 19V5', 'M5 12l7-7 7 7'],
   'chevron-down': ['M6 9l6 6 6-6'],
   news: ['M4 5h12v14H6a2 2 0 0 1-2-2z', 'M16 9h4v8a2 2 0 0 1-2 2h-2', 'M8 9h4', 'M8 13h4'],
+  shield: ['M12 3l8 3v6c0 5-3.5 8-8 9.5C7.5 20 4 17 4 12V6z', 'M9 12l2 2 4-4'],
+  history: ['M4 12a8 8 0 1 0 2.3-5.7', 'M4 4v5h5', 'M12 8v4l3 2'],
+  globe: ['M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z', 'M3 12h18', 'M12 3c-5 5-5 13 0 18', 'M12 3c5 5 5 13 0 18'],
+  command: ['M4 5h16v14H4z', 'M8 10h8', 'M8 14h5'],
+  panel: ['M3 4h18v16H3z', 'M9 4v16'],
+  grid: ['M4 4h6v6H4z', 'M14 4h6v6h-6z', 'M4 14h6v6H4z', 'M14 14h6v6h-6z'],
+  list: ['M4 6h16', 'M4 12h16', 'M4 18h16'],
+  palette: ['M12 3a9 9 0 1 0 0 18h2v-4h3a4 4 0 0 0 4-4c0-6-4-10-9-10z', 'M8 9h.01', 'M12 7h.01', 'M7 13h.01'],
+  edit: ['M4 20h4L20 8l-4-4L4 16z', 'M13 7l4 4'],
   login: ['M10 4h10v16H10', 'M3 12h11', 'M10 8l4 4-4 4'],
   logout: ['M14 4H4v16h10', 'M10 12h11', 'M17 8l4 4-4 4'],
   layers: ['M12 3l9 5-9 5-9-5z', 'M3 13l9 5 9-5'],

@@ -120,7 +120,6 @@ onMounted(() => {
   inset: 0;
   z-index: 9500;
   background-color: rgba(0, 0, 0, 0.75);
-  backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -136,7 +135,6 @@ onMounted(() => {
   background-color: var(--bg-secondary);
   border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
-  box-shadow: 8px 8px 0 0 var(--shadow-color);
   overflow: hidden;
 }
 
@@ -152,9 +150,8 @@ onMounted(() => {
 
 .whats-new__eyebrow {
   display: block;
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 0.85rem;
-  letter-spacing: 0.1em;
   color: var(--accent);
   margin-bottom: 0.35rem;
 }
