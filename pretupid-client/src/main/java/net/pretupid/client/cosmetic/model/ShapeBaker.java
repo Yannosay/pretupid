@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
@@ -108,9 +109,18 @@ public final class ShapeBaker {
 		CubeListBuilder cubes = CubeListBuilder.create();
 		for (Shape.Box box : node.boxes) {
 			int[] uv = layout.get(box);
-			int u = uv != null ? uv[0] : box.u();
-			int v = uv != null ? uv[1] : box.v();
-			cubes.mirror(box.mirror()).texOffs(u, v).addBox(box.x(), box.y(), box.z(), box.width(), box.height(), box.depth());
+			cubes.mirror(box.mirror());
+			if (uv == null) {
+				cubes.texOffs(box.u(), box.v()).addBox(box.x(), box.y(), box.z(), box.width(), box.height(), box.depth());
+				continue;
+			}
+			int width = Shape.Box.ceil(box.width());
+			int height = Shape.Box.ceil(box.height());
+			int depth = Shape.Box.ceil(box.depth());
+			float growX = (box.width() - width) / 2f;
+			float growY = (box.height() - height) / 2f;
+			float growZ = (box.depth() - depth) / 2f;
+			cubes.texOffs(uv[0], uv[1]).addBox(box.x() + growX, box.y() + growY, box.z() + growZ, width, height, depth, new CubeDeformation(growX, growY, growZ));
 		}
 		PartDefinition part = parent.addOrReplaceChild(node.name, cubes, PartPose.offsetAndRotation(node.x, node.y, node.z, node.xRot, node.yRot, node.zRot));
 		for (Shape.Node child : node.children) {

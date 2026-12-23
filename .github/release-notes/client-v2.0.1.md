@@ -16,6 +16,7 @@ Pretupid Reimagined 2.0 for the client: a new menu, 31 redrawn and new wearables
 - **Emotes:** point, facepalm, dab, handspring, pirouette, jumping jacks, meditate, sit, robot, air guitar and push-ups.
 - **Random outfit:** one button picks a hat, back item and pet for you.
 - **Nametags** move up so tall hats no longer cover them.
+- **Fixed holes** in hats, back items and pets where you could see through them.
 
 ### Minecraft versions
 - **Minecraft 26.4 and 26.4.1** are supported, next to every version from 1.21.2 to 26.3.

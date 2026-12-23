@@ -76,6 +76,7 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 
 			if (System.getenv("PRETUPID_DESIGN_ONLY") != null) {
 				if ("cosmetics".equals(System.getenv("PRETUPID_DESIGN_ONLY"))) {
+					context.getInput().resizeWindow(1600, 900);
 					testWearableModels(context);
 					if (!"emotes".equals(System.getenv("PRETUPID_DESIGN_PART"))) {
 						testCosmetics(context);
@@ -1605,6 +1606,38 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 		}
 	}
 
+	private static void captureAround(ClientGameTestContext context, String name) {
+		context.takeScreenshot(name);
+		if (!"cosmetics".equals(System.getenv("PRETUPID_DESIGN_ONLY"))) {
+			return;
+		}
+		CameraType camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
+		context.runOnClient(minecraft -> minecraft.options.setCameraType(camera == CameraType.THIRD_PERSON_FRONT ? CameraType.THIRD_PERSON_BACK : CameraType.THIRD_PERSON_FRONT));
+		context.waitTicks(4);
+		context.takeScreenshot(name + "-reverse");
+		context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
+	}
+
+	private static void checkPainted(com.mojang.blaze3d.platform.NativeImage texture, net.minecraft.client.model.geom.ModelPart.Cube cube, String name) {
+		for (var polygon : cube.polygons) {
+			float minU = 1f;
+			float minV = 1f;
+			float maxU = 0f;
+			float maxV = 0f;
+			for (var vertex : polygon.vertices()) {
+				minU = Math.min(minU, vertex.u());
+				minV = Math.min(minV, vertex.v());
+				maxU = Math.max(maxU, vertex.u());
+				maxV = Math.max(maxV, vertex.v());
+			}
+			for (int y = (int) (minV * texture.getHeight() + 0.01f); y < maxV * texture.getHeight() - 0.01f; y++) {
+				for (int x = (int) (minU * texture.getWidth() + 0.01f); x < maxU * texture.getWidth() - 0.01f; x++) {
+					check(texture.getPixel(x, y) >>> 24 == 0xFF, "A face of " + name + " shows a transparent pixel");
+				}
+			}
+		}
+	}
+
 	private static void testCosmetics(ClientGameTestContext context) {
 		context.runOnClient(minecraft -> {
 			ClientSettings settings = PretupidClient.get().settings();
@@ -1637,7 +1670,7 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 		for (String back : wearableIds(Catalog.WearableKind.BACK)) {
 			context.runOnClient(minecraft -> PretupidClient.get().settings().back.set(back));
 			context.waitTicks(15);
-			context.takeScreenshot("pretupid-back-" + back);
+			captureAround(context, "pretupid-back-" + back);
 		}
 		context.runOnClient(minecraft -> {
 			PretupidClient.get().settings().back.set("");
@@ -1646,12 +1679,12 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 		for (String hat : wearableIds(Catalog.WearableKind.HAT)) {
 			context.runOnClient(minecraft -> PretupidClient.get().settings().hat.set(hat));
 			context.waitTicks(8);
-			context.takeScreenshot("pretupid-hat-" + hat);
+			captureAround(context, "pretupid-hat-" + hat);
 		}
 		for (String pet : wearableIds(Catalog.WearableKind.PET)) {
 			context.runOnClient(minecraft -> PretupidClient.get().settings().pet.set(pet));
 			context.waitTicks(15);
-			context.takeScreenshot("pretupid-pet-" + pet);
+			captureAround(context, "pretupid-pet-" + pet);
 		}
 		context.getInput().holdKey(options -> options.keyLeft);
 		context.waitTicks(10);
@@ -1713,9 +1746,17 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 	private static void testWearableModels(ClientGameTestContext context) {
 		context.runOnClient(minecraft -> {
 			check(!Catalog.DEFAULT_WEARABLES.isEmpty(), "The bundled wearables could not be read");
-			for (Catalog.WearableEntry entry : Catalog.DEFAULT_WEARABLES) {
+			List<Catalog.WearableEntry> entries = new java.util.ArrayList<>(Catalog.DEFAULT_WEARABLES);
+			for (Catalog.WearableKind kind : Catalog.WearableKind.values()) {
+				for (String id : wearableIds(kind)) {
+					PretupidClient.get().cosmetics().catalog().wearable(kind, id).ifPresent(entries::add);
+				}
+			}
+			for (Catalog.WearableEntry entry : entries) {
 				var shape = net.pretupid.client.cosmetic.model.WearableParser.parse(entry.model(), net.pretupid.client.cosmetic.model.Shape.Anchor.ROOT, false);
-				net.pretupid.client.cosmetic.model.ShapeBaker.bake(shape, null).texture().close();
+				var baked = net.pretupid.client.cosmetic.model.ShapeBaker.bake(shape, null);
+				baked.root().visit(new com.mojang.blaze3d.vertex.PoseStack(), (pose, path, index, cube) -> checkPainted(baked.texture(), cube, entry.id() + path + "#" + index));
+				baked.texture().close();
 			}
 		});
 	}

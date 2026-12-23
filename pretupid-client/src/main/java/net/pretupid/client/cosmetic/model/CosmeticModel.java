@@ -11,7 +11,7 @@ import net.pretupid.client.cosmetic.EmotePoses;
 
 public final class CosmeticModel extends HumanoidModel<AvatarRenderState> {
 	private static final float HEAD_HEIGHT = 8f;
-	private static final float NAMETAG_GAP = 3f;
+	private static final float NAMETAG_GAP = 0.5f;
 	private static final float MAX_NAMETAG_LIFT = 0.75f;
 	private static final float DEGREES = (float) (Math.PI / 180.0);
 
