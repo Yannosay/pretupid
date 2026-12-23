@@ -4,8 +4,8 @@ Pretupid Launcher 0.3.0 has a new interface, a sandbox that keeps mods away from
 
 ### Safety
 - **Sandbox Mode (beta, Windows):** turn it on in the settings of an instance and mods cannot read or change files outside that instance, start other programs or open links. Mods can still go online, use your Minecraft session while you play and change the files of that instance.
-- **Snapshots:** your mods and configs are saved before updates and version changes. Restore an older state in the Snapshots tab.
-- **World backups:** back up and restore worlds in the Worlds tab, or automatically before you play.
+- **Snapshots:** your mods and configs are saved before updates and version changes. Restore an older state in the Snapshots tab. Files over 8 MB in the config folder, such as recordings, are left alone.
+- **World backups:** back up and restore worlds in the Worlds tab, or turn on automatic backups before you play in the settings.
 
 ### Fixing problems
 - **Mod check:** finds missing dependencies, duplicates and mods for the wrong version.
