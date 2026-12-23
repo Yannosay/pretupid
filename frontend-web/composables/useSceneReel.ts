@@ -2,7 +2,7 @@ import type { Ref } from 'vue'
 
 const PINNED_QUERY = '(min-width: 801px) and (min-height: 640px) and (prefers-reduced-motion: no-preference)'
 const AUTOPLAY_INTERVAL = 6000
-const LANDING_POINT = 0.2
+const LANDING_POINT = 0.5
 
 export function useSceneReel(reel: Ref<HTMLElement | null>, frame: Ref<HTMLElement | null>, count: number) {
   const current = ref(0)
@@ -56,6 +56,12 @@ export function useSceneReel(reel: Ref<HTMLElement | null>, frame: Ref<HTMLEleme
     window.scrollTo({ top: window.scrollY + target - state.offset, behavior: 'smooth' })
   }
 
+  function skip() {
+    if (!reel.value || !frame.value) return
+    const stickyTop = Number.parseFloat(getComputedStyle(frame.value).top) || 0
+    window.scrollTo({ top: window.scrollY + reel.value.getBoundingClientRect().bottom - stickyTop, behavior: 'smooth' })
+  }
+
   function push(index: number) {
     return Math.min(1, Math.max(0, position.value - index))
   }
@@ -80,5 +86,5 @@ export function useSceneReel(reel: Ref<HTMLElement | null>, frame: Ref<HTMLEleme
     if (request) cancelAnimationFrame(request)
   })
 
-  return { current, previous, pinned, select, push }
+  return { current, previous, pinned, select, skip, push }
 }

@@ -55,6 +55,7 @@ export type SiteIconName =
   | 'plus'
   | 'minus'
   | 'arrow-up'
+  | 'arrow-down'
   | 'sliders'
   | 'play'
   | 'pause'
@@ -98,6 +99,7 @@ const ICONS: Record<SiteIconName, string[]> = {
   plus: ['M12 5v14', 'M5 12h14'],
   minus: ['M5 12h14'],
   'arrow-up': ['M12 20V5', 'M5 12l7-7 7 7'],
+  'arrow-down': ['M12 4v15', 'M5 12l7 7 7-7'],
   sliders: ['M3 7h9', 'M18 7h3', 'M12 4h6v6h-6z', 'M3 17h3', 'M12 17h9', 'M6 14h6v6H6z'],
   play: ['M7 4l12 8-12 8z'],
   pause: ['M8 5v14', 'M16 5v14']

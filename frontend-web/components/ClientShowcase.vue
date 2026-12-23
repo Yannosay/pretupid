@@ -39,20 +39,26 @@
         </div>
 
         <div class="client__caption">
-          <div class="client__hotbar" role="tablist" aria-label="Pretupid Client features">
-            <button
-              v-for="(slide, index) in slides"
-              :key="slide.id"
-              type="button"
-              role="tab"
-              class="client__slot"
-              :class="{ 'client__slot--active': index === current }"
-              :aria-selected="index === current"
-              :aria-label="slide.title"
-              :title="slide.title"
-              @click="select(index)"
-            >
-              <SiteIcon :name="slide.icon" :size="22" />
+          <div class="client__controls">
+            <div class="client__hotbar" role="tablist" aria-label="Pretupid Client features">
+              <button
+                v-for="(slide, index) in slides"
+                :key="slide.id"
+                type="button"
+                role="tab"
+                class="client__slot"
+                :class="{ 'client__slot--active': index === current }"
+                :aria-selected="index === current"
+                :aria-label="slide.title"
+                :title="slide.title"
+                @click="select(index)"
+              >
+                <SiteIcon :name="slide.icon" :size="22" />
+              </button>
+            </div>
+            <button type="button" class="client__skip" @click="skip">
+              Skip
+              <SiteIcon name="arrow-down" :size="18" />
             </button>
           </div>
 
@@ -163,7 +169,7 @@ const slides: Slide[] = [
 
 const reel = ref<HTMLElement | null>(null)
 const frame = ref<HTMLElement | null>(null)
-const { current, previous, pinned, select, push } = useSceneReel(reel, frame, slides.length)
+const { current, previous, pinned, select, skip, push } = useSceneReel(reel, frame, slides.length)
 const active = computed(() => slides[current.value]!)
 
 const { data: info } = useFetch<DownloadInfo>('/api/download/info', { lazy: true, server: false })
@@ -266,7 +272,7 @@ function compareVersions(a: string, b: string): number {
 
 @media (prefers-reduced-motion: no-preference) {
   .client__shot--fades {
-    transition: opacity 0.6s linear;
+    transition: opacity 0.35s linear;
   }
 }
 
@@ -284,6 +290,10 @@ function compareVersions(a: string, b: string): number {
   background-color: #2b283b;
   border-radius: var(--edge-radius);
   box-shadow: 0 4px 0 #14102a;
+}
+
+.client__skip {
+  display: none;
 }
 
 .client__slot {
@@ -391,7 +401,7 @@ function compareVersions(a: string, b: string): number {
 
 @media (min-width: 801px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) {
   .client__reel {
-    height: calc(100vh - var(--navbar-height) + var(--scenes) * 60vh);
+    height: calc(100vh - var(--navbar-height) + var(--scenes) * 18vh);
     margin: 3rem calc(50% - 50vw) 5rem;
   }
 
@@ -430,9 +440,40 @@ function compareVersions(a: string, b: string): number {
     margin: 0 auto;
   }
 
+  .client__controls {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
   .client__hotbar {
     flex: none;
     margin-top: 0;
+  }
+
+  .client__skip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.6rem 0.75rem;
+    font: inherit;
+    font-weight: 600;
+    color: var(--client-muted);
+    background: none;
+    border: 0;
+    border-radius: var(--edge-radius);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--client-ink);
+      background-color: #38344d;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--client-ink);
+      outline-offset: 1px;
+    }
   }
 
   .client__detail {
