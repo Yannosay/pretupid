@@ -122,7 +122,7 @@ jobs:
 
   client:
     needs: [detect, build-and-release]
-    if: always() && needs.detect.result == 'success' && needs.detect.outputs.client == 'true' && needs.build-and-release.result != 'failure'
+    if: always() && needs.detect.result == 'success' && needs.detect.outputs.client == 'true' && contains(fromJSON('["success", "skipped"]'), needs.build-and-release.result)
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -159,7 +159,7 @@ jobs:
 
   publish:
     needs: [detect, build-and-release, client]
-    if: always() && needs.detect.result == 'success' && needs.build-and-release.result != 'failure' && needs.client.result != 'failure'
+    if: always() && needs.detect.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.build-and-release.result) && contains(fromJSON('["success", "skipped"]'), needs.client.result)
     runs-on: ubuntu-latest
     permissions:
       contents: write
