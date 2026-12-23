@@ -14,7 +14,9 @@
     <div class="download-page__grid">
       <DownloadCard
         v-for="option in options"
+        :id="option.id"
         :key="option.id"
+        class="download-page__anchor"
         :title="option.title"
         :description="option.description"
         :url="option.url"
@@ -25,7 +27,7 @@
       />
     </div>
 
-    <section class="download-page__client" aria-labelledby="client-download-title">
+    <section id="client" class="download-page__client download-page__anchor" aria-labelledby="client-download-title">
       <img src="@shared/branding/pretupid_logo_512x.png" alt="" width="72" height="72" class="download-page__client-icon" />
       <div class="download-page__client-copy">
         <h2 id="client-download-title" class="download-page__client-title">Pretupid Client</h2>
@@ -272,6 +274,10 @@ const options: {
   font-size: 1.25rem;
   color: var(--text-secondary);
   margin: 0;
+}
+
+.download-page__anchor {
+  scroll-margin-top: calc(var(--navbar-height) + 3.5rem);
 }
 
 .download-page__grid {

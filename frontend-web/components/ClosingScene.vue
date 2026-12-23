@@ -3,10 +3,10 @@
     <FilmBackdrop name="flight" class="closing__film" />
     <div class="closing__content">
       <img :src="wordmark" alt="Pretupid Launcher" width="1305" height="118" loading="lazy" class="closing__logo" />
-      <a :href="primary.url" class="btn btn--large" rel="nofollow">
+      <NuxtLink to="/download" class="btn btn--large">
         <PlatformIcon :platform="primary.id" :size="18" />
         Download for {{ primary.label }}
-      </a>
+      </NuxtLink>
     </div>
   </section>
 </template>

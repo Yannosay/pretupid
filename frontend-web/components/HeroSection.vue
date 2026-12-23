@@ -17,17 +17,17 @@
       </p>
 
       <div class="hero__actions">
-        <a :href="primary.url" class="btn btn--large hero__download" rel="nofollow">
+        <NuxtLink to="/download" class="btn btn--large hero__download">
           <PlatformIcon :platform="primary.id" :size="18" />
           Download for {{ primary.label }}
-        </a>
+        </NuxtLink>
         <button type="button" class="btn btn--secondary btn--large" @click="openLauncher">Open Launcher</button>
       </div>
 
       <nav class="hero__platforms" aria-label="Other downloads">
-        <a v-for="option in others" :key="option.id" :href="option.url" class="hero__platform" rel="nofollow">
+        <NuxtLink v-for="option in others" :key="option.id" :to="option.page" class="hero__platform">
           {{ option.label }}
-        </a>
+        </NuxtLink>
         <NuxtLink to="/download" class="hero__platform">All downloads</NuxtLink>
       </nav>
     </div>

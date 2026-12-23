@@ -54,9 +54,9 @@
       </div>
 
       <div class="client__actions">
-        <a href="/api/download/client" class="btn btn--large" rel="nofollow">
+        <NuxtLink to="/download#client" class="btn btn--large">
           Download Pretupid Client
-        </a>
+        </NuxtLink>
         <NuxtLink to="/features#client" class="client__link">Every module and feature</NuxtLink>
       </div>
       <p class="client__note">

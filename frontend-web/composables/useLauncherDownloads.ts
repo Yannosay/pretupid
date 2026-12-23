@@ -1,13 +1,13 @@
 export interface LauncherDownload {
   id: VisitorPlatform
   label: string
-  url: string
+  page: string
 }
 
 const DOWNLOADS: LauncherDownload[] = [
-  { id: 'windows', label: platformLabel('windows'), url: '/api/download/launcher/windows' },
-  { id: 'macos', label: platformLabel('macos'), url: '/api/download/launcher/macos?variant=arm64' },
-  { id: 'linux', label: platformLabel('linux'), url: '/api/download/launcher/linux?variant=appimage' }
+  { id: 'windows', label: platformLabel('windows'), page: '/download#windows' },
+  { id: 'macos', label: platformLabel('macos'), page: '/download#macos' },
+  { id: 'linux', label: platformLabel('linux'), page: '/download#linux' }
 ]
 
 export function useLauncherDownloads() {
