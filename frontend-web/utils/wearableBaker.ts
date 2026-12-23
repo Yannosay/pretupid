@@ -63,19 +63,22 @@ export interface BakedWearable {
 const MAX_TEXTURE_SIZE = 512
 const PADDING = 1
 const DENSITY = 2
+const FRAMED_SIZE = 3
 const FACE_LIGHT = { top: 1.12, bottom: 0.72, east: 0.86, north: 1, west: 0.86, south: 0.94 } as const
 type Face = keyof typeof FACE_LIGHT
 
-function ceil(value: number): number {
-  return Math.max(0, Math.ceil(value - 1e-4))
+function paintedSize(box: PreviewBox): Vec3 {
+  return box.size.map((value) => Math.max(1, Math.round(value * DENSITY)) / DENSITY) as Vec3
 }
 
 function footprintWidth(box: PreviewBox): number {
-  return 2 * (ceil(box.size[0]) + ceil(box.size[2]))
+  const [width, , depth] = paintedSize(box)
+  return Math.ceil(2 * (width + depth))
 }
 
 function footprintHeight(box: PreviewBox): number {
-  return ceil(box.size[2]) + ceil(box.size[1])
+  const [, height, depth] = paintedSize(box)
+  return Math.ceil(depth + height)
 }
 
 function collect(nodes: PreviewNode[], textured: boolean, painted: PreviewBox[]) {
@@ -154,34 +157,32 @@ function paintFace(data: ImageData, box: PreviewBox, face: Face, left: number, t
   const base = parseHex(box.color, 0xffffff)
   const accent = parseHex(box.accent, base)
   const vertical = face !== 'top' && face !== 'bottom'
-  const texelsWide = width * density
-  const texelsHigh = height * density
-  const outlined = density > 1 && width >= 2 && height >= 2 && pattern !== 'rim'
+  const texelsWide = Math.max(1, Math.round(width * density))
+  const texelsHigh = Math.max(1, Math.round(height * density))
+  const startX = Math.round(left * density)
+  const startY = Math.round(top * density)
+  const cellsWide = Math.ceil(texelsWide / density)
+  const cellsHigh = Math.ceil(texelsHigh / density)
+  const framed = Math.min(width, height) >= FRAMED_SIZE && pattern !== 'rim'
   for (let ty = 0; ty < texelsHigh; ty++) {
     for (let tx = 0; tx < texelsWide; tx++) {
-      const px = left * density + tx
-      const py = top * density + ty
+      const px = startX + tx
+      const py = startY + ty
       if (px >= data.width || py >= data.height) {
         continue
       }
       const fx = Math.floor(tx / density)
       const fy = Math.floor(ty / density)
       const value = hash(px, py)
-      const color = useAccent(pattern, face, fx, fy, width, height, hash(left + fx, top + fy)) ? accent : base
+      const color = useAccent(pattern, face, fx, fy, cellsWide, cellsHigh, hash(Math.floor(left) + fx, Math.floor(top) + fy)) ? accent : base
       let light = 1
       if (pattern !== 'glow') {
         light = FACE_LIGHT[face]
         if (vertical && texelsHigh > 1) {
           light *= 1.07 - (0.16 * ty) / (texelsHigh - 1)
         }
-        if (face === 'top' && (tx === 0 || ty === 0) && density > 1) {
-          light *= 1.08
-        }
-        const edge = tx === 0 || ty === 0 || tx === texelsWide - 1 || ty === texelsHigh - 1
-        if (outlined && edge) {
-          light *= 0.78
-        } else if (density === 1 && width > 2 && height > 2 && edge && pattern !== 'rim') {
-          light *= 0.88
+        if (framed && (tx === 0 || ty === 0 || tx === texelsWide - 1 || ty === texelsHigh - 1)) {
+          light *= face === 'top' ? 1.06 : 0.9
         }
         light *= 1 + ((value & 7) - 3.5) * 0.012
       }
@@ -195,9 +196,7 @@ function paintFace(data: ImageData, box: PreviewBox, face: Face, left: number, t
 }
 
 function paint(data: ImageData, u: number, v: number, box: PreviewBox, density: number) {
-  const w = ceil(box.size[0])
-  const h = ceil(box.size[1])
-  const d = ceil(box.size[2])
+  const [w, h, d] = paintedSize(box)
   paintFace(data, box, 'top', u + d, v, w, d, density)
   paintFace(data, box, 'bottom', u + d + w, v, w, d, density)
   paintFace(data, box, 'east', u, v + d, d, h, density)
@@ -214,7 +213,7 @@ function nextPowerOfTwo(value: number): number {
   return result
 }
 
-export function cubeQuads(box: PreviewBox, u: number, v: number, texWidth: number, texHeight: number): BakedQuad[] {
+export function cubeQuads(box: PreviewBox, u: number, v: number, texWidth: number, texHeight: number, texels: Vec3 = box.size): BakedQuad[] {
   const [x, y, z] = box.from
   const [width, height, depth] = box.size
   let minX = x
@@ -235,15 +234,16 @@ export function cubeQuads(box: PreviewBox, u: number, v: number, texWidth: numbe
   const l1: Vec3 = [maxX, minY, maxZ]
   const l2: Vec3 = [maxX, maxY, maxZ]
   const l3: Vec3 = [minX, maxY, maxZ]
+  const [texelWidth, texelHeight, texelDepth] = texels
   const u0 = u
-  const u1 = u + depth
-  const u2 = u + depth + width
-  const u22 = u + depth + width + width
-  const u3 = u + depth + width + depth
-  const u4 = u + depth + width + depth + width
+  const u1 = u + texelDepth
+  const u2 = u1 + texelWidth
+  const u22 = u2 + texelWidth
+  const u3 = u2 + texelDepth
+  const u4 = u3 + texelWidth
   const v0 = v
-  const v1 = v + depth
-  const v2 = v + depth + height
+  const v1 = v + texelDepth
+  const v2 = v1 + texelHeight
   const faces: [Vec3[], number, number, number, number, Vec3][] = [
     [[l1, l0, t0, t1], u1, v0, u2, v1, [0, -1, 0]],
     [[t2, t3, l3, l2], u2, v1, u22, v0, [0, 1, 0]],
@@ -282,7 +282,7 @@ function bakeNodes(nodes: PreviewNode[], layout: Map<PreviewBox, [number, number
     quads: (node.boxes ?? []).flatMap((box) => {
       const placed = layout.get(box)
       const [u, v] = placed ?? box.uv ?? [0, 0]
-      return cubeQuads(box, u, v, width, height)
+      return cubeQuads(box, u, v, width, height, placed ? paintedSize(box) : box.size)
     }),
     children: bakeNodes(node.children ?? [], layout, width, height)
   }))

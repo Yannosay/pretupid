@@ -57,15 +57,15 @@ public final class Shape {
 		}
 
 		int footprintWidth() {
-			return 2 * (ceil(width) + ceil(depth));
+			return (int) Math.ceil(2f * (painted(width) + painted(depth)));
 		}
 
 		int footprintHeight() {
-			return ceil(depth) + ceil(height);
+			return (int) Math.ceil(painted(depth) + painted(height));
 		}
 
-		static int ceil(float value) {
-			return Math.max(0, (int) Math.ceil(value - 1.0E-4f));
+		static float painted(float size) {
+			return Math.max(1, Math.round(size * ShapeBaker.DENSITY)) / (float) ShapeBaker.DENSITY;
 		}
 	}
 

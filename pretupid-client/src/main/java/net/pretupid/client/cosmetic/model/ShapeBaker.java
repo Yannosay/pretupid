@@ -16,7 +16,8 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 public final class ShapeBaker {
 	private static final int MAX_TEXTURE_SIZE = 512;
 	private static final int PADDING = 1;
-	private static final int DENSITY = 2;
+	static final int DENSITY = 2;
+	private static final float FRAMED_SIZE = 3f;
 
 	private ShapeBaker() {
 	}
@@ -114,9 +115,9 @@ public final class ShapeBaker {
 				cubes.texOffs(box.u(), box.v()).addBox(box.x(), box.y(), box.z(), box.width(), box.height(), box.depth());
 				continue;
 			}
-			int width = Shape.Box.ceil(box.width());
-			int height = Shape.Box.ceil(box.height());
-			int depth = Shape.Box.ceil(box.depth());
+			float width = Shape.Box.painted(box.width());
+			float height = Shape.Box.painted(box.height());
+			float depth = Shape.Box.painted(box.depth());
 			float growX = (box.width() - width) / 2f;
 			float growY = (box.height() - height) / 2f;
 			float growZ = (box.depth() - depth) / 2f;
@@ -166,9 +167,9 @@ public final class ShapeBaker {
 	}
 
 	private static void paint(NativeImage image, int u, int v, Shape.Box box, int density) {
-		int w = Shape.Box.ceil(box.width());
-		int h = Shape.Box.ceil(box.height());
-		int d = Shape.Box.ceil(box.depth());
+		float w = Shape.Box.painted(box.width());
+		float h = Shape.Box.painted(box.height());
+		float d = Shape.Box.painted(box.depth());
 		paintFace(image, box, Pattern.Face.TOP, u + d, v, w, d, density);
 		paintFace(image, box, Pattern.Face.BOTTOM, u + d + w, v, w, d, density);
 		paintFace(image, box, Pattern.Face.EAST, u, v + d, d, h, density);
@@ -177,35 +178,33 @@ public final class ShapeBaker {
 		paintFace(image, box, Pattern.Face.SOUTH, u + 2 * d + w, v + d, w, h, density);
 	}
 
-	private static void paintFace(NativeImage image, Shape.Box box, Pattern.Face face, int left, int top, int width, int height, int density) {
+	private static void paintFace(NativeImage image, Shape.Box box, Pattern.Face face, float left, float top, float width, float height, int density) {
 		Pattern pattern = box.pattern();
-		int texelsWide = width * density;
-		int texelsHigh = height * density;
-		boolean outlined = density > 1 && width >= 2 && height >= 2 && pattern != Pattern.RIM && pattern != Pattern.GLOW;
+		int texelsWide = Math.max(1, Math.round(width * density));
+		int texelsHigh = Math.max(1, Math.round(height * density));
+		int startX = Math.round(left * density);
+		int startY = Math.round(top * density);
+		int cellsWide = (texelsWide + density - 1) / density;
+		int cellsHigh = (texelsHigh + density - 1) / density;
+		boolean framed = Math.min(width, height) >= FRAMED_SIZE && pattern != Pattern.RIM;
 		for (int ty = 0; ty < texelsHigh; ty++) {
 			for (int tx = 0; tx < texelsWide; tx++) {
-				int px = left * density + tx;
-				int py = top * density + ty;
+				int px = startX + tx;
+				int py = startY + ty;
 				if (px >= image.getWidth() || py >= image.getHeight()) {
 					continue;
 				}
 				int fx = tx / density;
 				int fy = ty / density;
 				int hash = hash(px, py);
-				int color = pattern.useAccent(face, fx, fy, width, height, hash(left + fx, top + fy)) ? box.accent() : box.color();
+				int color = pattern.useAccent(face, fx, fy, cellsWide, cellsHigh, hash((int) left + fx, (int) top + fy)) ? box.accent() : box.color();
 				if (pattern.shaded()) {
 					float light = face.light;
 					if (face.vertical() && texelsHigh > 1) {
 						light *= 1.07f - 0.16f * ty / (texelsHigh - 1f);
 					}
-					if (face == Pattern.Face.TOP && (tx == 0 || ty == 0) && density > 1) {
-						light *= 1.08f;
-					}
-					boolean edge = tx == 0 || ty == 0 || tx == texelsWide - 1 || ty == texelsHigh - 1;
-					if (outlined && edge) {
-						light *= 0.78f;
-					} else if (!outlined && density == 1 && width > 2 && height > 2 && edge && pattern != Pattern.RIM) {
-						light *= 0.88f;
+					if (framed && (tx == 0 || ty == 0 || tx == texelsWide - 1 || ty == texelsHigh - 1)) {
+						light *= face == Pattern.Face.TOP ? 1.06f : 0.9f;
 					}
 					light *= 1f + ((hash & 7) - 3.5f) * 0.012f;
 					color = scale(color, light);
