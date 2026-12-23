@@ -81,11 +81,11 @@ onBeforeUnmount(() => {
   border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
   cursor: pointer;
-  box-shadow: 4px 4px 0 0 var(--shadow-color);
-  transition: transform var(--transition-fast);
+  transition: background-color var(--transition-fast);
 }
 
 .scroll-top:hover {
+  background-color: var(--accent-hover);
 }
 
 .scroll-top-enter-active,
@@ -96,6 +96,5 @@ onBeforeUnmount(() => {
 .scroll-top-enter-from,
 .scroll-top-leave-to {
   opacity: 0;
-  transform: translateY(10px);
 }
 </style>

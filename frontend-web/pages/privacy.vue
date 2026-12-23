@@ -56,7 +56,7 @@
         The launcher connects to Microsoft and Xbox Live (sign-in), Mojang (game files and skins), Modrinth (mods and
         modpacks), the Fabric, Quilt, Forge and NeoForge download servers (mod loaders), Adoptium (Java), mc-heads.net
         (player head previews, which receive your public player ID), GitHub (launcher and client updates) and Cloudflare (hosting of Pretupid online services). Each service has its
-        own privacy policy.
+        own privacy policy. The Servers page contacts the servers you save to show their status.
       </p>
     </section>
     <section class="legal-page__section">
