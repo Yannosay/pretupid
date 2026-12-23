@@ -59,6 +59,7 @@ pub fn run() {
                     .await
                     .expect("failed to initialize app state")
             });
+            state.remove_leftovers();
             app.manage(state);
 
             let handle = app.handle().clone();
@@ -163,6 +164,28 @@ pub fn run() {
             commands::modrinth::get_modrinth_game_versions,
             commands::version_resolver::get_loader_versions,
             commands::deep_link::take_pending_deep_links,
+            commands::diagnostics::check_instance_health,
+            commands::diagnostics::crash_finder_state,
+            commands::diagnostics::crash_finder_start,
+            commands::diagnostics::crash_finder_answer,
+            commands::diagnostics::crash_finder_finish,
+            commands::launchers::list_foreign_instances,
+            commands::launchers::import_foreign_instance,
+            commands::screenshots::list_screenshots,
+            commands::screenshots::read_screenshot,
+            commands::screenshots::delete_screenshot,
+            commands::screenshots::read_background_image,
+            commands::servers::ping_server,
+            commands::snapshots::list_snapshots,
+            commands::snapshots::create_snapshot,
+            commands::snapshots::delete_snapshot,
+            commands::snapshots::restore_snapshot,
+            commands::stats::list_play_sessions,
+            commands::worlds::list_worlds,
+            commands::worlds::backup_world,
+            commands::worlds::restore_world_backup,
+            commands::worlds::delete_world_backup,
+            commands::instances::copy_game_options,
             commands::tray::hide_tray_panel,
             commands::tray::open_main_window,
             commands::tray::request_launch_from_tray,

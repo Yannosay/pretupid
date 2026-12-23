@@ -25,7 +25,7 @@
             }
         ],
         "security": {
-            "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost https: data:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost ws://localhost:1420 http://localhost:1420 https://api.modrinth.com https://cdn.modrinth.com https://piston-meta.mojang.com https://resources.download.minecraft.net https://api.minecraftservices.com https://login.live.com https://user.auth.xboxlive.com https://xsts.auth.xboxlive.com https://meta.fabricmc.net https://meta.quiltmc.org https://maven.minecraftforge.net https://maven.neoforged.net https://api.adoptium.net https://api.github.com https://github.com https://objects.githubusercontent.com"
+            "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost https: data: blob:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost ws://localhost:1420 http://localhost:1420 https://api.modrinth.com https://cdn.modrinth.com https://piston-meta.mojang.com https://resources.download.minecraft.net https://api.minecraftservices.com https://login.live.com https://user.auth.xboxlive.com https://xsts.auth.xboxlive.com https://meta.fabricmc.net https://meta.quiltmc.org https://maven.minecraftforge.net https://maven.neoforged.net https://api.adoptium.net https://api.github.com https://github.com https://objects.githubusercontent.com"
         }
     },
     "plugins": {

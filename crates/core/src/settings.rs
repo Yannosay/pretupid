@@ -11,6 +11,16 @@ pub struct GlobalSettings {
     pub show_snapshots: bool,
     #[serde(default = "default_auto_update_enabled")]
     pub auto_update_enabled: bool,
+    #[serde(default)]
+    pub hide_while_playing: bool,
+    #[serde(default = "default_backup_worlds")]
+    pub backup_worlds: bool,
+    #[serde(default)]
+    pub sandbox_new_instances: bool,
+}
+
+fn default_backup_worlds() -> bool {
+    true
 }
 
 fn default_auto_update_enabled() -> bool {
@@ -24,6 +34,9 @@ impl Default for GlobalSettings {
             auto_install_java: true,
             show_snapshots: false,
             auto_update_enabled: true,
+            hide_while_playing: false,
+            backup_worlds: true,
+            sandbox_new_instances: false,
         }
     }
 }

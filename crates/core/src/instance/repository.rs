@@ -3,7 +3,7 @@ use uuid::Uuid;
 
 use super::models::{
     CreateInstanceRequest, Instance, InstanceMod, InstanceSettings, ModLoader, NewInstanceMod,
-    UpdateInstanceRequest,
+    PlaySession, UpdateInstanceRequest,
 };
 use crate::error::CoreResult;
 
@@ -46,6 +46,9 @@ struct SettingsRow {
     extra_jvm_args: String,
     extra_game_args: String,
     quick_play_server: Option<String>,
+    sandbox: i64,
+    sandbox_network: i64,
+    sandbox_lan: i64,
 }
 
 fn parse_time(value: &str) -> Option<chrono::DateTime<chrono::Utc>> {
@@ -153,6 +156,28 @@ impl InstanceRepository {
 
         self.add_column("instance_settings", "quick_play_server TEXT")
             .await;
+        for definition in [
+            "sandbox INTEGER NOT NULL DEFAULT 0",
+            "sandbox_network INTEGER NOT NULL DEFAULT 1",
+            "sandbox_lan INTEGER NOT NULL DEFAULT 0",
+        ] {
+            self.add_column("instance_settings", definition).await;
+        }
+
+        sqlx::query(
+            "CREATE TABLE IF NOT EXISTS play_sessions (
+                instance_id TEXT NOT NULL,
+                started_at TEXT NOT NULL,
+                seconds INTEGER NOT NULL
+            )",
+        )
+        .execute(&self.pool)
+        .await?;
+        sqlx::query(
+            "CREATE INDEX IF NOT EXISTS idx_play_sessions_started ON play_sessions(started_at)",
+        )
+        .execute(&self.pool)
+        .await?;
 
         self.init_mods_schema().await?;
         Ok(())
@@ -343,11 +368,36 @@ impl InstanceRepository {
             .bind(id.to_string())
             .execute(&self.pool)
             .await?;
+        sqlx::query(
+            "INSERT INTO play_sessions (instance_id, started_at, seconds) VALUES (?, ?, ?)",
+        )
+        .bind(id.to_string())
+        .bind(started.to_rfc3339())
+        .bind(seconds.max(0))
+        .execute(&self.pool)
+        .await?;
         Ok(())
+    }
+
+    pub async fn play_sessions_since(
+        &self,
+        since: chrono::DateTime<chrono::Utc>,
+    ) -> CoreResult<Vec<PlaySession>> {
+        let rows: Vec<PlaySession> = sqlx::query_as(
+            "SELECT instance_id, started_at, seconds FROM play_sessions WHERE started_at >= ? ORDER BY started_at ASC",
+        )
+        .bind(since.to_rfc3339())
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows)
     }
 
     pub async fn delete(&self, id: Uuid) -> CoreResult<bool> {
         sqlx::query("DELETE FROM instance_mods WHERE instance_id = ?")
+            .bind(id.to_string())
+            .execute(&self.pool)
+            .await?;
+        sqlx::query("DELETE FROM play_sessions WHERE instance_id = ?")
             .bind(id.to_string())
             .execute(&self.pool)
             .await?;
@@ -370,8 +420,8 @@ impl InstanceRepository {
         sqlx::query(
             r#"
             INSERT OR REPLACE INTO instance_settings
-            (instance_id, memory_min_mb, memory_max_mb, resolution_width, resolution_height, fullscreen, java_path, extra_jvm_args, extra_game_args, quick_play_server)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            (instance_id, memory_min_mb, memory_max_mb, resolution_width, resolution_height, fullscreen, java_path, extra_jvm_args, extra_game_args, quick_play_server, sandbox, sandbox_network, sandbox_lan)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             "#,
         )
         .bind(instance_id.to_string())
@@ -384,6 +434,9 @@ impl InstanceRepository {
         .bind(serde_json::to_string(&settings.extra_jvm_args).unwrap_or_else(|_| "[]".to_string()))
         .bind(serde_json::to_string(&settings.extra_game_args).unwrap_or_else(|_| "[]".to_string()))
         .bind(settings.quick_play_server.as_deref().map(str::trim).filter(|p| !p.is_empty()))
+        .bind(i64::from(settings.sandbox))
+        .bind(i64::from(settings.sandbox_network))
+        .bind(i64::from(settings.sandbox_lan))
         .execute(&self.pool)
         .await?;
         Ok(())
@@ -392,7 +445,7 @@ impl InstanceRepository {
     pub async fn get_settings(&self, instance_id: Uuid) -> CoreResult<InstanceSettings> {
         let row: Option<SettingsRow> = sqlx::query_as(
             r#"
-            SELECT memory_min_mb, memory_max_mb, resolution_width, resolution_height, fullscreen, java_path, extra_jvm_args, extra_game_args, quick_play_server
+            SELECT memory_min_mb, memory_max_mb, resolution_width, resolution_height, fullscreen, java_path, extra_jvm_args, extra_game_args, quick_play_server, sandbox, sandbox_network, sandbox_lan
             FROM instance_settings WHERE instance_id = ?
             "#,
         )
@@ -411,6 +464,9 @@ impl InstanceRepository {
                 extra_jvm_args: serde_json::from_str(&r.extra_jvm_args).unwrap_or_default(),
                 extra_game_args: serde_json::from_str(&r.extra_game_args).unwrap_or_default(),
                 quick_play_server: r.quick_play_server,
+                sandbox: r.sandbox != 0,
+                sandbox_network: r.sandbox_network != 0,
+                sandbox_lan: r.sandbox_lan != 0,
             },
             None => InstanceSettings::default(),
         })

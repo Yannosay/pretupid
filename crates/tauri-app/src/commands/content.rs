@@ -42,6 +42,20 @@ pub async fn load_instance(state: &AppState, instance_id: &str) -> Result<Instan
         .ok_or_else(|| "Instance not found".to_string())
 }
 
+pub fn ensure_idle(state: &AppState, instance_id: &str) -> Result<(), String> {
+    if super::modpack::is_installing(instance_id) {
+        return Err("Wait until this instance is finished installing.".to_string());
+    }
+    let running = state
+        .cancel_channels
+        .lock()
+        .map_err(|_| "state lock poisoned".to_string())?;
+    if running.contains_key(instance_id) {
+        return Err("Close the game before changing this instance.".to_string());
+    }
+    Ok(())
+}
+
 pub fn project_type_name(kind: ProjectType) -> &'static str {
     match kind {
         ProjectType::Mod => "mod",
@@ -240,7 +254,7 @@ pub async fn list_instance_mods(
         .map_err(|e| e.to_string())
 }
 
-async fn reconcile_disk(state: &AppState, instance: &Instance) -> Result<(), String> {
+pub async fn reconcile_disk(state: &AppState, instance: &Instance) -> Result<(), String> {
     let instance_id = instance.id.to_string();
     let existing = state
         .instances
@@ -496,10 +510,19 @@ pub async fn remove_instance_mod(
         None => return Ok(false),
     };
     let instance = load_instance(&state, &entry.instance_id).await?;
+    ensure_idle(&state, &entry.instance_id)?;
     if let Some(file_name) = entry.file_name.as_deref().filter(|n| is_safe_file_name(n)) {
         if let Ok(dir) = content_dir(&state, &instance, &entry.project_type) {
-            let _ = tokio::fs::remove_file(dir.join(file_name)).await;
-            let _ = tokio::fs::remove_file(dir.join(format!("{file_name}{DISABLED_SUFFIX}"))).await;
+            for name in [
+                file_name.to_string(),
+                format!("{file_name}{DISABLED_SUFFIX}"),
+            ] {
+                match tokio::fs::remove_file(dir.join(name)).await {
+                    Ok(()) => {}
+                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                    Err(e) => return Err(format!("Could not remove {}: {e}", entry.title)),
+                }
+            }
         }
     }
     state
@@ -515,16 +538,32 @@ pub async fn set_instance_mod_enabled(
     mod_id: String,
     enabled: bool,
 ) -> Result<InstanceMod, String> {
-    let entry = state
+    if let Some(entry) = state
         .instances
         .get_mod_by_id(&mod_id)
         .await
         .map_err(|e| e.to_string())?
+    {
+        ensure_idle(&state, &entry.instance_id)?;
+    }
+    set_entry_enabled(&state, &mod_id, enabled).await
+}
+
+pub async fn set_entry_enabled(
+    state: &AppState,
+    mod_id: &str,
+    enabled: bool,
+) -> Result<InstanceMod, String> {
+    let entry = state
+        .instances
+        .get_mod_by_id(mod_id)
+        .await
+        .map_err(|e| e.to_string())?
         .ok_or_else(|| "Content entry not found".to_string())?;
-    let instance = load_instance(&state, &entry.instance_id).await?;
+    let instance = load_instance(state, &entry.instance_id).await?;
     if entry.enabled != enabled {
         if let Some(file_name) = entry.file_name.as_deref().filter(|n| is_safe_file_name(n)) {
-            let dir = content_dir(&state, &instance, &entry.project_type)?;
+            let dir = content_dir(state, &instance, &entry.project_type)?;
             let active = dir.join(file_name);
             let disabled = dir.join(format!("{file_name}{DISABLED_SUFFIX}"));
             let (from, to) = if enabled {
@@ -540,13 +579,13 @@ pub async fn set_instance_mod_enabled(
         }
         state
             .instances
-            .set_mod_enabled(&mod_id, enabled)
+            .set_mod_enabled(mod_id, enabled)
             .await
             .map_err(|e| e.to_string())?;
     }
     state
         .instances
-        .get_mod_by_id(&mod_id)
+        .get_mod_by_id(mod_id)
         .await
         .map_err(|e| e.to_string())?
         .ok_or_else(|| "Content entry not found".to_string())
@@ -709,12 +748,21 @@ pub async fn update_instance_mods(
     mod_ids: Option<Vec<String>>,
 ) -> Result<InstallResult, String> {
     let instance = load_instance(&state, &instance_id).await?;
+    ensure_idle(&state, &instance_id)?;
     let updates = find_updates(&state, &instance).await?;
     let wanted: Option<HashSet<String>> = mod_ids.map(|ids| ids.into_iter().collect());
     let client = util::http_client()?;
 
     let mut installed = Vec::new();
     let mut warnings = Vec::new();
+    let selected = updates
+        .iter()
+        .any(|(entry, _)| wanted.as_ref().map_or(true, |w| w.contains(&entry.id)));
+    if selected {
+        super::snapshots::take(&state, &instance, "Before updating", true)
+            .await
+            .map_err(|e| format!("Nothing was updated because no snapshot could be made: {e}"))?;
+    }
     for (entry, version) in updates {
         if let Some(w) = &wanted {
             if !w.contains(&entry.id) {
@@ -754,13 +802,20 @@ pub async fn update_instance_mods(
                 continue;
             }
         };
-        if let Some(old) = content_file_path(&state, &instance, &entry) {
-            let _ = tokio::fs::remove_file(old).await;
-        }
-        if let Err(e) = tokio::fs::rename(&staging, dir.join(&target_name)).await {
+        let target = dir.join(&target_name);
+        if let Err(e) = tokio::fs::rename(&staging, &target).await {
             let _ = tokio::fs::remove_file(&staging).await;
             warnings.push(format!("{}: {e}", entry.title));
             continue;
+        }
+        if let Some(old) = content_file_path(&state, &instance, &entry).filter(|p| *p != target) {
+            if let Err(e) = tokio::fs::remove_file(&old).await {
+                if e.kind() != std::io::ErrorKind::NotFound {
+                    let _ = tokio::fs::remove_file(&target).await;
+                    warnings.push(format!("{}: {e}", entry.title));
+                    continue;
+                }
+            }
         }
         state
             .instances
