@@ -17,7 +17,7 @@ public final class TntTimerHud extends TextHudModule {
 	private int fuse = -1;
 
 	public TntTimerHud() {
-		super("tnt_timer", "tnt", false, new HudPosition(HudPosition.Anchor.CENTER, 0, HudPosition.Anchor.CENTER, -20));
+		super("tnt_timer", "tnt_minecart", false, new HudPosition(HudPosition.Anchor.CENTER, 0, HudPosition.Anchor.CENTER, -20));
 	}
 
 	@Override
@@ -46,6 +46,6 @@ public final class TntTimerHud extends TextHudModule {
 
 	@Override
 	protected int valueColor(Minecraft minecraft, boolean preview) {
-		return fuse >= 0 && fuse <= DANGER_FUSE ? Theme.DANGER : super.valueColor(minecraft, preview);
+		return fuse >= 0 && fuse <= DANGER_FUSE ? Theme.danger() : super.valueColor(minecraft, preview);
 	}
 }

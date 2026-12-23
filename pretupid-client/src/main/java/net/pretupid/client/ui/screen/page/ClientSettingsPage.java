@@ -35,7 +35,7 @@ public final class ClientSettingsPage implements MenuPage {
 
 	private List<Section> sections(ClientSettings settings) {
 		return List.of(
-			new Section("interface", List.of(settings.accent, settings.moduleText, settings.animations, settings.animationSpeed, settings.uiSounds, settings.menuBlur, settings.toggleToasts)),
+			new Section("interface", List.of(settings.menuTheme, settings.accent, settings.moduleText, settings.animations, settings.animationSpeed, settings.uiSounds, settings.menuBlur, settings.toggleToasts)),
 			new Section("hud_editor", List.of(settings.hudEditorKey, settings.hudEditorToolbar)),
 			new Section("integration", List.of(settings.enhancedTitleScreen, settings.titleScreenPanels, settings.serverCompatibility, settings.newsButton, settings.titleScreenButton, settings.pauseScreenButton, settings.hideHudInDebug)),
 			new Section("social", List.of(settings.sharePresence, settings.chatEmojis, settings.showOtherBadges, settings.tabListBadges, settings.showCosmetics, settings.allowFriendRequests,
@@ -107,12 +107,12 @@ public final class ClientSettingsPage implements MenuPage {
 		rowY += 30;
 		Widgets.sectionHeader(ui, Component.translatable("pretupid.settings.section.about"), x, rowY + 2, rowWidth);
 		rowY += 14;
-		Draw.text(g, font, Component.translatable("pretupid.settings.about.version", PretupidInfo.displayVersion()), x + 4, rowY, Theme.TEXT_MUTED);
-		Draw.text(g, font, Component.translatable("pretupid.settings.about.minecraft", SharedConstants.getCurrentVersion().name()), x + 4, rowY + 11, Theme.TEXT_MUTED);
+		Draw.text(g, font, Component.translatable("pretupid.settings.about.version", PretupidInfo.displayVersion()), x + 4, rowY, Theme.textMuted());
+		Draw.text(g, font, Component.translatable("pretupid.settings.about.minecraft", SharedConstants.getCurrentVersion().name()), x + 4, rowY + 11, Theme.textMuted());
 		Component launcher = PretupidInfo.launchedByPretupidLauncher()
 			? Component.translatable("pretupid.settings.about.launcher", PretupidInfo.launcherVersion().orElse("?"))
 			: Component.translatable("pretupid.settings.about.standalone");
-		Draw.text(g, font, launcher, x + 4, rowY + 22, Theme.TEXT_MUTED);
+		Draw.text(g, font, launcher, x + 4, rowY + 22, Theme.textMuted());
 		scroll.end(ui, x, y, w, h);
 	}
 }

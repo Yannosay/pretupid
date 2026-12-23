@@ -113,10 +113,6 @@ public final class Gfx {
 		graphics.flush();
 	}
 
-	public void tooltip(Font font, Component text, int x, int y) {
-		graphics.renderTooltip(font, text, x, y);
-	}
-
 	public void cursor(Cursor cursor) {
 	}
 

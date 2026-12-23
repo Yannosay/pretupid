@@ -162,4 +162,13 @@ public final class Colors {
 	private static int clamp(int channel) {
 		return Math.clamp(channel, 0, 255);
 	}
+
+	public static float luminance(int argb) {
+		return 0.2126f * linear(argb >> 16 & 0xFF) + 0.7152f * linear(argb >> 8 & 0xFF) + 0.0722f * linear(argb & 0xFF);
+	}
+
+	private static float linear(int channel) {
+		float value = channel / 255f;
+		return value <= 0.04045f ? value / 12.92f : (float) Math.pow((value + 0.055f) / 1.055f, 2.4f);
+	}
 }

@@ -74,6 +74,22 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 			world.getServer().runCommand("setblock " + feet.getX() + " " + feet.getY() + " " + (feet.getZ() + 3) + " minecraft:diamond_block");
 			context.waitTicks(10);
 
+			if (System.getenv("PRETUPID_DESIGN_ONLY") != null) {
+				if ("cosmetics".equals(System.getenv("PRETUPID_DESIGN_ONLY"))) {
+					testWearableModels(context);
+					if (!"emotes".equals(System.getenv("PRETUPID_DESIGN_PART"))) {
+						testCosmetics(context);
+					}
+					captureEmotes(context, world, feet);
+					return;
+				}
+				testMenuDesign(context);
+				context.getInput().resizeWindow(1600, 900);
+				context.runOnClient(minecraft -> minecraft.options.guiScale().set(2));
+				context.waitTicks(5);
+				testMenuPages(context);
+				return;
+			}
 			testUtilityHuds(context, world, feet);
 			testHeldItem(context, world);
 			testMentions(context, world);
@@ -86,7 +102,7 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 			testCinematic(context, world, feet);
 			testWaypoints(context, world, feet);
 			testNewModules(context, world, feet);
-			testModuleMarqueeHover(context);
+			testMenuIcons(context);
 			testWaypointDeleteConfirm(context);
 			testSpeedrunFlow(context, world, feet);
 			testMusicFlow(context);
@@ -97,6 +113,7 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 			testFreeMoveAndDefaults(context, world, feet);
 			testScreenies(context);
 			testTexturedWearable(context);
+			testWearableModels(context);
 			testCosmetics(context);
 			testEmotes(context);
 			testDeadPose(context, world, feet);
@@ -838,62 +855,24 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 		context.waitTicks(5);
 	}
 
-	private static void testModuleMarqueeHover(ClientGameTestContext context) {
-		context.setScreen(() -> {
-			ClientMenuScreen menu = new ClientMenuScreen(null);
-			menu.select(ClientMenuScreen.Tab.MODULES);
-			return menu;
+	private static void testMenuIcons(ClientGameTestContext context) {
+		context.runOnClient(minecraft -> {
+			List<Icon> icons = new java.util.ArrayList<>();
+			for (Module module : PretupidClient.get().modules().all()) {
+				icons.add(module.icon());
+			}
+			for (net.pretupid.client.module.Category category : net.pretupid.client.module.Category.values()) {
+				icons.add(category.icon());
+			}
+			for (ClientMenuScreen.Tab tab : ClientMenuScreen.Tab.values()) {
+				icons.add(tab.icon());
+			}
+			for (Icon icon : icons) {
+				check(minecraft.getResourceManager().getResource(icon.texture()).isPresent(), "There is no texture for the icon " + icon.texture());
+			}
 		});
-		context.getInput().setCursorPos(4, 4);
-		context.waitTicks(40);
-		java.nio.file.Path idleA = context.takeScreenshot("pretupid-marquee-idle-a");
-		context.waitTicks(70);
-		java.nio.file.Path idleB = context.takeScreenshot("pretupid-marquee-idle-b");
-		int idleChange = changedPixels(idleA, idleB, context.computeOnClient(minecraft -> minecraft.getWindow().getWidth()) * 0.44, context.computeOnClient(minecraft -> minecraft.getWindow().getHeight()) * 0.32, context.computeOnClient(minecraft -> minecraft.getWindow().getWidth()) * 0.77, context.computeOnClient(minecraft -> minecraft.getWindow().getHeight()) * 0.37);
-		check(idleChange < 60, "Module description moved without hover: " + idleChange);
-		int windowWidth = context.computeOnClient(minecraft -> minecraft.getWindow().getWidth());
-		int windowHeight = context.computeOnClient(minecraft -> minecraft.getWindow().getHeight());
-		context.getInput().setCursorPos(windowWidth * 0.62, windowHeight * 0.32);
-		context.waitTicks(16);
-		java.nio.file.Path hoverA = context.takeScreenshot("pretupid-marquee-hover-a");
-		context.waitTicks(10);
-		java.nio.file.Path hoverB = context.takeScreenshot("pretupid-marquee-hover-b");
-		int hoverChange = changedPixels(hoverA, hoverB, windowWidth * 0.44, windowHeight * 0.32, windowWidth * 0.77, windowHeight * 0.37);
-		check(hoverChange >= 60, "Module description did not scroll on hover: " + hoverChange);
-		context.getInput().setCursorPos(4, 4);
-		context.waitTicks(30);
-		java.nio.file.Path leftA = context.takeScreenshot("pretupid-marquee-left-a");
-		context.waitTicks(40);
-		java.nio.file.Path leftB = context.takeScreenshot("pretupid-marquee-left-b");
-		int leftChange = changedPixels(leftA, leftB, windowWidth * 0.44, windowHeight * 0.32, windowWidth * 0.77, windowHeight * 0.37);
-		check(leftChange < 60, "Module description kept moving after hover: " + leftChange);
-		context.setScreen(() -> null);
 	}
 
-	private static int changedPixels(java.nio.file.Path first, java.nio.file.Path second, double x1, double y1, double x2, double y2) {
-		try {
-			java.awt.image.BufferedImage a = javax.imageio.ImageIO.read(first.toFile());
-			java.awt.image.BufferedImage b = javax.imageio.ImageIO.read(second.toFile());
-			int left = Math.max(0, (int) x1);
-			int top = Math.max(0, (int) y1);
-			int right = Math.min(a.getWidth(), (int) x2);
-			int bottom = Math.min(a.getHeight(), (int) y2);
-			int changed = 0;
-			for (int y = top; y < bottom; y++) {
-				for (int x = left; x < right; x++) {
-					int p = a.getRGB(x, y);
-					int q = b.getRGB(x, y);
-					int difference = Math.abs((p >> 16 & 255) - (q >> 16 & 255)) + Math.abs((p >> 8 & 255) - (q >> 8 & 255)) + Math.abs((p & 255) - (q & 255));
-					if (difference > 120) {
-						changed++;
-					}
-				}
-			}
-			return changed;
-		} catch (java.io.IOException exception) {
-			throw new AssertionError("Could not read screenshots", exception);
-		}
-	}
 
 	private static void testWaypointDeleteConfirm(ClientGameTestContext context) {
 		context.runOnClient(minecraft -> {
@@ -1664,6 +1643,11 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 			PretupidClient.get().settings().back.set("");
 			minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
 		});
+		for (String hat : wearableIds(Catalog.WearableKind.HAT)) {
+			context.runOnClient(minecraft -> PretupidClient.get().settings().hat.set(hat));
+			context.waitTicks(8);
+			context.takeScreenshot("pretupid-hat-" + hat);
+		}
 		for (String pet : wearableIds(Catalog.WearableKind.PET)) {
 			context.runOnClient(minecraft -> PretupidClient.get().settings().pet.set(pet));
 			context.waitTicks(15);
@@ -1724,6 +1708,37 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 			boolean known = PretupidClient.get().cosmetics().catalog().wearable(Catalog.WearableKind.HAT, "crown").isPresent();
 			check(known, "The crown is missing from the wearable catalog");
 		});
+	}
+
+	private static void testWearableModels(ClientGameTestContext context) {
+		context.runOnClient(minecraft -> {
+			check(!Catalog.DEFAULT_WEARABLES.isEmpty(), "The bundled wearables could not be read");
+			for (Catalog.WearableEntry entry : Catalog.DEFAULT_WEARABLES) {
+				var shape = net.pretupid.client.cosmetic.model.WearableParser.parse(entry.model(), net.pretupid.client.cosmetic.model.Shape.Anchor.ROOT, false);
+				net.pretupid.client.cosmetic.model.ShapeBaker.bake(shape, null).texture().close();
+			}
+		});
+	}
+
+	private static void captureEmotes(ClientGameTestContext context, TestSingleplayerContext world, BlockPos feet) {
+		context.runOnClient(minecraft -> PretupidClient.get().cosmetics().refreshCatalog());
+		for (int i = 0; i < 100 && context.computeOnClient(minecraft -> PretupidClient.get().cosmetics().catalog().emotes().isEmpty()); i++) {
+			context.waitTick();
+		}
+		context.runOnClient(minecraft -> {
+			ClientSettings settings = PretupidClient.get().settings();
+			settings.pet.set("");
+			settings.hat.set("");
+			minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+		});
+		world.getServer().runCommand("tp @a " + feet.getX() + " " + feet.getY() + " " + feet.getZ() + " 150 5");
+		for (Catalog.EmoteEntry emote : context.computeOnClient(minecraft -> PretupidClient.get().cosmetics().catalog().emotes())) {
+			context.runOnClient(minecraft -> PretupidClient.get().emotes().playLocal(emote));
+			context.waitTicks(Math.max(4, Math.round(emote.animation().durationSeconds() * 10f)));
+			context.takeScreenshot("pretupid-emote-" + emote.id());
+			context.runOnClient(minecraft -> PretupidClient.get().emotes().stopLocal());
+			context.waitTicks(8);
+		}
 	}
 
 	private static java.util.List<String> wearableIds(Catalog.WearableKind kind) {
@@ -2008,31 +2023,49 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 	}
 
 	private static void testMenuPages(ClientGameTestContext context) {
-		for (String section : List.of("EMOTES", "NAMETAG")) {
-			context.setScreen(() -> {
-				ClientMenuScreen menu = new ClientMenuScreen(null);
-				menu.select(ClientMenuScreen.Tab.COSMETICS);
-				showSection(menu, section);
-				return menu;
-			});
-			context.waitTicks(30);
-			context.takeScreenshot("pretupid-cosmetics-" + section.toLowerCase());
+		for (ClientMenuScreen.Tab tab : ClientMenuScreen.Tab.values()) {
+			captureMenu(context, tab, null, "pretupid-menu-" + tab.name().toLowerCase(java.util.Locale.ROOT));
 		}
-		context.setScreen(() -> {
-			ClientMenuScreen menu = new ClientMenuScreen(null);
-			menu.select(ClientMenuScreen.Tab.MODULES);
-			return menu;
-		});
-		context.waitTicks(30);
-		context.takeScreenshot("pretupid-modules");
-		context.setScreen(() -> {
-			ClientMenuScreen menu = new ClientMenuScreen(null);
-			menu.select(ClientMenuScreen.Tab.SETTINGS);
-			return menu;
-		});
-		context.waitTicks(30);
-		context.takeScreenshot("pretupid-client-settings");
+		for (String section : List.of("CAPE", "WEARABLES", "TRAIL", "EMOTES")) {
+			captureMenu(context, ClientMenuScreen.Tab.COSMETICS, section, "pretupid-cosmetics-" + section.toLowerCase(java.util.Locale.ROOT));
+		}
+		for (net.pretupid.client.ui.MenuTheme theme : net.pretupid.client.ui.MenuTheme.values()) {
+			context.runOnClient(minecraft -> PretupidClient.get().settings().menuTheme.set(theme));
+			captureMenu(context, ClientMenuScreen.Tab.SETTINGS, null, "pretupid-theme-" + theme.name().toLowerCase(java.util.Locale.ROOT));
+		}
+		context.runOnClient(minecraft -> PretupidClient.get().settings().menuTheme.reset());
 		context.setScreen(() -> null);
+	}
+
+	private static void captureMenu(ClientGameTestContext context, ClientMenuScreen.Tab tab, String section, String name) {
+		context.setScreen(() -> {
+			ClientMenuScreen menu = new ClientMenuScreen(null);
+			menu.select(tab);
+			if (section != null) {
+				showSection(menu, section);
+			}
+			return menu;
+		});
+		context.waitTicks(20);
+		context.takeScreenshot(name);
+	}
+
+	private static void testMenuDesign(ClientGameTestContext context) {
+		testMenuIcons(context);
+		context.runOnClient(minecraft -> {
+			ClientSettings settings = PretupidClient.get().settings();
+			settings.hat.set("crown");
+			settings.back.set("dragon_wings");
+			settings.pet.set("penguin");
+		});
+		testMenuPages(context);
+		testEmoteWheel(context);
+		context.setScreen(net.pretupid.client.ui.screen.QuickMenuScreen::new);
+		context.waitTicks(20);
+		context.takeScreenshot("pretupid-quick-menu");
+		context.setScreen(() -> null);
+		testNotifications(context);
+		testHudEditor(context);
 	}
 
 	private static void testHudEditor(ClientGameTestContext context) {

@@ -19,7 +19,7 @@ public final class StopwatchHud extends TextHudModule {
 	private boolean resetHeld;
 
 	public StopwatchHud() {
-		super("stopwatch", "clock", false, new HudPosition(HudPosition.Anchor.CENTER, 0, HudPosition.Anchor.START, 40));
+		super("stopwatch", "clock_32", false, new HudPosition(HudPosition.Anchor.CENTER, 0, HudPosition.Anchor.START, 40));
 	}
 
 	@Override

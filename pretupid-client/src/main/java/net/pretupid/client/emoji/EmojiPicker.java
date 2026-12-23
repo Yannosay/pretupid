@@ -251,7 +251,7 @@ public final class EmojiPicker {
 			}
 		}
 		if (emojis.isEmpty()) {
-			Draw.centered(g, font, Component.translatable("pretupid.emoji.no_recent"), px + pw / 2, gridY + VISIBLE_ROWS * CELL / 2 - 4, Theme.TEXT_DIM);
+			Draw.centered(g, font, Component.translatable("pretupid.emoji.no_recent"), px + pw / 2, gridY + VISIBLE_ROWS * CELL / 2 - 4, Theme.textDim());
 		}
 		if (rows > VISIBLE_ROWS) {
 			int trackHeight = VISIBLE_ROWS * CELL;
@@ -261,7 +261,7 @@ public final class EmojiPicker {
 		}
 		int footerY = py + ph - PADDING - FOOTER_HEIGHT + 2;
 		Component footer = hovered != null ? Component.literal(hovered.shortcode()) : Component.translatable(categoryKey(category));
-		Draw.text(g, font, Draw.ellipsize(font, footer, pw - PADDING * 2), px + PADDING, footerY, hovered != null ? 0xFFFFFFFF : Theme.TEXT_DIM);
+		Draw.text(g, font, Draw.ellipsize(font, footer, pw - PADDING * 2), px + PADDING, footerY, hovered != null ? 0xFFFFFFFF : Theme.textDim());
 	}
 
 	private static String categoryKey(String category) {

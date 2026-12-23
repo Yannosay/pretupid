@@ -17,6 +17,8 @@ import net.pretupid.client.setting.KeySetting;
 import net.pretupid.client.setting.NumberSetting;
 import net.pretupid.client.setting.Setting;
 import net.pretupid.client.setting.TextSetting;
+import net.pretupid.client.ui.MenuTheme;
+import net.pretupid.client.ui.Theme;
 
 public final class ClientSettings {
 	public enum HudToolbarPosition {
@@ -27,8 +29,12 @@ public final class ClientSettings {
 	private final List<Setting<?>> settings = new ArrayList<>();
 	private final List<Setting<?>> view = Collections.unmodifiableList(settings);
 
-	public final ColorSetting accent = add(new ColorSetting("accent", 0xFF4A9EFF));
-	public final ColorSetting moduleText = add(new ColorSetting("module_text", 0xFF8FC4FF).followingAccent());
+	private static final String MENU_THEME = "menu_theme";
+	private static final int FIRST_ACCENT = 0xFF4A9EFF;
+
+	public final EnumSetting<MenuTheme> menuTheme = add(new EnumSetting<>(MENU_THEME, MenuTheme.AMETHYST));
+	public final ColorSetting accent = add(new ColorSetting("accent", Theme.DEFAULT_ACCENT));
+	public final ColorSetting moduleText = add(new ColorSetting("module_text", 0xFFC3C6FF).replacingDefault(0xFF8FC4FF).followingAccent());
 	public final BooleanSetting animations = add(new BooleanSetting("animations", true));
 	public final NumberSetting animationSpeed = add(new NumberSetting("animation_speed", 1.0, 0.5, 2.0, 0.1, "x"));
 	public final BooleanSetting uiSounds = add(new BooleanSetting("ui_sounds", true));
@@ -143,6 +149,9 @@ public final class ClientSettings {
 			if (element != null) {
 				setting.fromJson(element);
 			}
+		}
+		if (!object.has(MENU_THEME) && accent.argb() == FIRST_ACCENT && !accent.chroma()) {
+			accent.reset();
 		}
 		migrateLegacyNametagStyle(object);
 		cachedStyle = null;

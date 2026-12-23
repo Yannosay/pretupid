@@ -31,10 +31,10 @@ public final class SaturationHud extends TextHudModule {
 		if (warnLow.enabled() && minecraft.player != null) {
 			FoodData food = minecraft.player.getFoodData();
 			if (food.getFoodLevel() <= 6) {
-				return Theme.DANGER;
+				return Theme.danger();
 			}
 			if (food.getSaturationLevel() <= 0f) {
-				return Theme.WARNING;
+				return Theme.warning();
 			}
 		}
 		return super.valueColor(minecraft, preview);

@@ -47,8 +47,8 @@ public final class ProfilesPage implements MenuPage {
 		var g = ui.g();
 		var font = ui.font();
 		ConfigStore config = PretupidClient.get().config();
-		Draw.textShadow(g, font, Component.translatable("pretupid.profiles.title"), x, y + 1, Theme.TEXT);
-		Draw.text(g, font, Draw.ellipsize(font, Component.translatable("pretupid.profiles.description"), w), x, y + 12, Theme.TEXT_MUTED);
+		Draw.textShadow(g, font, Component.translatable("pretupid.profiles.title"), x, y + 1, Theme.text());
+		Draw.text(g, font, Draw.ellipsize(font, Component.translatable("pretupid.profiles.description"), w), x, y + 12, Theme.textMuted());
 		int formY = y + 28;
 		int buttonWidth = 64;
 		nameInput.draw(ui, x, formY, w - buttonWidth - 6, 18, Component.translatable("pretupid.profiles.new_placeholder"));
@@ -75,38 +75,38 @@ public final class ProfilesPage implements MenuPage {
 		boolean active = profile.equals(config.activeProfile());
 		boolean hover = ui.hovered(x, y, w, ROW_HEIGHT);
 		float t = ui.animate("profile." + profile, hover ? 1f : 0f, 16f);
-		int fill = Colors.lerp(Theme.SURFACE, Theme.SURFACE_HOVER, t);
+		int fill = Colors.lerp(Theme.surface(), Theme.surfaceHover(), t);
 		if (active) {
 			fill = Colors.lerp(fill, Theme.accent(70), 0.6f);
 		}
-		Draw.chamfer(g, x, y, w, ROW_HEIGHT, fill);
+		Draw.box(g, x, y, w, ROW_HEIGHT, fill);
 		if (active) {
 			Draw.border(g, x, y, w, ROW_HEIGHT, Theme.accent(140));
 			Draw.rect(g, x + 1, y + 6, 2, ROW_HEIGHT - 12, Theme.accent());
 		}
-		Draw.text(g, font, Component.literal(profile), x + 10, y + 7, Theme.TEXT);
+		Draw.text(g, font, Component.literal(profile), x + 10, y + 7, Theme.text());
 		if (active) {
 			Component chip = Component.translatable("pretupid.profiles.active");
 			int chipX = x + 14 + font.width(profile);
-			Draw.chamfer(g, chipX, y + 5, font.width(chip) + 6, 11, Theme.accent(170));
-			Draw.text(g, font, chip, chipX + 3, y + 7, 0xFFFFFFFF);
+			Draw.box(g, chipX, y + 5, font.width(chip) + 6, 11, Theme.accent());
+			Draw.text(g, font, chip, chipX + 3, y + 7, Theme.onAccent());
 		}
 		List<String> servers = config.serversFor(profile);
 		int serverX = x + 10;
 		int serverY = y + 21;
 		if (servers.isEmpty()) {
-			Draw.text(g, font, Component.translatable("pretupid.profiles.no_servers"), serverX, serverY, Theme.TEXT_DIM);
+			Draw.text(g, font, Component.translatable("pretupid.profiles.no_servers"), serverX, serverY, Theme.textDim());
 		}
 		for (String server : servers) {
 			int chipWidth = font.width(server) + 14;
 			if (serverX + chipWidth > x + w - 150) {
-				Draw.text(g, font, "…", serverX, serverY, Theme.TEXT_DIM);
+				Draw.text(g, font, "…", serverX, serverY, Theme.textDim());
 				break;
 			}
 			boolean chipHover = ui.interactive(serverX, serverY - 2, chipWidth, 11, UiContext.Handler.onClick(() -> config.unbindServer(profile, server)));
-			Draw.chamfer(g, serverX, serverY - 2, chipWidth, 11, chipHover ? Colors.withAlpha(Theme.DANGER, 80) : Theme.SURFACE_ACTIVE);
-			Draw.text(g, font, server, serverX + 3, serverY, Theme.TEXT_MUTED);
-			Draw.text(g, font, "×", serverX + chipWidth - 8, serverY, chipHover ? Theme.DANGER : Theme.TEXT_DIM);
+			Draw.box(g, serverX, serverY - 2, chipWidth, 11, chipHover ? Colors.withAlpha(Theme.danger(), 80) : Theme.surfaceActive());
+			Draw.text(g, font, server, serverX + 3, serverY, Theme.textMuted());
+			Draw.text(g, font, "×", serverX + chipWidth - 8, serverY, chipHover ? Theme.danger() : Theme.textDim());
 			if (chipHover) {
 				ui.tooltip(Component.translatable("pretupid.profiles.unbind"));
 			}

@@ -17,11 +17,10 @@ import net.pretupid.client.util.Colors;
 public final class Widgets {
 	public static final int ROW_HEIGHT = 22;
 	public static final int CONTROL_WIDTH = 118;
+	private static final int SLIDER_SEGMENT = 5;
 	private static final Map<TextSetting, TextInput> TEXT_INPUTS = new WeakHashMap<>();
 	private static final Map<String, Long> HOVER_START = new java.util.HashMap<>();
-	private static final Map<String, Long> MARQUEE_START = new java.util.HashMap<>();
 	private static final long MARQUEE_HOLD_MS = 1800L;
-	private static final long MARQUEE_HOVER_DELAY_MS = 350L;
 	private static final float MARQUEE_SPEED = 24f;
 	private static final long TOOLTIP_DELAY_MS = 450L;
 
@@ -40,35 +39,31 @@ public final class Widgets {
 		float t = ui.animate("button." + id, hover ? 1f : 0f, 16f);
 		int base;
 		int hoverColor;
-		int textColor = Theme.TEXT;
+		int textColor = Theme.text();
 		switch (style) {
 			case PRIMARY -> {
-				base = Theme.accent(220);
-				hoverColor = Colors.brighten(Theme.accent(255), 0.15f);
+				base = Theme.accent();
+				hoverColor = Colors.brighten(base, 0.18f);
+				textColor = Theme.onAccent();
 			}
 			case DANGER -> {
-				base = Colors.withAlpha(Theme.DANGER, 60);
-				hoverColor = Colors.withAlpha(Theme.DANGER, 120);
-				textColor = Colors.brighten(Theme.DANGER, 0.3f);
+				base = Theme.dangerSurface();
+				hoverColor = Colors.brighten(base, 0.12f);
+				textColor = 0xFFFFFFFF;
 			}
 			case GHOST -> {
-				base = 0x00FFFFFF;
-				hoverColor = Theme.SURFACE_HOVER;
-				textColor = Theme.TEXT_MUTED;
+				base = Colors.withAlpha(Theme.surfaceHover(), 0);
+				hoverColor = Theme.surfaceHover();
+				textColor = Colors.lerp(Theme.textMuted(), Theme.text(), t);
 			}
 			default -> {
-				base = Theme.SURFACE;
-				hoverColor = Theme.SURFACE_HOVER;
+				base = Theme.surfaceHover();
+				hoverColor = Theme.surfaceActive();
 			}
 		}
-		Draw.chamfer(ui.g(), x, y, w, h, Colors.lerp(base, hoverColor, t));
-		if (style == ButtonStyle.SECONDARY) {
-			Draw.border(ui.g(), x, y, w, h, Theme.SURFACE_BORDER);
-		}
-		if (style == ButtonStyle.PRIMARY) {
-			Draw.rect(ui.g(), x + 1, y + h - 1, w - 2, 1, Colors.withAlpha(0, 70));
-		}
-		fittedLabel(ui, label, x, y, w, h, Colors.lerp(textColor, Theme.TEXT, t));
+		boolean pressed = ui.pressed(x, y, w, h);
+		Draw.slab(ui.g(), x, y, w, h, Colors.lerp(base, hoverColor, t), pressed);
+		fittedLabel(ui, label, x, y + (pressed ? 1 : 0), w, h - 1, textColor);
 		return hover;
 	}
 
@@ -88,25 +83,6 @@ public final class Widgets {
 			scrollText(ui, text, x, y, w, color, System.currentTimeMillis() + Math.floorMod(id.hashCode(), 4000));
 		}
 		marqueeTooltip(ui, id, text, x, y, w, hovered);
-	}
-
-	public static void marqueeOnHover(UiContext ui, String id, Component text, int x, int y, int w, int color, boolean active, boolean tooltip) {
-		var font = ui.font();
-		if (font.width(text) <= w) {
-			MARQUEE_START.remove(id);
-			HOVER_START.remove(id);
-			Draw.text(ui.g(), font, text, x, y, color);
-			return;
-		}
-		if (active && ui.animationsEnabled()) {
-			long now = System.currentTimeMillis();
-			long start = MARQUEE_START.computeIfAbsent(id, key -> now);
-			scrollText(ui, text, x, y, w, color, now - start + MARQUEE_HOLD_MS - MARQUEE_HOVER_DELAY_MS);
-		} else {
-			MARQUEE_START.remove(id);
-			Draw.text(ui.g(), font, Draw.ellipsize(font, text, w), x, y, color);
-		}
-		marqueeTooltip(ui, id, text, x, y, w, tooltip);
 	}
 
 	private static void scrollText(UiContext ui, Component text, int x, int y, int w, int color, long clock) {
@@ -161,9 +137,8 @@ public final class Widgets {
 	public static boolean iconButton(UiContext ui, String id, int x, int y, int w, int h, UiIcon icon, Runnable action) {
 		boolean hover = ui.interactive(x, y, w, h, UiContext.Handler.onClick(action));
 		float t = ui.animate("icon_button." + id, hover ? 1f : 0f, 16f);
-		Draw.chamfer(ui.g(), x, y, w, h, Colors.lerp(Theme.SURFACE, Theme.SURFACE_HOVER, t));
-		Draw.border(ui.g(), x, y, w, h, Theme.SURFACE_BORDER);
-		icon.draw(ui.g(), x + (w - UiIcon.SIZE) / 2, y + (h - UiIcon.SIZE) / 2, Colors.lerp(Theme.TEXT_MUTED, Theme.TEXT, t));
+		Draw.slab(ui.g(), x, y, w, h, Colors.lerp(Theme.surfaceHover(), Theme.surfaceActive(), t), ui.pressed(x, y, w, h));
+		icon.draw(ui.g(), x + (w - UiIcon.SIZE) / 2, y + (h - 1 - UiIcon.SIZE) / 2, Colors.lerp(Theme.textMuted(), Theme.text(), t));
 		return hover;
 	}
 
@@ -172,14 +147,11 @@ public final class Widgets {
 		int h = 10;
 		boolean hover = ui.interactive(x - 2, y - 2, w + 4, h + 4, UiContext.Handler.onClick(action));
 		float t = ui.animate("toggle." + id, value ? 1f : 0f, 18f);
-		int track = Colors.lerp(Theme.TOGGLE_OFF, Theme.accent(), t);
-		if (hover) {
-			track = Colors.brighten(track, 0.12f);
-		}
-		Draw.rounded(ui.g(), x, y, w, h, 3, track);
+		Draw.well(ui.g(), x, y, w, h);
+		int fill = Colors.lerp(Theme.accent(0), Theme.accent(), t);
+		Draw.rect(ui.g(), x + 1, y + 1, w - 2, h - 2, hover ? Colors.brighten(fill, 0.12f) : fill);
 		int knobX = Math.round(x + 1 + t * (w - 10));
-		Draw.chamfer(ui.g(), knobX, y + 1, 8, 8, 0xFFFFFFFF);
-		Draw.rect(ui.g(), knobX + 1, y + 7, 6, 1, 0x30000000);
+		Draw.slab(ui.g(), knobX, y + 1, 8, h - 2, Colors.lerp(Theme.textDim(), 0xFFFFFFFF, t), false);
 	}
 
 	public static void slider(UiContext ui, String id, int x, int y, int w, NumberSetting setting) {
@@ -218,12 +190,15 @@ public final class Widgets {
 		boolean hover = ui.interactive(x, y, w, h, handler);
 		float progress = ui.animate("slider." + id, (float) setting.progress(), 24f);
 		float emphasis = ui.animate("slider.hover." + id, hover ? 1f : 0f, 14f);
-		int trackY = y + h / 2 - 1;
-		Draw.rect(ui.g(), x, trackY, w, 3, 0x30FFFFFF);
-		int filled = Math.round((w - 4) * progress);
-		Draw.rect(ui.g(), x, trackY, filled + 2, 3, Theme.accent());
-		int knobX = x + filled;
-		Draw.chamfer(ui.g(), knobX, y + 1, 4, h - 2, Colors.lerp(0xFFE6E9EF, 0xFFFFFFFF, emphasis));
+		int trackY = y + 3;
+		int trackHeight = h - 6;
+		Draw.well(ui.g(), x, trackY, w, trackHeight);
+		int filled = Math.round((w - 5) * progress);
+		int fill = Colors.lerp(Theme.accent(), Theme.accentText(), emphasis * 0.35f);
+		for (int segment = 0; segment < filled; segment += SLIDER_SEGMENT) {
+			Draw.rect(ui.g(), x + 1 + segment, trackY + 1, Math.min(SLIDER_SEGMENT - 1, filled - segment), trackHeight - 2, fill);
+		}
+		Draw.slab(ui.g(), x + filled, y, 5, h, 0xFFFFFFFF, false);
 		if (hover) {
 			ui.setCursor(net.pretupid.client.platform.Gfx.Cursor.RESIZE_EW);
 		}
@@ -246,12 +221,11 @@ public final class Widgets {
 			}
 		});
 		float t = ui.animate("cycler." + id, hover ? 1f : 0f, 16f);
-		Draw.chamfer(ui.g(), x, y, w, h, Colors.lerp(Theme.SURFACE, Theme.SURFACE_HOVER, t));
-		Draw.border(ui.g(), x, y, w, h, Theme.SURFACE_BORDER);
-		UiIcon.CHEVRON_LEFT.draw(ui.g(), x + 2, y + 3, Colors.lerp(Theme.TEXT_DIM, Theme.accentText(), t));
-		UiIcon.CHEVRON_RIGHT.draw(ui.g(), x + w - 11, y + 3, Colors.lerp(Theme.TEXT_DIM, Theme.accentText(), t));
+		Draw.slab(ui.g(), x, y, w, h, Colors.lerp(Theme.surfaceHover(), Theme.surfaceActive(), t), ui.pressed(x, y, w, h));
+		UiIcon.CHEVRON_LEFT.draw(ui.g(), x + 2, y + 3, Colors.lerp(Theme.textDim(), Theme.accentText(), t));
+		UiIcon.CHEVRON_RIGHT.draw(ui.g(), x + w - 11, y + 3, Colors.lerp(Theme.textDim(), Theme.accentText(), t));
 		Component label = Draw.ellipsize(ui.font(), setting.valueLabel(), w - 24);
-		Draw.centered(ui.g(), ui.font(), label, x + w / 2, y + 3, Theme.TEXT);
+		Draw.centered(ui.g(), ui.font(), label, x + w / 2, y + 3, Theme.text());
 	}
 
 	public static void keyButton(UiContext ui, PretupidScreen screen, String id, int x, int y, int w, KeySetting setting) {
@@ -269,17 +243,19 @@ public final class Widgets {
 			}
 		});
 		float t = ui.animate("key." + id, hover || capturing ? 1f : 0f, 16f);
-		Draw.chamfer(ui.g(), x, y, w, h, Colors.lerp(Theme.SURFACE, Theme.SURFACE_HOVER, t));
-		Draw.border(ui.g(), x, y, w, h, capturing ? Theme.accent() : Theme.SURFACE_BORDER);
+		Draw.slab(ui.g(), x, y, w, h, Colors.lerp(Theme.surfaceHover(), Theme.surfaceActive(), t), capturing);
+		if (capturing) {
+			Draw.border(ui.g(), x, y, w, h, Theme.accent());
+		}
 		Component label;
 		int color;
 		if (capturing) {
 			boolean blink = System.currentTimeMillis() / 400 % 2 == 0;
 			label = Component.translatable("pretupid.ui.press_key");
-			color = blink ? Theme.accentText() : Theme.TEXT;
+			color = blink ? Theme.accentText() : Theme.text();
 		} else {
 			label = setting.keyLabel();
-			color = setting.isBound() ? Theme.TEXT : Theme.TEXT_DIM;
+			color = setting.isBound() ? Theme.text() : Theme.textDim();
 		}
 		Draw.centered(ui.g(), ui.font(), Draw.ellipsize(ui.font(), label, w - 6), x + w / 2, y + 3, color);
 	}
@@ -288,8 +264,7 @@ public final class Widgets {
 		int h = 14;
 		boolean hover = ui.interactive(x, y, w, h, UiContext.Handler.onClick(() -> screen.openPopup(new ColorPickerPopup(screen, setting, x + w, y + h + 2))));
 		float t = ui.animate("swatch." + id, hover ? 1f : 0f, 16f);
-		Draw.chamfer(ui.g(), x, y, w, h, Colors.lerp(Theme.SURFACE, Theme.SURFACE_HOVER, t));
-		Draw.border(ui.g(), x, y, w, h, Theme.SURFACE_BORDER);
+		Draw.slab(ui.g(), x, y, w, h, Colors.lerp(Theme.surfaceHover(), Theme.surfaceActive(), t), ui.pressed(x, y, w, h));
 		int sx = x + 3;
 		int sy = y + 3;
 		int sw = 16;
@@ -304,7 +279,7 @@ public final class Widgets {
 		}
 		String hex = setting.followsAccent() ? I18n.get(setting.followLabelKey())
 			: setting.chroma() ? I18n.get("pretupid.ui.chroma") : (setting.allowsAlpha() ? Colors.toHex(setting.argb()) : Colors.toRgbHex(setting.argb()));
-		Draw.text(ui.g(), ui.font(), Draw.ellipsize(ui.font(), hex, w - sw - 10), sx + sw + 4, y + 3, Theme.TEXT_MUTED);
+		Draw.text(ui.g(), ui.font(), Draw.ellipsize(ui.font(), hex, w - sw - 10), sx + sw + 4, y + 3, Theme.textMuted());
 	}
 
 	public static void checker(UiContext ui, int x, int y, int w, int h) {
@@ -329,12 +304,12 @@ public final class Widgets {
 		String id = setting.translationKey();
 		boolean rowHover = ui.hovered(x, y, w, ROW_HEIGHT);
 		float t = ui.animate("row." + id, rowHover ? 1f : 0f, 14f);
-		Draw.chamfer(ui.g(), x, y, w, ROW_HEIGHT, Colors.lerp(0x00FFFFFF, 0x0FFFFFFF, t));
+		Draw.box(ui.g(), x, y, w, ROW_HEIGHT, Colors.lerp(Colors.withAlpha(Theme.panel(), 0), Theme.panel(), t));
 		int controlWidth = Math.min(CONTROL_WIDTH, Math.max(60, w / 2 - 6));
 		int controlX = x + w - controlWidth - 6;
 		int labelWidth = controlX - x - 14;
 		Component label = Draw.ellipsize(ui.font(), setting.label(), labelWidth);
-		Draw.text(ui.g(), ui.font(), label, x + 6, y + 7, Theme.TEXT);
+		Draw.text(ui.g(), ui.font(), label, x + 6, y + 7, Theme.text());
 		if (!setting.isDefault()) {
 			Draw.rect(ui.g(), x + 2, y + 7, 1, 8, Theme.accent(200));
 		}
@@ -350,7 +325,7 @@ public final class Widgets {
 				int valueWidth = ui.font().width(value);
 				int sliderWidth = controlWidth - valueWidth - 6;
 				slider(ui, id, controlX, cy + 1, sliderWidth, number);
-				Draw.text(ui.g(), ui.font(), value, controlX + controlWidth - valueWidth, y + 7, Theme.TEXT_MUTED);
+				Draw.text(ui.g(), ui.font(), value, controlX + controlWidth - valueWidth, y + 7, Theme.textMuted());
 			}
 			case ColorSetting color -> colorSwatch(ui, screen, id, controlX, cy, controlWidth, color);
 			case EnumSetting<?> choice -> cycler(ui, id, controlX, cy, controlWidth, choice);
@@ -369,8 +344,9 @@ public final class Widgets {
 	}
 
 	public static void sectionHeader(UiContext ui, Component title, int x, int y, int w) {
-		Draw.text(ui.g(), ui.font(), title.copy().withStyle(style -> style.withBold(true)), x + 2, y, Theme.accentText());
-		int textWidth = ui.font().width(title) + 8;
-		Draw.rect(ui.g(), x + textWidth, y + 4, w - textWidth - 2, 1, Theme.DIVIDER);
+		Component bold = title.copy().withStyle(style -> style.withBold(true));
+		Draw.text(ui.g(), ui.font(), bold, x + 2, y, Theme.text());
+		int textWidth = ui.font().width(bold) + 8;
+		Draw.rect(ui.g(), x + textWidth, y + 4, w - textWidth - 2, 1, Theme.divider());
 	}
 }

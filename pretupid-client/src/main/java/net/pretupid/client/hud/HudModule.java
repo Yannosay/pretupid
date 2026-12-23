@@ -26,7 +26,7 @@ public abstract class HudModule extends Module {
 		this.position = position;
 		this.scale = shared(new NumberSetting("scale", 1.0, 0.5, 3.0, 0.05, "x"));
 		this.background = shared(new BooleanSetting("background", backgroundByDefault()));
-		this.backgroundColor = shared(new ColorSetting("background_color", 0x6A0B0E14, true));
+		this.backgroundColor = shared(new ColorSetting("background_color", 0x9E1B1828, true).replacingDefault(0x6A0B0E14));
 		this.textShadow = shared(new BooleanSetting("text_shadow", true));
 	}
 
@@ -76,7 +76,7 @@ public abstract class HudModule extends Module {
 
 	protected final void drawBackground(Gfx graphics, int width, int height) {
 		if (background.enabled()) {
-			Draw.chamfer(graphics, 0, 0, width, height, backgroundColor.resolve());
+			Draw.slab(graphics, 0, 0, width, height, backgroundColor.resolve(), false);
 		}
 	}
 

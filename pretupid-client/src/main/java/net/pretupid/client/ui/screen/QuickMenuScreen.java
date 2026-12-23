@@ -107,12 +107,11 @@ public final class QuickMenuScreen extends PretupidScreen {
 		g.pose().translate(-width / 2f, -height / 2f);
 
 		Draw.shadow(g, panelX, panelY, panelWidth, panelHeight, 5, Easing.outCubic(open));
-		Draw.glass(g, panelX, panelY, panelWidth, panelHeight, Theme.WINDOW, Theme.WINDOW_BORDER);
-		Draw.rect(g, panelX + 1, panelY + 1, panelWidth - 2, 2, Theme.accent(200));
-		Draw.textShadow(g, font, title, panelX + PADDING, panelY + 9, Theme.TEXT);
+		Draw.window(g, panelX, panelY, panelWidth, panelHeight, Theme.window(), Theme.windowBorder());
+		Draw.textShadow(g, font, title, panelX + PADDING, panelY + 9, Theme.text());
 		Component hint = Component.translatable(holdMode && !released ? "pretupid.quick.hint_hold" : "pretupid.quick.hint_click");
 		Component fittedHint = Draw.ellipsize(font, hint, Math.round((panelWidth - PADDING * 2 - font.width(title) - 8) / 0.75f));
-		Draw.scaled(g, font, fittedHint, panelX + panelWidth - PADDING - font.width(fittedHint) * 0.75f, panelY + 11, 0.75f, Theme.TEXT_DIM, false);
+		Draw.scaled(g, font, fittedHint, panelX + panelWidth - PADDING - font.width(fittedHint) * 0.75f, panelY + 11, 0.75f, Theme.textDim(), false);
 
 		int gridY = panelY + HEADER;
 		hovered = -1;
@@ -124,7 +123,7 @@ public final class QuickMenuScreen extends PretupidScreen {
 			drawTile(ui, tiles.get(i), i, tileX, tileY);
 		}
 		if (tiles.isEmpty()) {
-			Draw.centered(g, font, Component.translatable("pretupid.quick.empty"), width / 2, gridY + 16, Theme.TEXT_DIM);
+			Draw.centered(g, font, Component.translatable("pretupid.quick.empty"), width / 2, gridY + 16, Theme.textDim());
 		}
 		if (hovered != lastHovered) {
 			if (hovered >= 0 && PretupidClient.get().settings().uiSounds.enabled()) {
@@ -151,9 +150,9 @@ public final class QuickMenuScreen extends PretupidScreen {
 			PretupidClient.get().benchmark().start(minecraft);
 		});
 
-		if (!usesFavorites() && !tiles.isEmpty()) {
+		if (!usesFavorites() && !tiles.isEmpty() && panelY + panelHeight + 14 <= height) {
 			Component tip = Component.translatable("pretupid.quick.favorites_tip");
-			Draw.scaled(g, font, tip, width / 2f - font.width(tip) * 0.375f, panelY + panelHeight + 6, 0.75f, Theme.TEXT_DIM, true);
+			Draw.scaled(g, font, tip, width / 2f - font.width(tip) * 0.375f, panelY + panelHeight + 6, 0.75f, Theme.textDim(), true);
 		}
 		g.pose().popMatrix();
 
@@ -195,26 +194,23 @@ public final class QuickMenuScreen extends PretupidScreen {
 		}
 		float t = ui.animate(id + ".hover", hover ? 1f : 0f, 18f);
 		float on = ui.animate(id + ".on", module.isEnabled() ? 1f : 0f, 12f);
-		int lift = Math.round(t * 2f);
-		y -= lift;
-		int fill = Colors.lerp(Theme.SURFACE, Theme.SURFACE_HOVER, t);
-		fill = Colors.lerp(fill, Theme.accent(110), on * 0.75f);
-		Draw.shadow(g, x, y, TILE_WIDTH, TILE_HEIGHT, 2, 0.3f + 0.5f * t);
-		Draw.chamfer(g, x, y, TILE_WIDTH, TILE_HEIGHT, fill);
-		Draw.border(g, x, y, TILE_WIDTH, TILE_HEIGHT, Colors.lerp(Colors.lerp(Theme.SURFACE_BORDER, Theme.accent(120), t), Theme.accent(), on));
+		int fill = Colors.lerp(Theme.surface(), Theme.surfaceHover(), t);
+		fill = Colors.lerp(fill, Theme.accent(), on * 0.3f);
+		Draw.box(g, x, y, TILE_WIDTH, TILE_HEIGHT, fill);
+		Draw.border(g, x, y, TILE_WIDTH, TILE_HEIGHT, Colors.lerp(fill, Theme.accent(), on));
 		g.pose().pushMatrix();
-		g.pose().translate(x + TILE_WIDTH / 2f - 8, y + 6 - t);
+		g.pose().translate(x + TILE_WIDTH / 2f - 8, y + 6);
 		module.icon().draw(g, 0, 0);
 		g.pose().popMatrix();
 		Component name = Draw.ellipsize(font, module.name(), Math.round((TILE_WIDTH - 6) / 0.85f));
-		Draw.scaled(g, font, name, x + TILE_WIDTH / 2f - font.width(name) * 0.425f, y + 26, 0.85f, Colors.lerp(Theme.TEXT_MUTED, 0xFFFFFFFF, Math.max(on, t)), false);
+		Draw.scaled(g, font, name, x + TILE_WIDTH / 2f - font.width(name) * 0.425f, y + 26, 0.85f, Colors.lerp(Theme.textMuted(), 0xFFFFFFFF, Math.max(on, t)), false);
 		int barWidth = Math.round((TILE_WIDTH - 20) * on);
-		Draw.rect(g, x + 10, y + TILE_HEIGHT - 6, TILE_WIDTH - 20, 2, Colors.withAlpha(0xFFFFFF, 26));
+		Draw.rect(g, x + 10, y + TILE_HEIGHT - 6, TILE_WIDTH - 20, 2, Theme.input());
 		if (barWidth > 0) {
-			Draw.rect(g, x + TILE_WIDTH / 2 - barWidth / 2, y + TILE_HEIGHT - 6, barWidth, 2, module.isPaused() ? Theme.WARNING : Theme.accentText());
+			Draw.rect(g, x + TILE_WIDTH / 2 - barWidth / 2, y + TILE_HEIGHT - 6, barWidth, 2, module.isPaused() ? Theme.warning() : Theme.accentText());
 		}
 		if (index < 9) {
-			Draw.scaled(g, font, Component.literal(String.valueOf(index + 1)), x + 4, y + 4, 0.7f, Theme.TEXT_DIM, false);
+			Draw.scaled(g, font, Component.literal(String.valueOf(index + 1)), x + 4, y + 4, 0.7f, Theme.textDim(), false);
 		}
 	}
 
@@ -226,15 +222,15 @@ public final class QuickMenuScreen extends PretupidScreen {
 			action.run();
 		}));
 		float t = ui.animate(id, hover ? 1f : 0f, 18f);
-		Draw.chamfer(g, x, y, w, ACTION_HEIGHT, Colors.lerp(Theme.SURFACE, Theme.accent(150), t));
+		Draw.slab(g, x, y, w, ACTION_HEIGHT, Colors.lerp(Theme.surfaceHover(), Theme.surfaceActive(), t), ui.pressed(x, y, w, ACTION_HEIGHT));
 		Component label = Draw.ellipsize(font, Component.translatable("pretupid.quick.action." + key), w - (icon == null ? 6 : 18));
 		int labelWidth = font.width(label) + (icon == null ? 0 : 12);
 		int labelX = x + (w - labelWidth) / 2;
 		if (icon != null) {
-			icon.draw(g, labelX, y + 5, Colors.lerp(Theme.TEXT_MUTED, 0xFFFFFFFF, t));
+			icon.draw(g, labelX, y + 5, Colors.lerp(Theme.textMuted(), 0xFFFFFFFF, t));
 			labelX += 12;
 		}
-		Draw.text(g, font, label, labelX, y + 5, Colors.lerp(Theme.TEXT, 0xFFFFFFFF, t));
+		Draw.text(g, font, label, labelX, y + 5, Colors.lerp(Theme.text(), 0xFFFFFFFF, t));
 	}
 
 	private void toggle(Module module) {

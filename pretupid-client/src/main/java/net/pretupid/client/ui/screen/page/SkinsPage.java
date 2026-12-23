@@ -66,7 +66,7 @@ public final class SkinsPage implements MenuPage {
 			notifications.info(Component.translatable("pretupid.skins.title"), Component.translatable("pretupid.skins.imported", imported), NOTIFICATION_ICON);
 		}
 		if (rejected > 0) {
-			notifications.push(Component.translatable("pretupid.skins.title"), Component.translatable("pretupid.skins.rejected", rejected), NOTIFICATION_ICON, null, Theme.WARNING, 4200L);
+			notifications.push(Component.translatable("pretupid.skins.title"), Component.translatable("pretupid.skins.rejected", rejected), NOTIFICATION_ICON, null, Theme.warning(), 4200L);
 		}
 		return true;
 	}
@@ -94,8 +94,8 @@ public final class SkinsPage implements MenuPage {
 		var g = ui.g();
 		var font = ui.font();
 		int buttonsWidth = 86 + 4 + 62;
-		Draw.textShadow(g, font, Component.translatable("pretupid.skins.title"), x, y + 1, Theme.TEXT);
-		Draw.text(g, font, Draw.ellipsize(font, Component.translatable("pretupid.skins.hint"), w - buttonsWidth - 8), x, y + 12, Theme.TEXT_MUTED);
+		Draw.textShadow(g, font, Component.translatable("pretupid.skins.title"), x, y + 1, Theme.text());
+		Draw.text(g, font, Draw.ellipsize(font, Component.translatable("pretupid.skins.hint"), w - buttonsWidth - 8), x, y + 12, Theme.textMuted());
 		Widgets.button(ui, "skins.refresh", x + w - buttonsWidth, y + 2, 62, 18, Component.translatable("pretupid.skins.refresh"), Widgets.ButtonStyle.SECONDARY, () -> {
 			library.refresh();
 			account.refresh();
@@ -130,7 +130,7 @@ public final class SkinsPage implements MenuPage {
 			index++;
 		}
 		if (count == 0) {
-			Draw.centered(g, font, Component.translatable("pretupid.skins.empty"), x + w / 2, listY + 36, Theme.TEXT_DIM);
+			Draw.centered(g, font, Component.translatable("pretupid.skins.empty"), x + w / 2, listY + 36, Theme.textDim());
 		}
 		scroll.end(ui, x, listY, w, listH);
 	}
@@ -139,9 +139,9 @@ public final class SkinsPage implements MenuPage {
 		var g = ui.g();
 		boolean hover = ui.hovered(x, y, CARD_WIDTH, CARD_HEIGHT);
 		float t = ui.animate(id + ".hover", hover ? 1f : 0f, 16f);
-		int fill = Colors.lerp(Theme.SURFACE, Theme.SURFACE_HOVER, t);
-		Draw.chamfer(g, x, y, CARD_WIDTH, CARD_HEIGHT, highlighted ? Colors.lerp(fill, Theme.accent(60), 0.6f) : fill);
-		Draw.border(g, x, y, CARD_WIDTH, CARD_HEIGHT, highlighted ? Theme.accent(170) : Theme.SURFACE_BORDER);
+		int fill = Colors.lerp(Theme.surface(), Theme.surfaceHover(), t);
+		Draw.box(g, x, y, CARD_WIDTH, CARD_HEIGHT, highlighted ? Colors.lerp(fill, Theme.accent(60), 0.6f) : fill);
+		Draw.border(g, x, y, CARD_WIDTH, CARD_HEIGHT, highlighted ? Theme.accent(170) : Theme.surfaceBorder());
 	}
 
 	private void drawCurrentCard(UiContext ui, AccountSkin.Current current, int x, int y) {
@@ -152,7 +152,7 @@ public final class SkinsPage implements MenuPage {
 		drawVariantTag(ui, current.variant(), x + 4, y + 4, null);
 		UiIcon.CHECK.draw(g, x + CARD_WIDTH - UiIcon.SIZE - 4, y + 4, Theme.accentText());
 		Component name = Draw.ellipsize(font, Component.translatable("pretupid.skins.current"), CARD_WIDTH - 8);
-		Draw.centered(g, font, name, x + CARD_WIDTH / 2, y + CARD_HEIGHT - BUTTON_HEIGHT - 16, Theme.TEXT);
+		Draw.centered(g, font, name, x + CARD_WIDTH / 2, y + CARD_HEIGHT - BUTTON_HEIGHT - 16, Theme.text());
 		Widgets.button(ui, "skin.current.save", x + 4, y + CARD_HEIGHT - BUTTON_HEIGHT - 4, CARD_WIDTH - 8, BUTTON_HEIGHT,
 			Component.translatable("pretupid.skins.save_current"), Widgets.ButtonStyle.SECONDARY, () -> saveCurrent(current));
 	}
@@ -170,12 +170,12 @@ public final class SkinsPage implements MenuPage {
 		if (hover && !worn) {
 			int deleteX = x + CARD_WIDTH - UiIcon.SIZE - 4;
 			boolean deleteHover = ui.interactive(deleteX - 1, y + 3, UiIcon.SIZE + 2, UiIcon.SIZE + 2, UiContext.Handler.onClick(() -> library.delete(skin)));
-			UiIcon.CLOSE.draw(g, deleteX, y + 4, deleteHover ? Theme.DANGER : Theme.TEXT_DIM);
+			UiIcon.CLOSE.draw(g, deleteX, y + 4, deleteHover ? Theme.danger() : Theme.textDim());
 		} else if (worn) {
 			UiIcon.CHECK.draw(g, x + CARD_WIDTH - UiIcon.SIZE - 4, y + 4, Theme.accentText());
 		}
 		Component name = Draw.ellipsize(font, Component.literal(skin.name()), CARD_WIDTH - 8);
-		Draw.centered(g, font, name, x + CARD_WIDTH / 2, y + CARD_HEIGHT - BUTTON_HEIGHT - 16, Theme.TEXT);
+		Draw.centered(g, font, name, x + CARD_WIDTH / 2, y + CARD_HEIGHT - BUTTON_HEIGHT - 16, Theme.text());
 		boolean busy = skin.name().equals(uploading);
 		Component label = Component.translatable(worn ? "pretupid.skins.active" : busy ? "pretupid.skins.applying" : "pretupid.skins.apply");
 		Widgets.button(ui, id + ".apply", x + 4, y + CARD_HEIGHT - BUTTON_HEIGHT - 4, CARD_WIDTH - 8, BUTTON_HEIGHT, label,
@@ -198,8 +198,8 @@ public final class SkinsPage implements MenuPage {
 				ui.tooltip(Component.translatable("pretupid.skins.toggle_variant"));
 			}
 		}
-		Draw.chamfer(g, x, y, width, 12, hover ? Theme.SURFACE_ACTIVE : Colors.withAlpha(0, 110));
-		Draw.text(g, font, label, x + 4, y + 2, hover ? Theme.TEXT : Theme.TEXT_MUTED);
+		Draw.box(g, x, y, width, 12, hover ? Theme.surfaceActive() : Colors.withAlpha(0, 110));
+		Draw.text(g, font, label, x + 4, y + 2, hover ? Theme.text() : Theme.textMuted());
 	}
 
 	private static void drawFigure(Gfx g, Identifier texture, int textureHeight, SkinLibrary.Variant variant, int x, int y) {
@@ -250,12 +250,12 @@ public final class SkinsPage implements MenuPage {
 					library.markActive(skin);
 					client.localSkin().set(skin.file(), skin.variant());
 					account.refresh();
-					notifications.push(title, Component.translatable("pretupid.skins.applied"), NOTIFICATION_ICON, null, Theme.SUCCESS, 4200L);
+					notifications.push(title, Component.translatable("pretupid.skins.applied"), NOTIFICATION_ICON, null, Theme.success(), 4200L);
 				}
-				case NOT_SIGNED_IN -> notifications.push(title, Component.translatable("pretupid.skins.not_signed_in"), NOTIFICATION_ICON, null, Theme.DANGER, 4200L);
-				case RATE_LIMITED -> notifications.push(title, Component.translatable("pretupid.skins.rate_limited"), NOTIFICATION_ICON, null, Theme.WARNING, 4200L);
-				case REJECTED -> notifications.push(title, Component.translatable("pretupid.skins.rejected_upload"), NOTIFICATION_ICON, null, Theme.DANGER, 4200L);
-				case NETWORK -> notifications.push(title, Component.translatable("pretupid.skins.network"), NOTIFICATION_ICON, null, Theme.DANGER, 4200L);
+				case NOT_SIGNED_IN -> notifications.push(title, Component.translatable("pretupid.skins.not_signed_in"), NOTIFICATION_ICON, null, Theme.danger(), 4200L);
+				case RATE_LIMITED -> notifications.push(title, Component.translatable("pretupid.skins.rate_limited"), NOTIFICATION_ICON, null, Theme.warning(), 4200L);
+				case REJECTED -> notifications.push(title, Component.translatable("pretupid.skins.rejected_upload"), NOTIFICATION_ICON, null, Theme.danger(), 4200L);
+				case NETWORK -> notifications.push(title, Component.translatable("pretupid.skins.network"), NOTIFICATION_ICON, null, Theme.danger(), 4200L);
 			}
 		}));
 	}

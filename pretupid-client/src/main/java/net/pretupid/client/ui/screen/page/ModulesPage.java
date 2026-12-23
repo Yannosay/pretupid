@@ -25,7 +25,7 @@ import net.pretupid.client.ui.screen.MenuPage;
 import net.pretupid.client.util.Colors;
 
 public final class ModulesPage implements MenuPage {
-	private static final int CARD_HEIGHT = 40;
+	private static final int CARD_HEIGHT = 42;
 	private static final int GAP = 6;
 	private static final Icon ALL_ICON = Icon.item("book");
 	private static final Icon FAVORITE_ICON = Icon.item("nether_star");
@@ -92,11 +92,12 @@ public final class ModulesPage implements MenuPage {
 	private void drawGrid(UiContext ui, int x, int y, int w, int h) {
 		var g = ui.g();
 		var font = ui.font();
+		boolean labels = w >= 440;
 		int chipX = x;
-		chipX += drawChip(ui, "chip.all", chipX, y, ALL_ICON, Component.translatable("pretupid.filter.all"), filter == Filter.ALL, () -> setFilter(Filter.ALL, null)) + 3;
-		chipX += drawChip(ui, "chip.fav", chipX, y, FAVORITE_ICON, Component.translatable("pretupid.filter.favorites"), filter == Filter.FAVORITES, () -> setFilter(Filter.FAVORITES, null)) + 3;
+		chipX += drawChip(ui, "chip.all", chipX, y, ALL_ICON, Component.translatable("pretupid.filter.all"), filter == Filter.ALL, labels, () -> setFilter(Filter.ALL, null)) + 3;
+		chipX += drawChip(ui, "chip.fav", chipX, y, FAVORITE_ICON, Component.translatable("pretupid.filter.favorites"), filter == Filter.FAVORITES, labels, () -> setFilter(Filter.FAVORITES, null)) + 3;
 		for (Category entry : Category.values()) {
-			chipX += drawChip(ui, "chip." + entry.key(), chipX, y, entry.icon(), entry.label(), filter == Filter.CATEGORY && category == entry, () -> setFilter(Filter.CATEGORY, entry)) + 3;
+			chipX += drawChip(ui, "chip." + entry.key(), chipX, y, entry.icon(), entry.label(), filter == Filter.CATEGORY && category == entry, labels, () -> setFilter(Filter.CATEGORY, entry)) + 3;
 		}
 		int searchWidth = Math.max(70, Math.min(140, x + w - chipX - 4));
 		search.draw(ui, x + w - searchWidth, y + 1, searchWidth, 16, Component.translatable("pretupid.ui.search"));
@@ -120,7 +121,7 @@ public final class ModulesPage implements MenuPage {
 			drawCard(ui, modules.get(i), cardX, cardY, cardWidth, i);
 		}
 		if (modules.isEmpty()) {
-			Draw.centered(g, font, Component.translatable(filter == Filter.FAVORITES && search.value().isEmpty() ? "pretupid.ui.no_favorites" : "pretupid.ui.no_results"), x + w / 2, listY + 30, Theme.TEXT_DIM);
+			Draw.centered(g, font, Component.translatable(filter == Filter.FAVORITES && search.value().isEmpty() ? "pretupid.ui.no_favorites" : "pretupid.ui.no_results"), x + w / 2, listY + 30, Theme.textDim());
 		}
 		gridScroll.end(ui, x, listY, w, listH);
 	}
@@ -133,22 +134,17 @@ public final class ModulesPage implements MenuPage {
 		gridScroll.reset();
 	}
 
-	private int drawChip(UiContext ui, String id, int x, int y, Icon icon, Component tooltip, boolean active, Runnable action) {
-		int w = 20;
+	private int drawChip(UiContext ui, String id, int x, int y, Icon icon, Component tooltip, boolean active, boolean labelled, Runnable action) {
+		int w = labelled ? ui.font().width(tooltip) + 28 : 20;
 		int h = 18;
 		boolean hover = ui.interactive(x, y, w, h, UiContext.Handler.onClick(action));
 		float t = ui.animate(id + ".hover", hover ? 1f : 0f, 16f);
 		float a = ui.animate(id + ".active", active ? 1f : 0f, 14f);
-		int fill = Colors.lerp(Colors.lerp(Theme.SURFACE, Theme.SURFACE_HOVER, t), Theme.accent(90), a);
-		Draw.chamfer(ui.g(), x, y, w, h, fill);
-		if (a > 0.01f) {
-			Draw.border(ui.g(), x, y, w, h, Theme.accent(Math.round(200 * a)));
-		}
-		ui.g().pose().pushMatrix();
-		ui.g().pose().translate(x + 2, y + 1 - t);
-		icon.draw(ui.g(), 0, 0);
-		ui.g().pose().popMatrix();
-		if (hover) {
+		Draw.slab(ui.g(), x, y, w, h, Colors.lerp(Colors.lerp(Theme.panel(), Theme.surfaceHover(), t), Theme.accent(), a), active);
+		icon.draw(ui.g(), x + 2, y + 1);
+		if (labelled) {
+			Draw.text(ui.g(), ui.font(), tooltip, x + 22, y + 5, Colors.lerp(Theme.textMuted(), Theme.onAccent(), a));
+		} else if (hover) {
 			ui.tooltip(tooltip);
 		}
 		return w;
@@ -177,41 +173,38 @@ public final class ModulesPage implements MenuPage {
 		});
 		float t = ui.animate(id + ".hover", hover ? 1f : 0f, 16f);
 		float on = ui.animate(id + ".on", module.isEnabled() ? 1f : 0f, 14f);
-		int fill = Colors.lerp(Theme.SURFACE, Theme.SURFACE_HOVER, t);
-		fill = Colors.lerp(fill, Colors.lerp(fill, Theme.accent(70), 0.6f), on);
-		Draw.chamfer(g, x, y, w, CARD_HEIGHT, fill);
-		Draw.border(g, x, y, w, CARD_HEIGHT, Colors.lerp(Theme.SURFACE_BORDER, Theme.accent(150), on * 0.8f));
+		Draw.box(g, x, y, w, CARD_HEIGHT, Colors.lerp(Theme.panel(), Theme.surface(), t));
 		if (on > 0.01f) {
-			int bar = Math.round((CARD_HEIGHT - 10) * on);
-			Draw.rect(g, x + 1, y + CARD_HEIGHT / 2 - bar / 2, 2, bar, Theme.accent());
+			Draw.rect(g, x, y, 3, Math.round(CARD_HEIGHT * on), Theme.accent());
 		}
-		g.pose().pushMatrix();
-		g.pose().translate(x + 7, y + 12 - t);
-		module.icon().draw(g, 0, 0);
-		g.pose().popMatrix();
-		int textX = x + 30;
-		int textWidth = w - 30 - 50;
-		Draw.text(g, font, Draw.ellipsize(font, module.name(), textWidth), textX, y + 9, Theme.TEXT);
+		Draw.well(g, x + 9, y + 10, 22, 22);
+		module.icon().draw(g, x + 12, y + 13);
+		int textX = x + 38;
+		int textWidth = w - 38 - 50;
+		Draw.text(g, font, Draw.ellipsize(font, module.name(), textWidth), textX, y + 6, Theme.text());
 		Component description = module.isPaused() ? Component.translatable("pretupid.compat.paused_badge") : module.description();
-		boolean pausedHover = hover && module.isPaused() && ui.mouseX() < x + w - 50;
-		Widgets.marqueeOnHover(ui, id + ".description", description, textX, y + 22, textWidth + 18, module.isPaused() ? Theme.WARNING : Theme.TEXT_MUTED, hover, hover && !pausedHover);
-		if (pausedHover) {
-			ui.tooltip(module.pauseReason());
+		boolean cut = Draw.paragraph(g, font, description, textX, y + 18, w - 38 - 32, 2, 10, module.isPaused() ? Theme.warning() : Theme.textMuted());
+		if (hover && ui.mouseX() < x + w - 50) {
+			if (module.isPaused()) {
+				ui.tooltip(module.pauseReason());
+			} else if (cut) {
+				ui.tooltip(description);
+			}
 		}
 		Widgets.toggle(ui, id, x + w - 28, y + 7, module.enabledSetting().get(), module::toggle);
 		boolean favorite = config.isFavorite(module);
 		float starAlpha = favorite ? 1f : t;
 		if (starAlpha > 0.02f) {
 			boolean starHover = ui.interactive(x + w - 44, y + 6, 12, 12, UiContext.Handler.onClick(() -> config.toggleFavorite(module)));
-			int starColor = favorite ? 0xFFFACC15 : (starHover ? 0xFFFDE68A : Theme.TEXT_DIM);
+			int starColor = favorite ? 0xFFFACC15 : (starHover ? 0xFFFDE68A : Theme.textDim());
 			UiIcon.STAR.draw(g, x + w - 43, y + 7, Colors.multiplyAlpha(starColor, starAlpha));
 		}
 		int gearX = x + w - 25;
 		int gearY = y + CARD_HEIGHT - 17;
 		boolean gearHover = ui.interactive(gearX, gearY, 15, 13, UiContext.Handler.onClick(() -> openSettings(module)));
 		float gear = ui.animate(id + ".gear", gearHover ? 1f : 0f, 16f);
-		Draw.chamfer(g, gearX, gearY, 15, 13, Colors.withAlpha(0xFFFFFF, Math.round(14 + 30 * gear)));
-		UiIcon.GEAR.draw(g, gearX + 3, gearY + 2, Colors.lerp(Theme.TEXT_MUTED, Theme.accentText(), Math.max(gear, t * 0.4f)));
+		Draw.slab(g, gearX, gearY, 15, 13, Colors.lerp(Theme.surface(), Theme.surfaceActive(), gear), ui.pressed(gearX, gearY, 15, 13));
+		UiIcon.GEAR.draw(g, gearX + 3, gearY + 1, Colors.lerp(Theme.textMuted(), Theme.text(), gear));
 	}
 
 	private void drawSettings(UiContext ui, int x, int y, int w, int h) {
@@ -220,12 +213,12 @@ public final class ModulesPage implements MenuPage {
 		Module module = selected;
 		Widgets.iconButton(ui, "settings.back", x, y, 20, 18, UiIcon.CHEVRON_LEFT, () -> selected = null);
 		module.icon().draw(g, x + 26, y + 1);
-		Draw.textShadow(g, font, module.name(), x + 46, y + 1, Theme.TEXT);
-		Widgets.marquee(ui, "settings.description." + module.id(), module.description(), x + 46, y + 11, w - 120, Theme.TEXT_MUTED, true);
+		Draw.textShadow(g, font, module.name(), x + 46, y + 1, Theme.text());
+		Widgets.marquee(ui, "settings.description." + module.id(), module.description(), x + 46, y + 11, w - 120, Theme.textMuted(), true);
 		Widgets.toggle(ui, "settings.enabled." + module.id(), x + w - 26, y + 4, module.enabledSetting().get(), module::toggle);
 		Widgets.button(ui, "settings.reset", x + w - 74, y + 1, 42, 16, Component.translatable("pretupid.ui.reset"), Widgets.ButtonStyle.GHOST, module::resetSettings);
 		int listY = y + 28;
-		Draw.rect(g, x, listY - 4, w, 1, Theme.DIVIDER);
+		Draw.rect(g, x, listY - 4, w, 1, Theme.divider());
 		List<Setting<?>> visible = new ArrayList<>();
 		for (Setting<?> setting : module.settings()) {
 			if (setting.isVisible()) {
@@ -260,7 +253,7 @@ public final class ModulesPage implements MenuPage {
 			index++;
 		}
 		if (visible.isEmpty()) {
-			Draw.text(g, font, Draw.ellipsize(font, Component.translatable("pretupid.ui.no_options"), rowWidth - 8), x + 4, rowY + 6, Theme.TEXT_DIM);
+			Draw.text(g, font, Draw.ellipsize(font, Component.translatable("pretupid.ui.no_options"), rowWidth - 8), x + 4, rowY + 6, Theme.textDim());
 			rowY += Widgets.ROW_HEIGHT;
 		}
 		rowY += 8;

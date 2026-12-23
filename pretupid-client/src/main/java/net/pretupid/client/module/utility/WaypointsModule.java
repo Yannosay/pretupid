@@ -91,7 +91,7 @@ public final class WaypointsModule extends HudModule implements OverlayRenderer,
 	private final BooleanSetting clearDeathOnArrival = add(new BooleanSetting("clear_death_on_arrival", true));
 	private final BooleanSetting showCoordinates = add(new BooleanSetting("show_coordinates", false));
 	private final KeySetting addKey = add(new KeySetting("add_key", KeySetting.UNBOUND));
-	private final ColorSetting nameColor = add(new ColorSetting("name_color", 0xFF8FC4FF).followingModuleText());
+	private final ColorSetting nameColor = add(new ColorSetting("name_color", 0xFFC3C6FF).replacingDefault(0xFF8FC4FF).followingModuleText());
 	private final ColorSetting distanceColor = add(new ColorSetting("distance_color", 0xFFFFFFFF));
 
 	private final Path file = FabricLoader.getInstance().getConfigDir().resolve(PretupidClient.MOD_ID).resolve("waypoints.json");
@@ -178,7 +178,7 @@ public final class WaypointsModule extends HudModule implements OverlayRenderer,
 		if (removed) {
 			persist();
 			PretupidClient.get().notifications().push(Component.translatable("pretupid.module.waypoints.name"), Component.translatable("pretupid.waypoints.death_reached"),
-				Icon.item("recovery_compass_00"), null, Theme.SUCCESS, 3000L);
+				Icon.item("recovery_compass_00"), null, Theme.success(), 3000L);
 		}
 	}
 

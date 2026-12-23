@@ -61,7 +61,7 @@ public final class NewsPage implements MenuPage {
 			Component text = news.loading() || !news.loaded() && news.error() == null
 				? Component.translatable("pretupid.news.loading")
 				: news.error() != null ? Component.translatable("pretupid.news.error") : Component.translatable("pretupid.news.empty");
-			Draw.centered(g, font, text, x + w / 2, y + h / 2 - 10, Theme.TEXT_MUTED);
+			Draw.centered(g, font, text, x + w / 2, y + h / 2 - 10, Theme.textMuted());
 			if (news.error() != null && !news.loading()) {
 				Widgets.button(ui, "news.retry", x + w / 2 - 40, y + h / 2 + 4, 80, 18, Component.translatable("pretupid.ui.retry"), Widgets.ButtonStyle.SECONDARY, news::refresh);
 			}
@@ -89,13 +89,13 @@ public final class NewsPage implements MenuPage {
 				bodyScroll.reset();
 			}));
 			float t = ui.animate("news.row." + post.id(), hover ? 1f : 0f, 16f);
-			Draw.chamfer(g, x, rowY, w - 6, rowHeight, active ? Theme.accent(60) : Colors.lerp(Theme.SURFACE, Theme.SURFACE_HOVER, t));
+			Draw.box(g, x, rowY, w - 6, rowHeight, active ? Theme.accent(60) : Colors.lerp(Theme.surface(), Theme.surfaceHover(), t));
 			if (news.isUnread(post)) {
-				Draw.chamfer(g, x + w - 14, rowY + 4, 4, 4, Theme.accent());
+				Draw.box(g, x + w - 14, rowY + 4, 4, 4, Theme.accent());
 			}
-			Draw.text(g, font, Draw.ellipsize(font, Component.literal(post.title()), w - 20), x + 5, rowY + 5, Theme.TEXT);
+			Draw.text(g, font, Draw.ellipsize(font, Component.literal(post.title()), w - 20), x + 5, rowY + 5, Theme.text());
 			String meta = (post.pinned() ? "★ " : "") + post.category().toUpperCase(Locale.ROOT) + " · " + date(post.publishedAt());
-			Draw.text(g, font, Draw.ellipsize(font, Component.literal(meta), w - 14), x + 5, rowY + 17, Theme.TEXT_DIM);
+			Draw.text(g, font, Draw.ellipsize(font, Component.literal(meta), w - 14), x + 5, rowY + 17, Theme.textDim());
 			rowY += rowHeight + 2;
 		}
 		listScroll.end(ui, x, y, w, h);
@@ -107,9 +107,9 @@ public final class NewsPage implements MenuPage {
 		String key = post.id() + ":" + w + ":" + post.body().hashCode();
 		if (!key.equals(layoutKey)) {
 			layoutKey = key;
-			layout = MarkdownText.layout(post.body(), font, w - 14, Theme.TEXT, Theme.accentText(), Theme.TEXT_MUTED);
+			layout = MarkdownText.layout(post.body(), font, w - 14, Theme.text(), Theme.accentText(), Theme.textMuted());
 		}
-		Draw.chamfer(g, x, y, w, h, 0x24000000);
+		Draw.box(g, x, y, w, h, Theme.panel());
 		int headerHeight = 0;
 		List<net.minecraft.util.FormattedCharSequence> title = font.split(Component.literal(post.title()).withStyle(style -> style.withBold(true)), w - 14);
 		headerHeight += title.size() * 11 + 14;
@@ -121,19 +121,19 @@ public final class NewsPage implements MenuPage {
 		bodyScroll.begin(ui, "news.body", x, y + 2, w, h - 4, contentHeight + 4);
 		int lineY = y + 6 - bodyScroll.offset();
 		for (var part : title) {
-			g.text(font, part, x + 6, lineY, Theme.TEXT, false);
+			g.text(font, part, x + 6, lineY, Theme.text(), false);
 			lineY += 11;
 		}
-		Draw.text(g, font, Component.literal(post.category().toUpperCase(Locale.ROOT) + " · " + date(post.publishedAt())), x + 6, lineY + 1, Theme.TEXT_DIM);
+		Draw.text(g, font, Component.literal(post.category().toUpperCase(Locale.ROOT) + " · " + date(post.publishedAt())), x + 6, lineY + 1, Theme.textDim());
 		lineY += 14;
-		Draw.rect(g, x + 6, lineY - 3, w - 18, 1, Theme.DIVIDER);
+		Draw.rect(g, x + 6, lineY - 3, w - 18, 1, Theme.divider());
 		lineY += 4;
 		int index = 0;
 		for (MarkdownText.Line line : layout) {
 			lineY += line.spacingBefore();
 			int height = lineHeight(line, contentWidth);
 			switch (line.kind()) {
-				case RULE -> Draw.rect(g, x + 6, lineY + 4, contentWidth, 1, Theme.DIVIDER);
+				case RULE -> Draw.rect(g, x + 6, lineY + 4, contentWidth, 1, Theme.divider());
 				case BUTTON -> {
 					int buttonWidth = Math.min(contentWidth, Math.max(80, font.width(line.label()) + 20));
 					String url = line.url();
@@ -184,11 +184,11 @@ public final class NewsPage implements MenuPage {
 		}
 		if (image.state() == NewsImages.State.FAILED) {
 			String alt = line.label().isEmpty() ? line.url() : line.label();
-			Draw.text(g, ui.font(), Draw.ellipsize(ui.font(), Component.literal("[" + alt + "]"), width), x, y + 1, Theme.TEXT_DIM);
+			Draw.text(g, ui.font(), Draw.ellipsize(ui.font(), Component.literal("[" + alt + "]"), width), x, y + 1, Theme.textDim());
 			return;
 		}
-		Draw.chamfer(g, x, y, width, height - 4, 0x30000000);
-		Draw.centered(g, ui.font(), Component.translatable("pretupid.news.image_loading"), x + width / 2, y + (height - 4) / 2 - 4, Theme.TEXT_DIM);
+		Draw.box(g, x, y, width, height - 4, Theme.input());
+		Draw.centered(g, ui.font(), Component.translatable("pretupid.news.image_loading"), x + width / 2, y + (height - 4) / 2 - 4, Theme.textDim());
 	}
 
 	private void drawTextLine(UiContext ui, MarkdownText.Line line, int x, int y, int w) {

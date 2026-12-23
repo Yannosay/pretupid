@@ -65,8 +65,8 @@ public final class MusicScreen extends PretupidScreen {
 		int x = (width - w) / 2;
 		int y = (height - h) / 2;
 		Draw.shadow(g, x, y, w, h, 6, 1f);
-		Draw.glass(g, x, y, w, h, Theme.WINDOW, Theme.WINDOW_BORDER);
-		Draw.textShadow(g, font, title, x + 10, y + 9, Theme.TEXT);
+		Draw.window(g, x, y, w, h, Theme.window(), Theme.windowBorder());
+		Draw.textShadow(g, font, title, x + 10, y + 9, Theme.text());
 		Widgets.button(ui, "music.done", x + w - 60, y + 6, 52, 16, Component.translatable("pretupid.ui.done"), Widgets.ButtonStyle.PRIMARY, this::onClose);
 		MusicTrack current = music.current(minecraft);
 		drawNowPlaying(ui, current, x + 10, y + 27, w - 20);
@@ -84,16 +84,16 @@ public final class MusicScreen extends PretupidScreen {
 
 	private void drawNowPlaying(UiContext ui, MusicTrack current, int x, int y, int w) {
 		var g = ui.g();
-		Draw.chamfer(g, x, y, w, 30, Theme.SURFACE);
+		Draw.box(g, x, y, w, 30, Theme.surface());
 		int buttons = 132;
 		int textWidth = w - buttons - 14;
 		Component name = current == null ? Component.translatable("pretupid.music.nothing") : Component.literal(current.title());
-		Draw.text(g, font, Draw.ellipsize(font, name, textWidth), x + 7, y + 5, current == null ? Theme.TEXT_MUTED : Theme.TEXT);
+		Draw.text(g, font, Draw.ellipsize(font, name, textWidth), x + 7, y + 5, current == null ? Theme.textMuted() : Theme.text());
 		String mode = music.looping() != null ? "pretupid.music.mode.loop" : music.overridesVanilla() ? "pretupid.music.mode.manual" : "pretupid.music.mode.dynamic";
 		Component detail = current == null || current.artist().isEmpty()
 			? Component.translatable(mode)
 			: Component.literal(current.artist() + "  ").append(Component.translatable(mode));
-		Draw.text(g, font, Draw.ellipsize(font, detail, textWidth), x + 7, y + 17, Theme.TEXT_DIM);
+		Draw.text(g, font, Draw.ellipsize(font, detail, textWidth), x + 7, y + 17, Theme.textDim());
 		Widgets.button(ui, "music.skip", x + w - buttons - 4, y + 7, 54, 16, Component.translatable("pretupid.music.skip"), Widgets.ButtonStyle.SECONDARY, () -> music.skip(minecraft));
 		Widgets.button(ui, "music.dynamic", x + w - 74, y + 7, 70, 16, Component.translatable("pretupid.music.dynamic"),
 			music.overridesVanilla() ? Widgets.ButtonStyle.SECONDARY : Widgets.ButtonStyle.GHOST, () -> music.useDynamic(minecraft));
@@ -105,7 +105,7 @@ public final class MusicScreen extends PretupidScreen {
 		listScroll.begin(ui, "music.list", x, y, w, h, Math.max(1, tracks.size()) * ROW);
 		int offset = listScroll.offset();
 		if (tracks.isEmpty()) {
-			Draw.centered(g, font, Component.translatable("pretupid.ui.no_results"), x + w / 2, y + 16, Theme.TEXT_DIM);
+			Draw.centered(g, font, Component.translatable("pretupid.ui.no_results"), x + w / 2, y + 16, Theme.textDim());
 		}
 		int first = Math.max(0, offset / ROW);
 		int last = Math.min(tracks.size(), (offset + h) / ROW + 1);
@@ -118,11 +118,11 @@ public final class MusicScreen extends PretupidScreen {
 	private void drawTrack(UiContext ui, MusicTrack track, MusicTrack current, int x, int y, int w) {
 		var g = ui.g();
 		boolean active = track.equals(current);
-		Draw.chamfer(g, x, y, w, ROW - 2, active ? Colors.lerp(Theme.SURFACE, Theme.accent(), 0.25f) : Theme.SURFACE);
+		Draw.box(g, x, y, w, ROW - 2, active ? Colors.lerp(Theme.surface(), Theme.accent(), 0.25f) : Theme.surface());
 		int buttons = 40 + 2 + 40 + 2 + 44;
 		int textWidth = w - buttons - 12;
-		Draw.text(g, font, Draw.ellipsize(font, track.title(), textWidth), x + 5, y + 3, Theme.TEXT);
-		Draw.text(g, font, Draw.ellipsize(font, track.artist(), textWidth), x + 5, y + 12, Theme.TEXT_DIM);
+		Draw.text(g, font, Draw.ellipsize(font, track.title(), textWidth), x + 5, y + 3, Theme.text());
+		Draw.text(g, font, Draw.ellipsize(font, track.artist(), textWidth), x + 5, y + 12, Theme.textDim());
 		String id = track.file().toString();
 		int bx = x + w - 3 - 44;
 		Widgets.button(ui, "music.queue." + id, bx, y + 3, 44, 16, Component.translatable("pretupid.music.queue"), Widgets.ButtonStyle.GHOST, () -> {
@@ -145,9 +145,9 @@ public final class MusicScreen extends PretupidScreen {
 	private void drawQueue(UiContext ui, int x, int y, int w, int h) {
 		var g = ui.g();
 		List<MusicTrack> queue = music.queue();
-		Draw.chamfer(g, x, y, w, h, Theme.SURFACE);
+		Draw.box(g, x, y, w, h, Theme.surface());
 		Component header = Component.translatable("pretupid.music.up_next", queue.size());
-		Draw.text(g, font, Draw.ellipsize(font, header, w - 50), x + 5, y + 5, Theme.TEXT_MUTED);
+		Draw.text(g, font, Draw.ellipsize(font, header, w - 50), x + 5, y + 5, Theme.textMuted());
 		if (!queue.isEmpty()) {
 			Widgets.button(ui, "music.clear", x + w - 42, y + 2, 39, 14, Component.translatable("pretupid.music.clear"), Widgets.ButtonStyle.GHOST, music::clearQueue);
 		}
@@ -157,7 +157,7 @@ public final class MusicScreen extends PretupidScreen {
 		int top = listY - queueScroll.offset();
 		for (int index = 0; index < queue.size(); index++) {
 			int position = index;
-			Draw.text(g, font, Draw.ellipsize(font, queue.get(index).title(), w - 32), x + 5, top + 4, Theme.TEXT);
+			Draw.text(g, font, Draw.ellipsize(font, queue.get(index).title(), w - 32), x + 5, top + 4, Theme.text());
 			Widgets.iconButton(ui, "music.remove." + index, x + w - 23, top + 1, 14, 13, UiIcon.CLOSE, () -> music.removeFromQueue(position));
 			top += QUEUE_ROW;
 		}

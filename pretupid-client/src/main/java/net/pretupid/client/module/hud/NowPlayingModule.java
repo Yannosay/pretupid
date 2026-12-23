@@ -124,7 +124,7 @@ public final class NowPlayingModule extends HudModule implements ManagedModule {
 		}
 		float alpha = preview ? 1f : opacity();
 		if (background.enabled()) {
-			Draw.chamfer(graphics, 0, 0, WIDTH, HEIGHT, Colors.multiplyAlpha(backgroundColor.resolve(), alpha));
+			Draw.box(graphics, 0, 0, WIDTH, HEIGHT, Colors.multiplyAlpha(backgroundColor.resolve(), alpha));
 		}
 		long now = System.currentTimeMillis();
 		int accent = Colors.multiplyAlpha(Theme.accent(), alpha);

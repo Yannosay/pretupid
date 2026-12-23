@@ -215,7 +215,7 @@ public final class TitleScreenEnhancer {
 			Component status = friendsOnline > 0
 				? Component.translatable("pretupid.title.friends_online", friendsOnline)
 				: Component.translatable("pretupid.title.connected");
-			Draw.chamfer(graphics, 2, y - 10, 4, 4, Colors.withAlpha(Theme.SUCCESS, alpha));
+			Draw.box(graphics, 2, y - 10, 4, 4, Colors.withAlpha(Theme.success(), alpha));
 			Draw.text(graphics, font, status, 9, y - 12, Colors.withAlpha(0xA3ABB9, alpha));
 		}
 	}

@@ -114,7 +114,7 @@ final class TitleScreenPanels {
 		String name = Minecraft.getInstance().getUser().getName();
 		Draw.text(graphics, font, Draw.ellipsize(font, Component.literal(name), panelWidth - 2 * PADDING), x, y, Colors.withAlpha(0xFFFFFF, alpha));
 		boolean online = client.session().status() == AuthSession.Status.ONLINE;
-		int dot = online ? Theme.SUCCESS : Theme.TEXT_DIM;
+		int dot = online ? Theme.success() : Theme.textDim();
 		Draw.rect(graphics, x, y + 13, 4, 4, Colors.withAlpha(dot, alpha));
 		Component status = Component.translatable(online ? "pretupid.title.connected" : "pretupid.title.offline");
 		Draw.text(graphics, font, Draw.ellipsize(font, status, panelWidth - 2 * PADDING - 8), x + 8, y + 11, Colors.withAlpha(0xA3ABB9, alpha));
@@ -130,7 +130,7 @@ final class TitleScreenPanels {
 		for (int i = 0; i < Math.min(MAX_FRIENDS, friends.size()); i++) {
 			SocialService.Friend friend = friends.get(i);
 			String line = friend.server() == null || friend.server().isBlank() ? friend.name() : friend.name() + " · " + friend.server();
-			Draw.rect(graphics, x, y + 3, 3, 3, Colors.withAlpha(Theme.SUCCESS, alpha));
+			Draw.rect(graphics, x, y + 3, 3, 3, Colors.withAlpha(Theme.success(), alpha));
 			Draw.text(graphics, font, Draw.ellipsize(font, Component.literal(line), panelWidth - 2 * PADDING - 6), x + 6, y, Colors.withAlpha(0xD0D4DC, alpha));
 			y += 10;
 		}

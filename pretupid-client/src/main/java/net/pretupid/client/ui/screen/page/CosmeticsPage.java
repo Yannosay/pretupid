@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.Locale;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
@@ -23,9 +24,9 @@ import net.pretupid.client.network.ApiClient;
 import net.pretupid.client.network.RemoteProfile;
 import net.pretupid.client.setting.Setting;
 import net.pretupid.client.skins.MojangCapes;
+import net.pretupid.client.setting.TextSetting;
 import net.pretupid.client.ui.Draw;
 import net.pretupid.client.ui.ScrollState;
-import net.pretupid.client.ui.StatusText;
 import net.pretupid.client.ui.Theme;
 import net.pretupid.client.ui.UiContext;
 import net.pretupid.client.ui.Widgets;
@@ -44,6 +45,7 @@ public final class CosmeticsPage implements MenuPage {
 	}
 
 	private static final int PREVIEW_HEIGHT = 58;
+	private static final int WEARABLE_PREVIEW = 104;
 	private static final int CARD_WIDTH = 62;
 	private static final int CARD_HEIGHT = 84;
 
@@ -52,6 +54,7 @@ public final class CosmeticsPage implements MenuPage {
 	private static final int WHEEL_SLOT_HEIGHT = 26;
 	private static final int EMOTE_WHEEL_WIDTH = 28;
 	private static final int EMOTE_KEY_WIDTH = 46;
+	private static final int CHOICE_HEIGHT = 26;
 	private static final int EMOTE_PLAY_WIDTH = 34;
 	private int selectedWheelSlot = -1;
 	private Section section = Section.NAMETAG;
@@ -139,7 +142,8 @@ public final class CosmeticsPage implements MenuPage {
 				});
 		}
 		int bodyY = y + 22;
-		int bodyH = h - 22 - 12;
+		boolean showMessage = message != null && System.currentTimeMillis() - messageAt < 8000L;
+		int bodyH = h - 22 - (showMessage ? 12 : 0);
 		switch (section) {
 			case NAMETAG -> drawNametag(ui, x, bodyY, w, bodyH);
 			case CAPE -> drawCapes(ui, x, bodyY, w, bodyH);
@@ -147,15 +151,9 @@ public final class CosmeticsPage implements MenuPage {
 			case TRAIL -> drawTrails(ui, x, bodyY, w, bodyH);
 			case EMOTES -> drawEmotes(ui, x, bodyY, w, bodyH);
 		}
-		drawFooter(ui, x, y + h - 9, w);
-	}
-
-	private void drawFooter(UiContext ui, int x, int y, int w) {
-		if (message != null && System.currentTimeMillis() - messageAt < 8000L) {
-			Draw.text(ui.g(), ui.font(), Draw.ellipsize(ui.font(), message, w), x, y, messageError ? Theme.DANGER : Theme.SUCCESS);
-			return;
+		if (showMessage) {
+			Draw.text(ui.g(), ui.font(), Draw.ellipsize(ui.font(), message, w), x, y + h - 9, messageError ? Theme.danger() : Theme.success());
 		}
-		StatusText.drawSession(ui, x, y, w);
 	}
 
 	private static final int PRESET_HEIGHT = 20;
@@ -227,11 +225,11 @@ public final class CosmeticsPage implements MenuPage {
 			client.presence().requestHeartbeat();
 		}));
 		float t = ui.animate("cosmetics.preset." + id, hover ? 1f : 0f, 16f);
-		Draw.chamfer(g, x, y, w, PRESET_HEIGHT, Colors.lerp(Theme.SURFACE, Theme.SURFACE_HOVER, t));
-		Draw.border(g, x, y, w, PRESET_HEIGHT, selected ? Theme.accent() : Colors.lerp(Theme.SURFACE_BORDER, 0x60FFFFFF, t));
+		Draw.box(g, x, y, w, PRESET_HEIGHT, Colors.lerp(Theme.surface(), Theme.surfaceHover(), t));
+		Draw.border(g, x, y, w, PRESET_HEIGHT, selected ? Theme.accent() : Colors.lerp(Theme.surfaceBorder(), 0x60FFFFFF, t));
 		String text = Draw.ellipsize(ui.font(), label, w - 10).getString();
 		Component sample = NametagFormatter.format(Component.literal(text), text, style.withBadge(false), false, true);
-		Draw.centered(g, ui.font(), sample, x + w / 2, y + 6, selected || !style.decoratesName() ? (selected ? Theme.accentText() : Theme.TEXT) : 0xFFFFFFFF);
+		Draw.centered(g, ui.font(), sample, x + w / 2, y + 6, selected || !style.decoratesName() ? (selected ? Theme.accentText() : Theme.text()) : 0xFFFFFFFF);
 		if (hover && !tooltip.getString().isEmpty()) {
 			ui.tooltip(tooltip);
 		}
@@ -240,23 +238,23 @@ public final class CosmeticsPage implements MenuPage {
 	private void drawNametagPreview(UiContext ui, int x, int y, int w) {
 		var g = ui.g();
 		var font = ui.font();
-		Draw.chamfer(g, x, y, w, PREVIEW_HEIGHT, 0x30000000);
+		Draw.box(g, x, y, w, PREVIEW_HEIGHT, Theme.input());
 		Draw.verticalGradient(g, x + 1, y + 1, w - 2, PREVIEW_HEIGHT - 2, Colors.withAlpha(Theme.accent(), 46), 0x10000000);
-		Draw.border(g, x, y, w, PREVIEW_HEIGHT, Theme.SURFACE_BORDER);
+		Draw.border(g, x, y, w, PREVIEW_HEIGHT, Theme.surfaceBorder());
 		String name = Minecraft.getInstance().getUser().getName();
 		Component nametag = NametagFormatter.format(Component.literal(name), name, PretupidClient.get().settings().nametagStyle(), true, true);
 		float scale = 2f;
 		int tagWidth = Math.round(font.width(nametag) * scale);
 		int tagX = x + (w - tagWidth) / 2;
 		int tagY = y + 12;
-		Draw.rect(g, tagX - 4, tagY - 4, tagWidth + 8, Math.round(9 * scale) + 6, 0x40000000);
+		Draw.rect(g, tagX - 4, tagY - 4, tagWidth + 8, Math.round(9 * scale) + 6, Colors.withAlpha(0, 64));
 		Draw.scaled(g, font, nametag, tagX, tagY, scale, 0xFFFFFFFF, false);
 		Component tab = NametagFormatter.format(Component.literal(name), name, PretupidClient.get().settings().nametagStyle(), true, false);
 		int tabWidth = font.width(tab) + 8;
 		int tabX = x + (w - tabWidth) / 2;
 		Draw.rect(g, tabX, tagY + 28, tabWidth, 10, 0x50000000);
 		Draw.text(g, font, tab, tabX + 4, tagY + 29, 0xFFFFFFFF);
-		Draw.text(g, font, Component.translatable("pretupid.cosmetics.tab_preview"), tabX + tabWidth + 6, tagY + 29, Theme.TEXT_DIM);
+		Draw.text(g, font, Component.translatable("pretupid.cosmetics.tab_preview"), tabX + tabWidth + 6, tagY + 29, Theme.textDim());
 	}
 
 	private void drawCapes(UiContext ui, int x, int y, int w, int h) {
@@ -322,11 +320,11 @@ public final class CosmeticsPage implements MenuPage {
 			});
 		rowY += 22;
 		if (!localCapes.isEmpty()) {
-			Draw.text(ui.g(), ui.font(), Component.translatable("pretupid.cosmetics.cape.local"), x, rowY, Theme.TEXT_MUTED);
+			Draw.text(ui.g(), ui.font(), Component.translatable("pretupid.cosmetics.cape.local"), x, rowY, Theme.textMuted());
 			rowY += 12;
 			for (Path path : localCapes) {
-				Draw.chamfer(ui.g(), x, rowY, areaW - 6, 18, Theme.SURFACE);
-				Draw.text(ui.g(), ui.font(), Draw.ellipsize(ui.font(), path.getFileName().toString(), areaW - 80), x + 5, rowY + 5, Theme.TEXT);
+				Draw.box(ui.g(), x, rowY, areaW - 6, 18, Theme.surface());
+				Draw.text(ui.g(), ui.font(), Draw.ellipsize(ui.font(), path.getFileName().toString(), areaW - 80), x + 5, rowY + 5, Theme.text());
 				Widgets.button(ui, "cape.upload." + path.getFileName(), x + areaW - 66, rowY + 1, 58, 16, Component.translatable("pretupid.cosmetics.cape.upload"),
 					Widgets.ButtonStyle.PRIMARY, () -> upload(path));
 				rowY += 20;
@@ -335,7 +333,7 @@ public final class CosmeticsPage implements MenuPage {
 		Component hint = own != null && own.removalReason() != null && (own.texture() == null)
 			? Component.translatable("pretupid.cosmetics.cape.removed", own.removalReason())
 			: own != null && !own.uploadsAllowed() ? Component.translatable("pretupid.cosmetics.cape.uploads_disabled") : Component.translatable("pretupid.cosmetics.cape.hint");
-		int hintColor = own != null && (!own.uploadsAllowed() || own.removalReason() != null && own.texture() == null) ? Theme.WARNING : Theme.TEXT_DIM;
+		int hintColor = own != null && (!own.uploadsAllowed() || own.removalReason() != null && own.texture() == null) ? Theme.warning() : Theme.textDim();
 		int lineY = rowY + 2;
 		for (var line : ui.font().split(hint, areaW - 8)) {
 			Draw.text(ui.g(), ui.font(), line, x, lineY, hintColor, false);
@@ -353,7 +351,7 @@ public final class CosmeticsPage implements MenuPage {
 				case FAILED -> "pretupid.cosmetics.cape.minecraft.failed";
 				default -> "pretupid.cosmetics.cape.minecraft.loading";
 			};
-			Draw.text(ui.g(), ui.font(), Draw.ellipsize(ui.font(), Component.translatable(key), areaW - 8), x, top + 2, Theme.TEXT_DIM);
+			Draw.text(ui.g(), ui.font(), Draw.ellipsize(ui.font(), Component.translatable(key), areaW - 8), x, top + 2, Theme.textDim());
 			return top + 18;
 		}
 		List<MojangCapes.Cape> capes = mojang.capes();
@@ -392,38 +390,38 @@ public final class CosmeticsPage implements MenuPage {
 		var g = ui.g();
 		boolean hover = ui.interactive(x, y, CARD_WIDTH, CARD_HEIGHT, UiContext.Handler.onClick(action));
 		float t = ui.animate("cosmetics.card." + id, hover ? 1f : 0f, 16f);
-		Draw.chamfer(g, x, y, CARD_WIDTH, CARD_HEIGHT, Colors.lerp(Theme.SURFACE, Theme.SURFACE_HOVER, t));
-		Draw.border(g, x, y, CARD_WIDTH, CARD_HEIGHT, selected ? Theme.accent() : Theme.SURFACE_BORDER);
+		Draw.box(g, x, y, CARD_WIDTH, CARD_HEIGHT, Colors.lerp(Theme.surface(), Theme.surfaceHover(), t));
+		Draw.border(g, x, y, CARD_WIDTH, CARD_HEIGHT, selected ? Theme.accent() : Theme.surfaceBorder());
 		int artW = 30;
 		int artH = 48;
 		int artX = x + (CARD_WIDTH - artW) / 2;
 		int artY = y + 6;
-		Draw.rect(g, artX - 1, artY - 1, artW + 2, artH + 2, 0x40000000);
+		Draw.rect(g, artX - 1, artY - 1, artW + 2, artH + 2, Colors.withAlpha(0, 64));
 		if (hasTexture) {
 			if (texture != null) {
 				g.blit(texture, artX, artY, artX + artW, artY + artH, 1f / 64f, 11f / 64f, 1f / 32f, 17f / 32f);
 			} else {
-				Draw.centered(g, ui.font(), Component.literal("…"), artX + artW / 2, artY + artH / 2 - 4, Theme.TEXT_DIM);
+				Draw.centered(g, ui.font(), Component.literal("…"), artX + artW / 2, artY + artH / 2 - 4, Theme.textDim());
 			}
 		} else {
-			Draw.centered(g, ui.font(), Component.literal("—"), artX + artW / 2, artY + artH / 2 - 4, Theme.TEXT_DIM);
+			Draw.centered(g, ui.font(), Component.literal("-"), artX + artW / 2, artY + artH / 2 - 4, Theme.textDim());
 		}
 		Component label = Draw.ellipsize(ui.font(), optionLabel, CARD_WIDTH - 6);
-		Draw.centered(g, ui.font(), label, x + CARD_WIDTH / 2, y + CARD_HEIGHT - 22, selected ? Theme.accentText() : Theme.TEXT);
+		Draw.centered(g, ui.font(), label, x + CARD_WIDTH / 2, y + CARD_HEIGHT - 22, selected ? Theme.accentText() : Theme.text());
 		if (selected) {
-			Draw.centered(g, ui.font(), Component.translatable("pretupid.cosmetics.equipped"), x + CARD_WIDTH / 2, y + CARD_HEIGHT - 11, Theme.TEXT_DIM);
+			Draw.centered(g, ui.font(), Component.translatable("pretupid.cosmetics.equipped"), x + CARD_WIDTH / 2, y + CARD_HEIGHT - 11, Theme.textDim());
 		}
 	}
 
 	private int drawPlayerPreview(UiContext ui, int x, int y, int w, int h) {
 		var g = ui.g();
 		Minecraft minecraft = Minecraft.getInstance();
-		Draw.chamfer(g, x, y, w, h, 0x30000000);
-		Draw.border(g, x, y, w, h, Theme.SURFACE_BORDER);
+		Draw.box(g, x, y, w, h, Theme.input());
+		Draw.border(g, x, y, w, h, Theme.surfaceBorder());
 		if (minecraft.player == null) {
 			int lineY = y + h / 2 - 10;
 			for (var line : ui.font().split(Component.translatable("pretupid.cosmetics.preview_in_world"), w - 8)) {
-				g.text(ui.font(), line, x + 4, lineY, Theme.TEXT_DIM, false);
+				g.text(ui.font(), line, x + 4, lineY, Theme.textDim(), false);
 				lineY += 10;
 			}
 			return w;
@@ -438,7 +436,7 @@ public final class CosmeticsPage implements MenuPage {
 		ClientSettings settings = client.settings();
 		List<Catalog.TrailEntry> trails = client.cosmetics().catalog().trails();
 		int rows = trails.size() + 1;
-		scroll.begin(ui, "cosmetics.trails", x, y, w, h, rows * 24 + 2 * Widgets.ROW_HEIGHT + 8);
+		scroll.begin(ui, "cosmetics.trails", x, y, w, h, rows * (CHOICE_HEIGHT + 2) + 2 * Widgets.ROW_HEIGHT + 8);
 		int rowY = y - scroll.offset();
 		rowY = drawChoice(ui, "trail.none", x, rowY, w - 6, Component.translatable("pretupid.cosmetics.none"), Component.empty(), settings.trail.get().isEmpty(), () -> {
 			settings.trail.set("");
@@ -460,13 +458,21 @@ public final class CosmeticsPage implements MenuPage {
 
 	private void drawWearables(UiContext ui, int x, int y, int w, int h) {
 		ClientSettings settings = PretupidClient.get().settings();
+		w -= drawPlayerPreview(ui, x + w - WEARABLE_PREVIEW, y, WEARABLE_PREVIEW, h) + 8;
 		Catalog catalog = PretupidClient.get().cosmetics().catalog();
 		List<Catalog.WearableEntry> hats = catalog.wearables(Catalog.WearableKind.HAT);
 		List<Catalog.WearableEntry> backs = catalog.wearables(Catalog.WearableKind.BACK);
 		List<Catalog.WearableEntry> pets = catalog.wearables(Catalog.WearableKind.PET);
 		int rows = 3 + hats.size() + backs.size() + pets.size();
-		scroll.begin(ui, "cosmetics.wearables", x, y, w, h, 3 * 16 + rows * 24 + Widgets.ROW_HEIGHT + 12);
+		scroll.begin(ui, "cosmetics.wearables", x, y, w, h, 22 + 3 * 16 + rows * (CHOICE_HEIGHT + 2) + Widgets.ROW_HEIGHT + 12);
 		int rowY = y - scroll.offset();
+		Widgets.button(ui, "wearable.random", x, rowY, w - 6, 18, Component.translatable("pretupid.cosmetics.random_outfit"), Widgets.ButtonStyle.SECONDARY, () -> {
+			wearRandom(settings.hat, hats);
+			wearRandom(settings.back, backs);
+			wearRandom(settings.pet, pets);
+			PretupidClient.get().presence().requestHeartbeat();
+		});
+		rowY += 22;
 		rowY = drawWearableGroup(ui, "hat", hats, settings.hat, x, rowY, w - 6);
 		rowY = drawWearableGroup(ui, "back", backs, settings.back, x, rowY, w - 6);
 		rowY = drawWearableGroup(ui, "pet", pets, settings.pet, x, rowY, w - 6);
@@ -474,7 +480,14 @@ public final class CosmeticsPage implements MenuPage {
 		scroll.end(ui, x, y, w, h);
 	}
 
-	private int drawWearableGroup(UiContext ui, String kind, List<Catalog.WearableEntry> entries, net.pretupid.client.setting.TextSetting setting, int x, int y, int w) {
+	private static void wearRandom(TextSetting setting, List<Catalog.WearableEntry> entries) {
+		List<Catalog.WearableEntry> others = entries.stream().filter(entry -> !entry.id().equals(setting.get())).toList();
+		if (!others.isEmpty()) {
+			setting.set(others.get(ThreadLocalRandom.current().nextInt(others.size())).id());
+		}
+	}
+
+	private int drawWearableGroup(UiContext ui, String kind, List<Catalog.WearableEntry> entries, TextSetting setting, int x, int y, int w) {
 		Widgets.sectionHeader(ui, Component.translatable("pretupid.wearable." + kind), x, y + 2, w);
 		int rowY = y + 16;
 		String current = setting.get();
@@ -499,7 +512,7 @@ public final class CosmeticsPage implements MenuPage {
 		var g = ui.g();
 		Widgets.sectionHeader(ui, Component.translatable("pretupid.cosmetics.emotes.wheel"), x, y, w);
 		Component hint = Component.translatable(selectedWheelSlot >= 0 ? "pretupid.cosmetics.emotes.wheel_pick" : "pretupid.cosmetics.emotes.wheel_hint");
-		Draw.text(g, ui.font(), Draw.ellipsize(ui.font(), hint, w - 4), x, y + 13, selectedWheelSlot >= 0 ? Theme.accentText() : Theme.TEXT_DIM);
+		Draw.text(g, ui.font(), Draw.ellipsize(ui.font(), hint, w - 4), x, y + 13, selectedWheelSlot >= 0 ? Theme.accentText() : Theme.textDim());
 		int gap = 4;
 		int slotWidth = (w - gap * (EmoteWheel.SIZE - 1)) / EmoteWheel.SIZE;
 		int slotY = y + 26;
@@ -535,12 +548,12 @@ public final class CosmeticsPage implements MenuPage {
 			float t = ui.animate("emote.wheel.slot." + i, hover ? 1f : 0f, 16f);
 			float p = ui.animate("emote.wheel.pick." + i, picked ? 1f : 0f, 16f);
 			int lift = Math.round(p * 2f);
-			int fill = Colors.lerp(Colors.lerp(Theme.SURFACE, Theme.SURFACE_HOVER, t), Theme.accent(80), p);
-			Draw.chamfer(g, slotX, slotY - lift, slotWidth, WHEEL_SLOT_HEIGHT, fill);
-			Draw.border(g, slotX, slotY - lift, slotWidth, WHEEL_SLOT_HEIGHT, picked ? Theme.accent() : Colors.lerp(Theme.SURFACE_BORDER, 0x60FFFFFF, t));
-			Draw.text(g, ui.font(), Component.literal(String.valueOf(i + 1)), slotX + 4, slotY - lift + 3, picked ? Theme.accentText() : Theme.TEXT_DIM);
+			int fill = Colors.lerp(Colors.lerp(Theme.surface(), Theme.surfaceHover(), t), Theme.accent(80), p);
+			Draw.box(g, slotX, slotY - lift, slotWidth, WHEEL_SLOT_HEIGHT, fill);
+			Draw.border(g, slotX, slotY - lift, slotWidth, WHEEL_SLOT_HEIGHT, picked ? Theme.accent() : Colors.lerp(Theme.surfaceBorder(), 0x60FFFFFF, t));
+			Draw.text(g, ui.font(), Component.literal(String.valueOf(i + 1)), slotX + 4, slotY - lift + 3, picked ? Theme.accentText() : Theme.textDim());
 			Component label = entry.<Component>map(e -> Component.literal(e.name())).orElse(Component.translatable("pretupid.emotes.empty_slot"));
-			Draw.centered(g, ui.font(), Draw.ellipsize(ui.font(), label, slotWidth - 6), slotX + slotWidth / 2, slotY - lift + 14, entry.isPresent() ? Theme.TEXT : Theme.TEXT_DIM);
+			Draw.centered(g, ui.font(), Draw.ellipsize(ui.font(), label, slotWidth - 6), slotX + slotWidth / 2, slotY - lift + 14, entry.isPresent() ? Theme.text() : Theme.textDim());
 			if (hover && entry.isPresent()) {
 				ui.tooltip(Component.translatable("pretupid.cosmetics.emotes.slot_tooltip"));
 			}
@@ -554,31 +567,31 @@ public final class CosmeticsPage implements MenuPage {
 		List<Catalog.EmoteEntry> emotes = client.cosmetics().catalog().emotes();
 		boolean inWorld = Minecraft.getInstance().player != null;
 		int wheelHeight = 26 + WHEEL_SLOT_HEIGHT + 10;
-		scroll.begin(ui, "cosmetics.emotes", x, y, w, h, 24 + wheelHeight + emotes.size() * 24 + Widgets.ROW_HEIGHT * 5 + 8);
+		scroll.begin(ui, "cosmetics.emotes", x, y, w, h, 24 + wheelHeight + emotes.size() * (CHOICE_HEIGHT + 2) + Widgets.ROW_HEIGHT * 5 + 8);
 		int rowY = y - scroll.offset();
 		Component key = client.keybinds().emoteWheel().getTranslatedKeyMessage();
 		Component hint = inWorld
 			? Component.translatable("pretupid.cosmetics.emotes.hint", key)
 			: Component.translatable("pretupid.cosmetics.emotes.join_world");
-		Draw.text(ui.g(), ui.font(), Draw.ellipsize(ui.font(), hint, w - 8), x, rowY + 4, Theme.TEXT_MUTED);
+		Draw.text(ui.g(), ui.font(), Draw.ellipsize(ui.font(), hint, w - 8), x, rowY + 4, Theme.textMuted());
 		rowY += 20;
 		drawWheelEditor(ui, x, rowY, w - 6);
 		rowY += wheelHeight;
 		for (Catalog.EmoteEntry emote : emotes) {
 			int slot = wheel.slotOf(emote.id());
-			Draw.chamfer(ui.g(), x, rowY, w - 6, 22, Theme.SURFACE);
+			Draw.box(ui.g(), x, rowY, w - 6, CHOICE_HEIGHT, Theme.surface());
 			if (slot >= 0) {
-				Draw.rect(ui.g(), x + 1, rowY + 3, 2, 16, Theme.accent());
+				Draw.rect(ui.g(), x, rowY, 2, CHOICE_HEIGHT, Theme.accent());
 			}
-			Draw.text(ui.g(), ui.font(), Component.literal(emote.name()), x + 6, rowY + 3, Theme.TEXT);
+			Draw.text(ui.g(), ui.font(), Component.literal(emote.name()), x + 6, rowY + 4, Theme.text());
 			int playX = x + w - 6 - 4 - EMOTE_PLAY_WIDTH;
 			int keyX = (inWorld ? playX - 4 : x + w - 10) - EMOTE_KEY_WIDTH;
 			int wheelX = keyX - 4 - EMOTE_WHEEL_WIDTH;
-			Draw.text(ui.g(), ui.font(), Draw.ellipsize(ui.font(), Component.literal(emote.description()), wheelX - x - 12), x + 6, rowY + 12, Theme.TEXT_DIM);
-			drawWheelButton(ui, wheel, emote, slot, wheelX, rowY + 3);
-			Widgets.keyButton(ui, screen, "emote.key." + emote.id(), keyX, rowY + 4, EMOTE_KEY_WIDTH, client.emoteKeys().binding(emote.id()));
+			Draw.text(ui.g(), ui.font(), Draw.ellipsize(ui.font(), Component.literal(emote.description()), wheelX - x - 12), x + 6, rowY + 15, Theme.textDim());
+			drawWheelButton(ui, wheel, emote, slot, wheelX, rowY + 5);
+			Widgets.keyButton(ui, screen, "emote.key." + emote.id(), keyX, rowY + 6, EMOTE_KEY_WIDTH, client.emoteKeys().binding(emote.id()));
 			if (inWorld) {
-				Widgets.button(ui, "emote.play." + emote.id(), playX, rowY + 3, EMOTE_PLAY_WIDTH, 16, Component.translatable("pretupid.cosmetics.emotes.play"),
+				Widgets.button(ui, "emote.play." + emote.id(), playX, rowY + 5, EMOTE_PLAY_WIDTH, 16, Component.translatable("pretupid.cosmetics.emotes.play"),
 					Widgets.ButtonStyle.PRIMARY, () -> {
 						if (Minecraft.getInstance().player != null) {
 							screen.onClose();
@@ -586,7 +599,7 @@ public final class CosmeticsPage implements MenuPage {
 						}
 					});
 			}
-			rowY += 24;
+			rowY += CHOICE_HEIGHT + 2;
 		}
 		rowY += 8;
 		Widgets.settingRow(ui, screen, settings.emoteThirdPerson, x, rowY, w - 6);
@@ -620,7 +633,7 @@ public final class CosmeticsPage implements MenuPage {
 				tooltip = Component.translatable("pretupid.cosmetics.emotes.add_tooltip");
 			} else {
 				hover = ui.interactive(x, y, EMOTE_WHEEL_WIDTH, 16, UiContext.Handler.onClick(() -> { }));
-				Draw.centered(ui.g(), ui.font(), Component.translatable("pretupid.cosmetics.emotes.full"), x + EMOTE_WHEEL_WIDTH / 2, y + 4, Theme.TEXT_DIM);
+				Draw.centered(ui.g(), ui.font(), Component.translatable("pretupid.cosmetics.emotes.full"), x + EMOTE_WHEEL_WIDTH / 2, y + 4, Theme.textDim());
 				tooltip = Component.translatable("pretupid.cosmetics.emotes.full_tooltip");
 			}
 		}
@@ -631,17 +644,17 @@ public final class CosmeticsPage implements MenuPage {
 
 	private int drawChoice(UiContext ui, String id, int x, int y, int w, Component title, Component subtitle, boolean selected, Runnable action) {
 		var g = ui.g();
-		boolean hover = ui.interactive(x, y, w, 22, UiContext.Handler.onClick(action));
+		boolean hover = ui.interactive(x, y, w, CHOICE_HEIGHT, UiContext.Handler.onClick(action));
 		float t = ui.animate("cosmetics.choice." + id, hover ? 1f : 0f, 16f);
-		Draw.chamfer(g, x, y, w, 22, Colors.lerp(Theme.SURFACE, Theme.SURFACE_HOVER, t));
+		Draw.box(g, x, y, w, CHOICE_HEIGHT, Colors.lerp(Theme.surface(), Theme.surfaceHover(), t));
 		if (selected) {
-			Draw.border(g, x, y, w, 22, Theme.accent());
+			Draw.border(g, x, y, w, CHOICE_HEIGHT, Theme.accent());
 		}
-		Draw.text(g, ui.font(), title, x + 6, y + (subtitle.getString().isEmpty() ? 7 : 3), selected ? Theme.accentText() : Theme.TEXT);
+		Draw.text(g, ui.font(), title, x + 6, y + (subtitle.getString().isEmpty() ? 9 : 4), selected ? Theme.accentText() : Theme.text());
 		if (!subtitle.getString().isEmpty()) {
-			Draw.text(g, ui.font(), Draw.ellipsize(ui.font(), subtitle, w - 12), x + 6, y + 12, Theme.TEXT_DIM);
+			Draw.text(g, ui.font(), Draw.ellipsize(ui.font(), subtitle, w - 12), x + 6, y + 15, Theme.textDim());
 		}
-		return y + 24;
+		return y + CHOICE_HEIGHT + 2;
 	}
 
 	private record CapeOption(String value, Component label, RemoteProfile.CapeRef texture) {

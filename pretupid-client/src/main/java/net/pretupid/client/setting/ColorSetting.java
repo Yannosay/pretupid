@@ -3,6 +3,7 @@ package net.pretupid.client.setting;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.pretupid.client.PretupidClient;
+import net.pretupid.client.ui.Theme;
 import net.pretupid.client.util.Colors;
 
 public final class ColorSetting extends Setting<ColorSetting.Value> {
@@ -15,6 +16,7 @@ public final class ColorSetting extends Setting<ColorSetting.Value> {
 	private final boolean allowAlpha;
 	private Source source = Source.NONE;
 	private boolean allowChroma = true;
+	private Integer formerDefault;
 
 	public ColorSetting(String id, int argb, boolean allowAlpha) {
 		super(id, new Value(allowAlpha ? argb : (argb | 0xFF000000), false));
@@ -23,6 +25,11 @@ public final class ColorSetting extends Setting<ColorSetting.Value> {
 
 	public ColorSetting(String id, int argb) {
 		this(id, argb, false);
+	}
+
+	public ColorSetting replacingDefault(int argb) {
+		this.formerDefault = argb;
+		return this;
 	}
 
 	public boolean allowsAlpha() {
@@ -75,7 +82,7 @@ public final class ColorSetting extends Setting<ColorSetting.Value> {
 	private int sourceArgb(float phase) {
 		PretupidClient client = PretupidClient.getOrNull();
 		if (client == null) {
-			return 0xFF4A9EFF;
+			return Theme.DEFAULT_ACCENT;
 		}
 		ColorSetting parent = source == Source.MODULE_TEXT ? client.settings().moduleText : client.settings().accent;
 		return parent == this ? client.settings().accent.resolve(phase) : parent.resolve(phase);
@@ -129,6 +136,10 @@ public final class ColorSetting extends Setting<ColorSetting.Value> {
 			argb = Colors.parseHex(object.get("argb").getAsString(), argb);
 		}
 		boolean chroma = object.has("chroma") && object.get("chroma").isJsonPrimitive() && object.get("chroma").getAsBoolean();
+		if (!chroma && formerDefault != null && formerDefault == argb) {
+			reset();
+			return;
+		}
 		set(new Value(argb, chroma));
 	}
 

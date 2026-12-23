@@ -83,7 +83,7 @@ public final class FreecamModule extends Module {
 		}
 		Component reason = isPaused() ? pauseReason() : Component.translatable("pretupid.module.freecam.unavailable");
 		PretupidClient.get().notifications().push(Component.translatable("pretupid.module.freecam.name"), reason, Icon.item("ender_eye"), null,
-			isPaused() ? Theme.WARNING : Theme.accent(), 3500L);
+			isPaused() ? Theme.warning() : Theme.accent(), 3500L);
 	}
 
 	private void start(Minecraft minecraft) {

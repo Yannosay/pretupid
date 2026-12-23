@@ -138,7 +138,7 @@ public final class ServerCompatibility {
 		}
 		if (!names.isEmpty()) {
 			Component list = Component.literal(String.join(", ", names.stream().map(Component::getString).toList()));
-			client.notifications().push(Component.translatable("pretupid.compat.title"), Component.translatable("pretupid.compat.paused", list), ICON, null, Theme.WARNING, 6000L);
+			client.notifications().push(Component.translatable("pretupid.compat.title"), Component.translatable("pretupid.compat.paused", list), ICON, null, Theme.warning(), 6000L);
 		}
 	}
 
@@ -158,7 +158,7 @@ public final class ServerCompatibility {
 		}
 		markRestricted(address);
 		PretupidClient.LOGGER.info("Server {} rejected modded clients; competitive modules will pause there next time", address);
-		PretupidClient.get().notifications().push(Component.translatable("pretupid.compat.title"), Component.translatable("pretupid.compat.restricted", address), ICON, null, Theme.WARNING, 8000L);
+		PretupidClient.get().notifications().push(Component.translatable("pretupid.compat.title"), Component.translatable("pretupid.compat.restricted", address), ICON, null, Theme.warning(), 8000L);
 	}
 
 	private void resumeAll() {

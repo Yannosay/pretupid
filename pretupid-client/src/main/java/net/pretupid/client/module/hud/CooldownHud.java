@@ -58,7 +58,7 @@ public final class CooldownHud extends HudModule {
 	private int ticks;
 
 	public CooldownHud() {
-		super("cooldowns", "clock", false, new HudPosition(HudPosition.Anchor.CENTER, -60, HudPosition.Anchor.CENTER, 0));
+		super("cooldowns", "chorus_fruit", false, new HudPosition(HudPosition.Anchor.CENTER, -60, HudPosition.Anchor.CENTER, 0));
 	}
 
 	@Override

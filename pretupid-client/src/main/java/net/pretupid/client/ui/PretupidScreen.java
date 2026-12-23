@@ -55,8 +55,8 @@ public abstract class PretupidScreen extends PlatformScreen {
 		}
 		float fade = Easing.outCubic(openProgress());
 		Draw.verticalGradient(graphics, 0, 0, width, height,
-			net.pretupid.client.util.Colors.multiplyAlpha(Theme.BACKDROP_TOP, fade),
-			net.pretupid.client.util.Colors.multiplyAlpha(Theme.BACKDROP_BOTTOM, fade));
+			net.pretupid.client.util.Colors.multiplyAlpha(Theme.backdropTop(), fade),
+			net.pretupid.client.util.Colors.multiplyAlpha(Theme.backdropBottom(), fade));
 	}
 
 	@Override
@@ -66,6 +66,7 @@ public abstract class PretupidScreen extends PlatformScreen {
 		lastFrame = now;
 		var settings = PretupidClient.get().settings();
 		ui.begin(graphics, font, mouseX, mouseY, delta, settings.animations.enabled(), settings.animationSpeed.floatValue());
+		ui.setMouseDown(dragging != null);
 		ui.setActiveLayer(popup != null ? 1 : 0);
 		ui.setLayer(0);
 		drawContent(ui);

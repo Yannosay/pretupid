@@ -26,7 +26,6 @@ import net.pretupid.client.social.LocalHosting;
 import net.pretupid.client.social.SocialService;
 import net.pretupid.client.ui.Draw;
 import net.pretupid.client.ui.ScrollState;
-import net.pretupid.client.ui.StatusText;
 import net.pretupid.client.ui.TextInput;
 import net.pretupid.client.ui.Theme;
 import net.pretupid.client.ui.UiContext;
@@ -121,10 +120,9 @@ public final class FriendsPage implements MenuPage {
 		if (!social.available()) {
 			int lineY = y + h / 2 - 16;
 			for (FormattedCharSequence line : ui.font().split(Component.translatable("pretupid.friends.offline"), w - 40)) {
-				g.text(ui.font(), line, x + 20, lineY, Theme.TEXT_MUTED, false);
+				g.text(ui.font(), line, x + 20, lineY, Theme.textMuted(), false);
 				lineY += 11;
 			}
-			StatusText.drawSession(ui, x + 20, lineY + 6, w - 40);
 			return;
 		}
 		drawList(ui, social, x, y, LIST_WIDTH, h - 12);
@@ -138,9 +136,7 @@ public final class FriendsPage implements MenuPage {
 			drawOverview(ui, social, panelX, y, panelW, h - 12);
 		}
 		if (message != null && System.currentTimeMillis() - messageAt < 7000L) {
-			Draw.text(g, ui.font(), Draw.ellipsize(ui.font(), message, w), x, y + h - 9, messageError ? Theme.DANGER : Theme.SUCCESS);
-		} else {
-			StatusText.drawSession(ui, x, y + h - 9, w);
+			Draw.text(g, ui.font(), Draw.ellipsize(ui.font(), message, w), x, y + h - 9, messageError ? Theme.danger() : Theme.success());
 		}
 	}
 
@@ -154,17 +150,17 @@ public final class FriendsPage implements MenuPage {
 			selected = null;
 			social.openConversation(null);
 		}));
-		Draw.chamfer(g, x, y, w - 6, 18, overviewActive ? Theme.accent(60) : hoverOverview ? Theme.SURFACE_HOVER : Theme.SURFACE);
+		Draw.box(g, x, y, w - 6, 18, overviewActive ? Theme.accent(60) : hoverOverview ? Theme.surfaceHover() : Theme.surface());
 		Component overviewLabel = social.incoming().isEmpty()
 			? Component.translatable("pretupid.friends.add_title")
 			: Component.translatable("pretupid.friends.requests_count", social.incoming().size());
-		Draw.text(g, font, Draw.ellipsize(font, overviewLabel, w - 14), x + 5, y + 5, social.incoming().isEmpty() ? Theme.TEXT : Theme.WARNING);
+		Draw.text(g, font, Draw.ellipsize(font, overviewLabel, w - 14), x + 5, y + 5, social.incoming().isEmpty() ? Theme.text() : Theme.warning());
 		int listY = y + addHeight;
 		int listH = h - addHeight;
 		if (friends.isEmpty()) {
 			int lineY = listY + 6;
 			for (FormattedCharSequence line : font.split(Component.translatable(social.loaded() ? "pretupid.friends.none" : "pretupid.friends.loading"), w - 10)) {
-				g.text(font, line, x + 4, lineY, Theme.TEXT_DIM, false);
+				g.text(font, line, x + 4, lineY, Theme.textDim(), false);
 				lineY += 10;
 			}
 			return;
@@ -174,15 +170,15 @@ public final class FriendsPage implements MenuPage {
 		for (SocialService.Friend friend : friends) {
 			boolean active = friend.uuid().equals(selected);
 			boolean hover = ui.interactive(x, rowY, w - 6, 20, UiContext.Handler.onClick(() -> select(friend.uuid())));
-			Draw.chamfer(g, x, rowY, w - 6, 20, active ? Theme.accent(60) : hover ? Theme.SURFACE_HOVER : Theme.SURFACE);
-			Draw.chamfer(g, x + 5, rowY + 8, 4, 4, friend.online() ? Theme.SUCCESS : Theme.TEXT_DIM);
+			Draw.box(g, x, rowY, w - 6, 20, active ? Theme.accent(60) : hover ? Theme.surfaceHover() : Theme.surface());
+			Draw.box(g, x + 5, rowY + 8, 4, 4, friend.online() ? Theme.success() : Theme.textDim());
 			int nameWidth = w - 30 - (friend.unread() > 0 ? 16 : 0);
-			Draw.text(g, font, Draw.ellipsize(font, Component.literal(friend.name()), nameWidth), x + 13, rowY + 6, friend.online() ? Theme.TEXT : Theme.TEXT_MUTED);
+			Draw.text(g, font, Draw.ellipsize(font, Component.literal(friend.name()), nameWidth), x + 13, rowY + 6, friend.online() ? Theme.text() : Theme.textMuted());
 			if (friend.unread() > 0) {
 				String count = friend.unread() > 9 ? "9+" : Integer.toString(friend.unread());
 				int badgeWidth = font.width(count) + 6;
-				Draw.chamfer(g, x + w - 10 - badgeWidth, rowY + 5, badgeWidth, 10, Theme.accent());
-				Draw.text(g, font, count, x + w - 7 - badgeWidth, rowY + 6, 0xFFFFFFFF);
+				Draw.box(g, x + w - 10 - badgeWidth, rowY + 5, badgeWidth, 10, Theme.accent());
+				Draw.text(g, font, count, x + w - 7 - badgeWidth, rowY + 6, Theme.onAccent());
 			}
 			rowY += 22;
 		}
@@ -210,8 +206,8 @@ public final class FriendsPage implements MenuPage {
 				if (rowY > y + h - 24) {
 					break;
 				}
-				Draw.chamfer(g, x, rowY, w - 6, 20, Theme.SURFACE);
-				Draw.text(g, font, Draw.ellipsize(font, Component.literal(person.name()), w - 150), x + 6, rowY + 6, Theme.TEXT);
+				Draw.box(g, x, rowY, w - 6, 20, Theme.surface());
+				Draw.text(g, font, Draw.ellipsize(font, Component.literal(person.name()), w - 150), x + 6, rowY + 6, Theme.text());
 				Widgets.button(ui, "friends.accept." + person.uuid(), x + w - 142, rowY + 2, 62, 16, Component.translatable("pretupid.friends.accept"), Widgets.ButtonStyle.PRIMARY,
 					() -> track(social.respond(person.uuid(), true), Component.translatable("pretupid.friends.now_friends", person.name())));
 				Widgets.button(ui, "friends.decline." + person.uuid(), x + w - 76, rowY + 2, 66, 16, Component.translatable("pretupid.friends.decline"), Widgets.ButtonStyle.GHOST,
@@ -227,7 +223,7 @@ public final class FriendsPage implements MenuPage {
 				if (rowY > y + h - 22) {
 					break;
 				}
-				Draw.text(g, font, Draw.ellipsize(font, Component.literal(person.name()), w - 90), x + 4, rowY + 4, Theme.TEXT_MUTED);
+				Draw.text(g, font, Draw.ellipsize(font, Component.literal(person.name()), w - 90), x + 4, rowY + 4, Theme.textMuted());
 				Widgets.button(ui, "friends.cancel." + person.uuid(), x + w - 76, rowY, 66, 16, Component.translatable("pretupid.ui.cancel"), Widgets.ButtonStyle.GHOST,
 					() -> track(social.remove(person.uuid()), null));
 				rowY += 18;
@@ -253,16 +249,16 @@ public final class FriendsPage implements MenuPage {
 	private void drawChat(UiContext ui, SocialService social, SocialService.Friend friend, int x, int y, int w, int h) {
 		var g = ui.g();
 		var font = ui.font();
-		Draw.chamfer(g, x, y, w, 22, Theme.SURFACE);
-		Draw.chamfer(g, x + 6, y + 9, 4, 4, friend.online() ? Theme.SUCCESS : Theme.TEXT_DIM);
-		Draw.text(g, font, Component.literal(friend.name()).withStyle(style -> style.withBold(true)), x + 14, y + 3, Theme.TEXT);
+		Draw.box(g, x, y, w, 22, Theme.surface());
+		Draw.box(g, x + 6, y + 9, 4, 4, friend.online() ? Theme.success() : Theme.textDim());
+		Draw.text(g, font, Component.literal(friend.name()).withStyle(style -> style.withBold(true)), x + 14, y + 3, Theme.text());
 		Component status = friend.online()
 			? friend.server() != null ? Component.translatable("pretupid.friends.playing_on", friend.server()) : Component.translatable("pretupid.friends.online")
 			: Component.translatable("pretupid.friends.offline_since", relative(friend.lastSeen()));
 		if (friend.online() && friend.minecraft() != null) {
 			status = status.copy().append(Component.translatable("pretupid.friends.on_version", friend.minecraft()));
 		}
-		Draw.text(g, font, Draw.ellipsize(font, status, w - 140), x + 14, y + 12, Theme.TEXT_DIM);
+		Draw.text(g, font, Draw.ellipsize(font, status, w - 140), x + 14, y + 12, Theme.textDim());
 		int buttonX = x + w - 6;
 		boolean armed = System.currentTimeMillis() - confirmRemoveAt < 3000L;
 		buttonX -= 46;
@@ -299,7 +295,7 @@ public final class FriendsPage implements MenuPage {
 		chatScroll.begin(ui, "friends.chat." + friend.uuid(), x, chatY, w, chatH, contentHeight);
 		int rowY = chatY - chatScroll.offset();
 		if (messages.isEmpty()) {
-			Draw.centered(g, font, Component.translatable("pretupid.friends.say_hi", friend.name()), x + w / 2, chatY + chatH / 2 - 4, Theme.TEXT_DIM);
+			Draw.centered(g, font, Component.translatable("pretupid.friends.say_hi", friend.name()), x + w / 2, chatY + chatH / 2 - 4, Theme.textDim());
 		}
 		for (SocialService.Message entry : messages) {
 			int height = messageHeight(font, entry, bubbleWidth);
@@ -316,13 +312,13 @@ public final class FriendsPage implements MenuPage {
 				}
 				int bw = Math.max(36, textWidth + 10);
 				int bx = mine ? x + w - 6 - bw : x;
-				Draw.chamfer(g, bx, rowY, bw, height, mine ? Theme.accent(110) : Theme.SURFACE_ACTIVE);
+				Draw.box(g, bx, rowY, bw, height, mine ? Theme.accent(110) : Theme.surfaceActive());
 				int lineY = rowY + 4;
 				for (FormattedCharSequence line : lines) {
-					g.text(font, line, bx + 5, lineY, Theme.TEXT, false);
+					g.text(font, line, bx + 5, lineY, Theme.text(), false);
 					lineY += 10;
 				}
-				Draw.text(g, font, Component.literal(TIME.format(Instant.ofEpochSecond(entry.at()))), mine ? bx - 30 : bx + bw + 4, rowY + height - 10, Theme.TEXT_DIM);
+				Draw.text(g, font, Component.literal(TIME.format(Instant.ofEpochSecond(entry.at()))), mine ? bx - 30 : bx + bw + 4, rowY + height - 10, Theme.textDim());
 			}
 			rowY += height + 4;
 		}
@@ -335,14 +331,14 @@ public final class FriendsPage implements MenuPage {
 		var g = ui.g();
 		var font = ui.font();
 		SocialService.Invite invite = entry.invite();
-		Draw.chamfer(g, x, y, w, height, 0x3060A5FA);
+		Draw.box(g, x, y, w, height, 0x3060A5FA);
 		Draw.border(g, x, y, w, height, 0x8060A5FA);
 		Component title = mine ? Component.translatable("pretupid.friends.invite_sent") : Component.translatable("pretupid.friends.invite_received", friend.name());
-		Draw.text(g, font, Draw.ellipsize(font, title, w - 70), x + 6, y + 4, Theme.TEXT);
+		Draw.text(g, font, Draw.ellipsize(font, title, w - 70), x + 6, y + 4, Theme.text());
 		boolean relayed = LocalHosting.tunnelHost(invite.address()).isPresent();
 		String target = invite.label().isEmpty() ? (relayed ? friend.name() : invite.address())
 			: relayed ? invite.label() : invite.label() + " (" + invite.address() + ")";
-		Draw.text(g, font, Draw.ellipsize(font, Component.literal(target), w - 70), x + 6, y + 15, Theme.TEXT_MUTED);
+		Draw.text(g, font, Draw.ellipsize(font, Component.literal(target), w - 70), x + 6, y + 15, Theme.textMuted());
 		if (!mine) {
 			Widgets.button(ui, "friends.invite.join." + entry.id(), x + w - 58, y + 5, 52, 16, Component.translatable("pretupid.friends.join"), Widgets.ButtonStyle.PRIMARY,
 				() -> confirmJoin(invite.address(), friend.name(), invite.label(), invite.lan(), invite.minecraft()));
@@ -352,11 +348,11 @@ public final class FriendsPage implements MenuPage {
 	private void drawScreenie(UiContext ui, SocialService.Message entry, boolean mine, SocialService.Friend friend, int x, int y, int w, int height) {
 		var g = ui.g();
 		var font = ui.font();
-		Draw.chamfer(g, x, y, w, height, 0x30C084FC);
+		Draw.box(g, x, y, w, height, 0x30C084FC);
 		Draw.border(g, x, y, w, height, 0x80C084FC);
 		Component title = mine ? Component.translatable("pretupid.screenie.sent") : Component.translatable("pretupid.screenie.received", friend.name());
-		Draw.text(g, font, Draw.ellipsize(font, title, w - 70), x + 6, y + 4, Theme.TEXT);
-		Draw.text(g, font, Component.literal(entry.screenie().width() + " × " + entry.screenie().height()), x + 6, y + 15, Theme.TEXT_MUTED);
+		Draw.text(g, font, Draw.ellipsize(font, title, w - 70), x + 6, y + 4, Theme.text());
+		Draw.text(g, font, Component.literal(entry.screenie().width() + " × " + entry.screenie().height()), x + 6, y + 15, Theme.textMuted());
 		Widgets.button(ui, "friends.screenie.view." + entry.id(), x + w - 58, y + 5, 52, 16, Component.translatable("pretupid.screenie.view"), Widgets.ButtonStyle.PRIMARY,
 			() -> openScreenie(entry.screenie()));
 	}

@@ -61,7 +61,7 @@ public final class TargetHud extends HudModule {
 		int valueWidth = font.width(value);
 		graphics.text(font, font.plainSubstrByWidth(name, WIDTH - valueWidth - 6), x, y + 2, textColor.resolve(), shadow);
 		graphics.text(font, value, x + WIDTH - valueWidth, y + 2, textColor.resolve(), shadow);
-		int bar = ratio > 0.5f ? Colors.lerp(Theme.WARNING, Theme.SUCCESS, (ratio - 0.5f) * 2f) : Colors.lerp(Theme.DANGER, Theme.WARNING, ratio * 2f);
+		int bar = ratio > 0.5f ? Colors.lerp(Theme.warning(), Theme.success(), (ratio - 0.5f) * 2f) : Colors.lerp(Theme.danger(), Theme.warning(), ratio * 2f);
 		graphics.fill(x, y + 15, x + WIDTH, y + 20, 0x80000000);
 		graphics.fill(x, y + 15, x + Math.round(WIDTH * ratio), y + 20, bar);
 	}

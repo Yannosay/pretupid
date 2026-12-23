@@ -46,13 +46,19 @@ public final class ClientMenuScreen extends PretupidScreen {
 			this.icon = Icon.item(icon);
 		}
 
+		public Icon icon() {
+			return icon;
+		}
+
 		public Component label() {
 			return Component.translatable("pretupid.tab." + name().toLowerCase(java.util.Locale.ROOT));
 		}
 	}
 
-	private static final int SIDEBAR = 98;
-	private static final int CLOSE_SIZE = 14;
+	private static final int TAB_HEIGHT = 24;
+	private static final int TAB_ICON = 26;
+	private static final int FOOTER = 17;
+	private static final int PADDING = 10;
 	private static final Icon HUD_EDITOR_ICON = Icon.item("glow_item_frame");
 	private static Tab lastTab = Tab.MODULES;
 
@@ -110,104 +116,104 @@ public final class ClientMenuScreen extends PretupidScreen {
 
 	@Override
 	protected void drawContent(UiContext ui) {
-		int w = Math.clamp(Math.round(width * 0.76f), 320, 500);
-		int h = Math.clamp(Math.round(height * 0.8f), 200, 300);
-		w = Math.min(w, width - 8);
-		h = Math.min(h, height - 8);
+		int w = Math.min(Math.clamp(Math.round(width * 0.86f), 320, 700), width - 8);
+		int h = Math.min(Math.clamp(Math.round(height * 0.86f), 200, 390), height - 8);
 		int x = (width - w) / 2;
 		int y = (height - h) / 2;
+		int bodyY = y + TAB_HEIGHT;
+		int bodyH = h - TAB_HEIGHT;
 		float open = Easing.outCubic(openProgress());
-		float scale = 0.94f + 0.06f * open;
 		var g = ui.g();
 		g.pose().pushMatrix();
-		g.pose().translate(width / 2f, height / 2f + (1f - open) * 10f);
-		g.pose().scale(scale, scale);
-		g.pose().translate(-width / 2f, -height / 2f);
-		Draw.shadow(g, x, y, w, h, 6, 1f);
-		Draw.glass(g, x, y, w, h, Theme.WINDOW, Theme.WINDOW_BORDER);
-		drawSidebar(ui, x, y, h);
-		int contentX = x + SIDEBAR + 10;
-		int contentW = w - SIDEBAR - 20;
+		g.pose().translate(0f, (1f - open) * 8f);
+		Draw.shadow(g, x, bodyY, w, bodyH, 4, 1f);
+		Draw.box(g, x, bodyY, w, bodyH, Theme.window());
+		int toolsX = drawTools(ui, x, x + w, y);
+		drawTabs(ui, x, y, toolsX - x - 6);
 		float slide = ui.animateFrom("page.slide." + switches, 1f, 0f, 16f);
 		g.pose().pushMatrix();
-		g.pose().translate(Math.round(slide * 14f), 0f);
-		pages.get(tab).draw(ui, contentX, y + 10, contentW, h - 20);
+		g.pose().translate(0f, Math.round(slide * 5f));
+		pages.get(tab).draw(ui, x + PADDING, bodyY + PADDING, w - PADDING * 2, bodyH - PADDING * 2 - FOOTER + 4);
 		g.pose().popMatrix();
-		drawCloseButton(ui, x + w - CLOSE_SIZE - 4, y + 4);
+		drawFooter(ui, x, y + h - FOOTER, w);
 		g.pose().popMatrix();
 	}
 
-	private void drawCloseButton(UiContext ui, int x, int y) {
+	private int drawTools(UiContext ui, int left, int right, int y) {
+		int size = TAB_HEIGHT - 5;
+		int x = right - size;
 		var g = ui.g();
-		boolean hover = ui.interactive(x, y, CLOSE_SIZE, CLOSE_SIZE, UiContext.Handler.onClick(this::onClose));
+		boolean hover = ui.interactive(x, y, size, size, UiContext.Handler.onClick(this::onClose));
 		float t = ui.animate("menu.close", hover ? 1f : 0f, 18f);
-		if (t > 0.01f) {
-			Draw.chamfer(g, x, y, CLOSE_SIZE, CLOSE_SIZE, Colors.withAlpha(Theme.DANGER, Math.round(200 * t)));
+		Draw.slab(g, x, y, size, size, Colors.lerp(Theme.surface(), Theme.dangerSurface(), t), ui.pressed(x, y, size, size));
+		UiIcon.CLOSE.draw(g, x + (size - UiIcon.SIZE) / 2, y + (size - UiIcon.SIZE) / 2, Colors.lerp(Theme.textMuted(), 0xFFFFFFFF, t));
+		if (!inWorld()) {
+			return x;
 		}
-		UiIcon.CLOSE.draw(g, x + (CLOSE_SIZE - UiIcon.SIZE) / 2, y + (CLOSE_SIZE - UiIcon.SIZE) / 2, Colors.lerp(Theme.TEXT_MUTED, 0xFFFFFFFF, t));
+		Component label = Component.translatable("pretupid.menu.edit_hud");
+		int labelWidth = font.width(label);
+		int room = x - left - 12;
+		int collapsedTabs = Tab.values().length * (TAB_ICON + 1) + font.width(tab.label()) + 7;
+		boolean labelsNeedTheRoom = labelledTabsWidth() <= room - size - 2 && labelledTabsWidth() > room - labelWidth - 28;
+		boolean wide = !labelsNeedTheRoom && room - collapsedTabs >= labelWidth + 28;
+		int buttonWidth = wide ? labelWidth + 28 : size + 2;
+		x -= buttonWidth + 3;
+		boolean editHover = ui.interactive(x, y, buttonWidth, size, UiContext.Handler.onClick(this::openHudEditor));
+		float e = ui.animate("nav.hud", editHover ? 1f : 0f, 16f);
+		Draw.slab(g, x, y, buttonWidth, size, Colors.lerp(Theme.surface(), Theme.surfaceHover(), e), ui.pressed(x, y, buttonWidth, size));
+		HUD_EDITOR_ICON.draw(g, x + (wide ? 4 : 2), y + 1);
+		if (wide) {
+			Draw.text(g, font, label, x + 23, y + 5, Theme.text());
+		} else if (editHover) {
+			ui.tooltip(label);
+		}
+		return x;
 	}
 
-	private void drawSidebar(UiContext ui, int x, int y, int h) {
-		var g = ui.g();
-		Draw.rect(g, x + 1, y + 1, SIDEBAR, h - 2, Theme.SIDEBAR);
-		Draw.rect(g, x + SIDEBAR + 1, y + 1, 1, h - 2, Theme.DIVIDER);
-		UiIcon.drawLogo(g, x + 8, y + 8, 20);
-		Draw.textShadow(g, font, Component.literal("Pretupid").withStyle(style -> style.withBold(true)), x + 32, y + 9, Theme.TEXT);
-		Draw.text(g, font, Draw.ellipsize(font, PretupidInfo.displayVersion(), SIDEBAR - 36), x + 32, y + 19, Theme.TEXT_DIM);
-		int itemY = y + 36;
-		int count = Tab.values().length;
-		int bottom = y + h - 4;
-		boolean world = inWorld();
-		boolean compactEdit = world && itemY + count * 20 + 24 > bottom;
-		int editHeight = world && !compactEdit ? 24 : 0;
-		int step = itemY + count * 22 + editHeight <= bottom ? 22 : 20;
-		boolean showStatus = itemY + count * step + editHeight + 28 <= y + h;
+	private int labelledTabsWidth() {
+		int width = 0;
 		for (Tab entry : Tab.values()) {
-			drawNavItem(ui, entry, x + 5, itemY, SIDEBAR - 9);
-			itemY += step;
+			width += TAB_ICON + 1 + font.width(entry.label()) + 7;
 		}
-		if (compactEdit) {
-			drawHudEditorIcon(ui, x + SIDEBAR - 23, y + 18);
-		} else if (world) {
-			int editY = showStatus ? y + h - 52 : y + h - 24;
-			drawHudEditorItem(ui, x + 5, Math.max(itemY + 2, editY), SIDEBAR - 9);
-		}
-		if (showStatus) {
-			drawStatus(ui, x + 8, y + h - 24, SIDEBAR - 14);
+		return width;
+	}
+
+	private void drawTabs(UiContext ui, int x, int y, int available) {
+		boolean allLabels = labelledTabsWidth() <= available;
+		int tabX = x;
+		for (Tab entry : Tab.values()) {
+			boolean labelled = allLabels || entry == tab;
+			int tabWidth = TAB_ICON + (labelled ? font.width(entry.label()) + 7 : 0);
+			drawTab(ui, entry, tabX, y, tabWidth, labelled);
+			tabX += tabWidth + 1;
 		}
 	}
 
-	private void drawHudEditorIcon(UiContext ui, int x, int y) {
-		var g = ui.g();
-		boolean hover = ui.interactive(x, y, 18, 18, UiContext.Handler.onClick(this::openHudEditor));
-		float t = ui.animate("nav.hud", hover ? 1f : 0f, 16f);
-		Draw.chamfer(g, x, y, 18, 18, Colors.lerp(Theme.accent(170), Theme.accent(235), t));
-		HUD_EDITOR_ICON.draw(g, x + 1, y + 1);
-		if (hover) {
-			ui.tooltip(Component.translatable("pretupid.menu.edit_hud"));
-		}
-	}
-
-	private void drawNavItem(UiContext ui, Tab entry, int x, int y, int w) {
+	private void drawTab(UiContext ui, Tab entry, int x, int y, int w, boolean labelled) {
 		var g = ui.g();
 		boolean selected = entry == tab;
-		boolean hover = ui.interactive(x, y, w, 20, UiContext.Handler.onClick(() -> select(entry)));
-		float h = ui.animate("nav.hover." + entry, hover ? 1f : 0f, 16f);
-		float s = ui.animate("nav.selected." + entry, selected ? 1f : 0f, 14f);
-		int fill = Colors.lerp(Colors.lerp(0x00FFFFFF, Theme.SURFACE, h), Theme.accent(60), s);
-		Draw.chamfer(g, x, y, w, 20, fill);
-		if (s > 0.01f) {
-			int barHeight = Math.round(12 * s);
-			Draw.rect(g, x, y + 10 - barHeight / 2, 2, barHeight, Theme.accent());
+		boolean hover = ui.interactive(x, y, w, TAB_HEIGHT, UiContext.Handler.onClick(() -> select(entry)));
+		float t = ui.animate("nav.hover." + entry, hover ? 1f : 0f, 16f);
+		if (selected) {
+			Draw.box(g, x, y, w, TAB_HEIGHT, Theme.window());
+			Draw.rect(g, x, y, w, 2, Theme.accent());
+		} else {
+			Draw.box(g, x, y + 3, w, TAB_HEIGHT - 3, Colors.lerp(Theme.input(), Theme.surface(), t));
+			Draw.rect(g, x, y + TAB_HEIGHT - 2, w, 2, Colors.withAlpha(0, 70));
 		}
-		entry.icon.draw(g, x + 4, y + 2);
-		Draw.text(g, font, entry.label(), x + 24 + Math.round(h * 2f), y + 6, Colors.lerp(Theme.TEXT_MUTED, Theme.TEXT, Math.max(h, s)));
+		int contentY = y + (selected ? 5 : 6);
+		entry.icon.draw(g, x + 5, contentY);
+		if (labelled) {
+			Draw.text(g, font, entry.label(), x + 25, contentY + 4, selected ? Theme.text() : Colors.lerp(Theme.textMuted(), Theme.text(), t));
+		} else if (hover) {
+			ui.tooltip(entry.label());
+		}
 		int badge = badgeCount(entry);
 		if (badge > 0) {
 			String count = badge > 9 ? "9+" : Integer.toString(badge);
-			int badgeWidth = font.width(count) + 5;
-			Draw.chamfer(g, x + w - badgeWidth - 3, y + 5, badgeWidth, 10, Theme.accent());
-			Draw.text(g, font, count, x + w - badgeWidth, y + 6, 0xFFFFFFFF);
+			int badgeWidth = font.width(count) + 3;
+			Draw.box(g, x + 22 - badgeWidth, contentY + 7, badgeWidth, 10, Theme.accent());
+			Draw.text(g, font, count, x + 24 - badgeWidth, contentY + 8, Theme.onAccent());
 		}
 	}
 
@@ -220,22 +226,18 @@ public final class ClientMenuScreen extends PretupidScreen {
 		};
 	}
 
-	private void drawHudEditorItem(UiContext ui, int x, int y, int w) {
+	private void drawFooter(UiContext ui, int x, int y, int w) {
 		var g = ui.g();
-		boolean hover = ui.interactive(x, y, w, 20, UiContext.Handler.onClick(this::openHudEditor));
-		float t = ui.animate("nav.hud", hover ? 1f : 0f, 16f);
-		Draw.chamfer(g, x, y, w, 20, Colors.lerp(Theme.accent(170), Theme.accent(235), t));
-		Draw.rect(g, x + 1, y + 19, w - 2, 1, 0x40000000);
-		HUD_EDITOR_ICON.draw(g, x + 4, y + 2);
-		Draw.textShadow(g, font, Component.translatable("pretupid.menu.edit_hud"), x + 24, y + 6, 0xFFFFFFFF);
-	}
-
-	private void drawStatus(UiContext ui, int x, int y, int w) {
-		StatusText.drawSession(ui, x, y, w);
-		Component launcher = PretupidInfo.launchedByPretupidLauncher()
-			? Component.translatable("pretupid.menu.via_launcher")
-			: Component.translatable("pretupid.menu.standalone");
-		Draw.text(ui.g(), font, Draw.ellipsize(font, launcher, w), x, y + 11, Theme.TEXT_DIM);
+		Draw.box(g, x, y, w, FOOTER, Theme.panel());
+		UiIcon.drawLogo(g, x + 5, y + 2, 13);
+		String version = "Pretupid Client " + PretupidInfo.displayVersion();
+		int textY = y + 5;
+		Draw.text(g, font, version, x + 23, textY, Theme.textMuted());
+		int left = x + 23 + font.width(version) + 12;
+		int statusWidth = Math.min(x + w - 6 - left, font.width(StatusText.session()) + 8);
+		if (statusWidth > 24) {
+			StatusText.drawSession(ui, x + w - 6 - statusWidth, textY, statusWidth);
+		}
 	}
 
 	@Override

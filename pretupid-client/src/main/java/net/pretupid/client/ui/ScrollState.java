@@ -77,8 +77,8 @@ public final class ScrollState {
 			}
 		});
 		float emphasis = ui.animate("scroll." + System.identityHashCode(this), hover || draggingBar ? 1f : 0f, 12f);
-		Draw.rect(ui.g(), trackX, y + 1, 2, h - 2, 0x10FFFFFF);
-		Draw.rect(ui.g(), trackX, barY, 2, barHeight, Colors.lerp(0x50FFFFFF, Theme.accent(), emphasis));
+		Draw.rect(ui.g(), trackX, y + 1, 2, h - 2, Theme.input());
+		Draw.rect(ui.g(), trackX, barY, 2, barHeight, Colors.lerp(Theme.surfaceActive(), Theme.accent(), emphasis));
 	}
 
 	public void scrollTo(int y) {

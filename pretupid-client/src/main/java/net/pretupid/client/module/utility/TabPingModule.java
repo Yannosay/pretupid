@@ -20,7 +20,7 @@ public final class TabPingModule extends Module {
 	public void render(Gfx graphics, int width, int x, int y, PlayerInfo info) {
 		int latency = info.getLatency();
 		String text = latency < 0 ? "?" : showUnit.enabled() ? latency + "ms" : Integer.toString(latency);
-		int color = latency < 0 ? Theme.TEXT_DIM : latency <= 80 ? Theme.SUCCESS : latency <= 180 ? Theme.WARNING : Theme.DANGER;
+		int color = latency < 0 ? Theme.textDim() : latency <= 80 ? Theme.success() : latency <= 180 ? Theme.warning() : Theme.danger();
 		float scale = 0.75f;
 		float textWidth = Minecraft.getInstance().font.width(text) * scale;
 		Draw.scaled(graphics, Minecraft.getInstance().font, Component.literal(text), x + width - 1 - textWidth, y + 1.5f, scale, color, true);

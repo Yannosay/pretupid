@@ -274,13 +274,13 @@ public final class Screenies {
 			} else {
 				PretupidClient.get().notifications().push(Component.translatable("pretupid.screenie.saved_title"),
 					Component.translatable("pretupid.screenie.saved", path.getFileName().toString()), Icon.item("painting"),
-					null, Theme.SUCCESS, 5000L);
+					null, Theme.success(), 5000L);
 			}
 		}));
 	}
 
 	private static void notify(Component text, boolean error) {
 		PretupidClient.get().notifications().push(Component.translatable("pretupid.screenie.title"), text, Icon.item("painting"), null,
-			error ? Theme.DANGER : Theme.accent(), 4000L);
+			error ? Theme.danger() : Theme.accent(), 4000L);
 	}
 }

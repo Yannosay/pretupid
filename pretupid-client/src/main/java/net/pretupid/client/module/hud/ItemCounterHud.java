@@ -64,6 +64,6 @@ public final class ItemCounterHud extends TextHudModule {
 
 	@Override
 	protected int valueColor(Minecraft minecraft, boolean preview) {
-		return minecraft.player != null && count(minecraft) == 0 ? Theme.DANGER : super.valueColor(minecraft, preview);
+		return minecraft.player != null && count(minecraft) == 0 ? Theme.danger() : super.valueColor(minecraft, preview);
 	}
 }

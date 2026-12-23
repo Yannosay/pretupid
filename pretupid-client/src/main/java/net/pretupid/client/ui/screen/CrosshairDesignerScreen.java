@@ -95,9 +95,9 @@ public final class CrosshairDesignerScreen extends PretupidScreen {
 		int x = (width - w) / 2;
 		int y = (height - h) / 2;
 		Draw.shadow(g, x, y, w, h, 6, 1f);
-		Draw.glass(g, x, y, w, h, Theme.WINDOW, Theme.WINDOW_BORDER);
-		Draw.textShadow(g, font, title, x + 10, y + 8, Theme.TEXT);
-		Draw.text(g, font, Draw.ellipsize(font, Component.translatable("pretupid.crosshair.hint"), w - 120), x + 10, y + 19, Theme.TEXT_DIM);
+		Draw.window(g, x, y, w, h, Theme.window(), Theme.windowBorder());
+		Draw.textShadow(g, font, title, x + 10, y + 8, Theme.text());
+		Draw.text(g, font, Draw.ellipsize(font, Component.translatable("pretupid.crosshair.hint"), w - 120), x + 10, y + 19, Theme.textDim());
 		Widgets.button(ui, "crosshair.done", x + w - 60, y + 6, 52, 16, Component.translatable("pretupid.ui.done"), Widgets.ButtonStyle.PRIMARY, this::onClose);
 		int grid = CrosshairModule.GRID;
 		int gridSize = grid * CELL;
@@ -138,11 +138,11 @@ public final class CrosshairDesignerScreen extends PretupidScreen {
 			int sx = previewX + i * (swatch + 2);
 			boolean hover = ui.interactive(sx, backdropY, swatch, 14, UiContext.Handler.onClick(() -> backdrop = entry));
 			Draw.verticalGradient(g, sx, backdropY, swatch, 14, entry.top, entry.bottom);
-			Draw.border(g, sx, backdropY, swatch, 14, entry == backdrop ? Theme.accent() : hover ? 0xFFFFFFFF : Theme.SURFACE_BORDER);
+			Draw.border(g, sx, backdropY, swatch, 14, entry == backdrop ? Theme.accent() : hover ? 0xFFFFFFFF : Theme.surfaceBorder());
 		}
 		boolean targetHover = ui.interactive(previewX, backdropY + 18, previewW, 16, UiContext.Handler.onClick(() -> hoverTarget = !hoverTarget));
-		Draw.chamfer(g, previewX, backdropY + 18, previewW, 16, targetHover ? Theme.SURFACE_HOVER : Theme.SURFACE);
-		Draw.centered(g, font, Component.translatable(hoverTarget ? "pretupid.crosshair.target_on" : "pretupid.crosshair.target_off"), previewX + previewW / 2, backdropY + 22, Theme.TEXT_MUTED);
+		Draw.box(g, previewX, backdropY + 18, previewW, 16, targetHover ? Theme.surfaceHover() : Theme.surface());
+		Draw.centered(g, font, Component.translatable(hoverTarget ? "pretupid.crosshair.target_on" : "pretupid.crosshair.target_off"), previewX + previewW / 2, backdropY + 22, Theme.textMuted());
 		int settingsX = previewX + previewW + 10;
 		int settingsW = x + w - 8 - settingsX;
 		drawSettings(ui, settingsX, gridY, settingsW, y + h - 8 - gridY);
@@ -207,7 +207,7 @@ public final class CrosshairDesignerScreen extends PretupidScreen {
 	private void drawPreview(UiContext ui, int x, int y, int w, int h) {
 		var g = ui.g();
 		Draw.verticalGradient(g, x, y, w, h, backdrop.top, backdrop.bottom);
-		Draw.border(g, x, y, w, h, Theme.SURFACE_BORDER);
+		Draw.border(g, x, y, w, h, Theme.surfaceBorder());
 		int argb = hoverTarget && module.targetColor.enabled() ? module.targetColorValue.resolve() : module.color.resolve();
 		ui.pushClip(x + 1, y + 1, w - 2, h - 2);
 		g.pose().pushMatrix();

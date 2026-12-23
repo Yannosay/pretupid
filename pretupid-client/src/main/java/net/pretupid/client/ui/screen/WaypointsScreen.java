@@ -69,10 +69,10 @@ public final class WaypointsScreen extends PretupidScreen {
 		int x = (width - w) / 2;
 		int y = (height - h) / 2;
 		Draw.shadow(g, x, y, w, h, 6, 1f);
-		Draw.glass(g, x, y, w, h, Theme.WINDOW, Theme.WINDOW_BORDER);
-		Draw.textShadow(g, font, title, x + 10, y + 8, Theme.TEXT);
+		Draw.window(g, x, y, w, h, Theme.window(), Theme.windowBorder());
+		Draw.textShadow(g, font, title, x + 10, y + 8, Theme.text());
 		Component where = Component.translatable("pretupid.waypoints.here", WaypointsModule.shortDimension(WaypointsModule.dimension(minecraft)));
-		Draw.text(g, font, Draw.ellipsize(font, where, w - 120), x + 10, y + 19, Theme.TEXT_DIM);
+		Draw.text(g, font, Draw.ellipsize(font, where, w - 120), x + 10, y + 19, Theme.textDim());
 		Widgets.button(ui, "waypoints.done", x + w - 60, y + 6, 52, 16, Component.translatable("pretupid.ui.done"), Widgets.ButtonStyle.PRIMARY, this::onClose);
 
 		int rowY = y + 34;
@@ -110,7 +110,7 @@ public final class WaypointsScreen extends PretupidScreen {
 		scroll.begin(ui, "waypoints.list", x + 10, listY, w - 20, listH, Math.max(1, list.size()) * ROW);
 		int top = listY - scroll.offset();
 		if (list.isEmpty()) {
-			Draw.centered(g, font, Component.translatable("pretupid.waypoints.empty_screen"), x + w / 2, listY + 20, Theme.TEXT_DIM);
+			Draw.centered(g, font, Component.translatable("pretupid.waypoints.empty_screen"), x + w / 2, listY + 20, Theme.textDim());
 		}
 		for (WaypointsModule.Waypoint waypoint : list) {
 			drawRow(ui, waypoint, x + 10, top, w - 26);
@@ -119,26 +119,26 @@ public final class WaypointsScreen extends PretupidScreen {
 		scroll.end(ui, x + 10, listY, w - 20, listH);
 
 		if (status != null && System.currentTimeMillis() - statusAt < 5000L) {
-			Draw.text(g, font, Draw.ellipsize(font, status, w - 20), x + 10, y + h - 13, statusError ? Theme.DANGER : Theme.TEXT_MUTED);
+			Draw.text(g, font, Draw.ellipsize(font, status, w - 20), x + 10, y + h - 13, statusError ? Theme.danger() : Theme.textMuted());
 		}
 	}
 
 	private void drawRow(UiContext ui, WaypointsModule.Waypoint waypoint, int x, int y, int w) {
 		var g = ui.g();
 		boolean selected = waypoint.equals(editing);
-		Draw.chamfer(g, x, y, w, ROW - 2, selected ? Colors.lerp(Theme.SURFACE, Theme.accent(), 0.25f) : Theme.SURFACE);
+		Draw.box(g, x, y, w, ROW - 2, selected ? Colors.lerp(Theme.surface(), Theme.accent(), 0.25f) : Theme.surface());
 		boolean swatchHover = ui.interactive(x + 4, y + 5, 14, 14, UiContext.Handler.onClick(() -> cycleColor(waypoint)));
 		Draw.rect(g, x + 4, y + 5, 14, 14, swatchHover ? Colors.brighten(waypoint.color(), 0.2f) : waypoint.color());
 		Draw.border(g, x + 4, y + 5, 14, 14, 0x60000000);
 		if (swatchHover) {
 			ui.tooltip(Component.translatable("pretupid.waypoints.color_tooltip"));
 		}
-		int textColor = waypoint.visible() ? Theme.TEXT : Theme.TEXT_DIM;
+		int textColor = waypoint.visible() ? Theme.text() : Theme.textDim();
 		Draw.text(g, font, Draw.ellipsize(font, Component.literal(waypoint.name()), 120), x + 24, y + 3, textColor);
 		Optional<WaypointsModule.Located> located = module.locate(minecraft, waypoint);
 		String detail = waypoint.coordinates() + "  " + WaypointsModule.shortDimension(waypoint.dimension())
 			+ located.map(entry -> "  " + WaypointsModule.distanceText(entry.distance()) + (entry.converted() ? " ⇄" : "")).orElse("");
-		Draw.text(g, font, Draw.ellipsize(font, Component.literal(detail), w - 210), x + 24, y + 13, Theme.TEXT_DIM);
+		Draw.text(g, font, Draw.ellipsize(font, Component.literal(detail), w - 210), x + 24, y + 13, Theme.textDim());
 		int bx = x + w - 4;
 		bx -= 48;
 		boolean confirming = waypoint.equals(pendingDelete) && System.currentTimeMillis() - pendingDeleteAt < CONFIRM_MS;

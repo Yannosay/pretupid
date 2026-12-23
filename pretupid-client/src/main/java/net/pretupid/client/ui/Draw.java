@@ -1,24 +1,16 @@
 package net.pretupid.client.ui;
 
 import net.pretupid.client.platform.Gfx;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.pretupid.client.util.Colors;
 
 public final class Draw {
-	private static final int[][] ROUND_INSETS = new int[9][];
-
-	static {
-		for (int radius = 0; radius < ROUND_INSETS.length; radius++) {
-			int[] insets = new int[radius];
-			for (int row = 0; row < radius; row++) {
-				double dy = radius - row - 0.5;
-				insets[row] = (int) Math.round(radius - Math.sqrt(Math.max(0.0, radius * radius - dy * dy)));
-			}
-			ROUND_INSETS[radius] = insets;
-		}
-	}
+	private static final int TOOLTIP_WIDTH = 190;
 
 	private Draw() {
 	}
@@ -30,53 +22,96 @@ public final class Draw {
 		g.fill(x, y, x + w, y + h, color);
 	}
 
-	public static void chamfer(Gfx g, int x, int y, int w, int h, int color) {
-		if (w < 3 || h < 3) {
-			rect(g, x, y, w, h, color);
-			return;
-		}
-		rect(g, x + 1, y, w - 2, 1, color);
-		rect(g, x, y + 1, w, h - 2, color);
-		rect(g, x + 1, y + h - 1, w - 2, 1, color);
-	}
-
-	public static void rounded(Gfx g, int x, int y, int w, int h, int radius, int color) {
-		int r = Math.clamp(radius, 0, Math.min(Math.min(w, h) / 2, ROUND_INSETS.length - 1));
-		if (r <= 1) {
-			if (r == 1) {
-				chamfer(g, x, y, w, h, color);
-			} else {
-				rect(g, x, y, w, h, color);
-			}
-			return;
-		}
-		int[] insets = ROUND_INSETS[r];
-		for (int row = 0; row < r; row++) {
-			int inset = insets[row];
-			rect(g, x + inset, y + row, w - inset * 2, 1, color);
-			rect(g, x + inset, y + h - 1 - row, w - inset * 2, 1, color);
-		}
-		rect(g, x, y + r, w, h - r * 2, color);
+	public static void box(Gfx g, int x, int y, int w, int h, int color) {
+		rect(g, x, y, w, h, color);
 	}
 
 	public static void border(Gfx g, int x, int y, int w, int h, int color) {
-		rect(g, x + 1, y, w - 2, 1, color);
-		rect(g, x + 1, y + h - 1, w - 2, 1, color);
+		rect(g, x, y, w, 1, color);
+		rect(g, x, y + h - 1, w, 1, color);
 		rect(g, x, y + 1, 1, h - 2, color);
 		rect(g, x + w - 1, y + 1, 1, h - 2, color);
 	}
 
-	public static void glass(Gfx g, int x, int y, int w, int h, int fill, int border) {
-		chamfer(g, x, y, w, h, fill);
-		border(g, x, y, w, h, border);
-		rect(g, x + 1, y + 1, w - 2, 1, Theme.WINDOW_HIGHLIGHT);
+	public static void slab(Gfx g, int x, int y, int w, int h, int color, boolean pressed) {
+		rect(g, x, y, w, h, color);
+		rect(g, x, pressed ? y : y + h - 2, w, 2, Colors.withAlpha(0, Colors.alpha(color) / 4));
 	}
 
-	public static void shadow(Gfx g, int x, int y, int w, int h, int layers, float strength) {
-		for (int i = layers; i >= 1; i--) {
-			int alpha = Math.round(strength * 40f / i);
-			chamfer(g, x - i, y - i + 1, w + i * 2, h + i * 2, Colors.withAlpha(0, alpha));
+	public static void well(Gfx g, int x, int y, int w, int h) {
+		rect(g, x, y, w, h, Theme.input());
+		rect(g, x, y, w, 1, Colors.withAlpha(0, 90));
+	}
+
+	public static void window(Gfx g, int x, int y, int w, int h, int fill, int border) {
+		rect(g, x, y, w, h, border);
+		rect(g, x + 1, y + 1, w - 2, h - 2, fill);
+	}
+
+	public static void shadow(Gfx g, int x, int y, int w, int h, int offset, float strength) {
+		int color = Colors.withAlpha(0, Math.clamp(Math.round(strength * 105f), 0, 255));
+		rect(g, x + w, y + offset, offset, h, color);
+		rect(g, x + offset, y + h, w - offset, offset, color);
+	}
+
+	public static boolean paragraph(Gfx g, Font font, Component text, int x, int y, int maxWidth, int maxLines, int lineHeight, int color) {
+		String rest = text.getString();
+		for (int line = 0; line < maxLines && !rest.isEmpty(); line++) {
+			boolean last = line == maxLines - 1;
+			String part = rest;
+			if (font.width(rest) > maxWidth) {
+				part = last ? ellipsize(font, rest, maxWidth) : wrapAtWord(rest, font.plainSubstrByWidth(rest, maxWidth));
+				if (last) {
+					text(g, font, part, x, y + line * lineHeight, color);
+					return true;
+				}
+			}
+			text(g, font, part, x, y + line * lineHeight, color);
+			rest = rest.substring(part.length()).stripLeading();
 		}
+		return false;
+	}
+
+	public static void tooltip(Gfx g, Font font, Component text, int mouseX, int mouseY) {
+		int screenWidth = Minecraft.getInstance().getWindow().getGuiScaledWidth();
+		int screenHeight = Minecraft.getInstance().getWindow().getGuiScaledHeight();
+		List<String> lines = wrap(font, text.getString(), Math.min(TOOLTIP_WIDTH, screenWidth - 24));
+		int width = lines.stream().mapToInt(font::width).max().orElse(0) + 10;
+		int height = lines.size() * 10 + 8;
+		int x = mouseX + 10 + width > screenWidth - 4 ? mouseX - width - 6 : mouseX + 10;
+		int y = Math.clamp(mouseY - 6, 4, Math.max(4, screenHeight - height - 4));
+		x = Math.clamp(x, 4, Math.max(4, screenWidth - width - 4));
+		shadow(g, x, y, width, height, 2, 1f);
+		box(g, x, y, width, height, Theme.popup());
+		border(g, x, y, width, height, Theme.windowBorder());
+		for (int i = 0; i < lines.size(); i++) {
+			text(g, font, lines.get(i), x + 5, y + 5 + i * 10, Theme.text());
+		}
+	}
+
+	private static List<String> wrap(Font font, String text, int maxWidth) {
+		List<String> lines = new ArrayList<>();
+		for (String paragraph : text.split("\\R")) {
+			String rest = paragraph;
+			while (font.width(rest) > maxWidth) {
+				String part = wrapAtWord(rest, font.plainSubstrByWidth(rest, maxWidth));
+				lines.add(part);
+				rest = rest.substring(part.length()).stripLeading();
+			}
+			lines.add(rest);
+		}
+		return lines;
+	}
+
+	private static String wrapAtWord(String text, String fitting) {
+		if (fitting.isEmpty()) {
+			return text.substring(0, text.offsetByCodePoints(0, 1));
+		}
+		if (text.charAt(fitting.length()) == ' ') {
+			return fitting;
+		}
+		int space = fitting.lastIndexOf(' ');
+		return space > 0 ? fitting.substring(0, space) : fitting;
 	}
 
 	public static void verticalGradient(Gfx g, int x, int y, int w, int h, int top, int bottom) {

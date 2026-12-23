@@ -84,7 +84,7 @@ public final class CinematicModule extends Module {
 
 	private void notify(Component text, boolean warning) {
 		PretupidClient.get().notifications().push(Component.translatable("pretupid.module.cinematic.name"), text, Icon.item("spyglass"), null,
-			warning ? Theme.WARNING : Theme.accent(), 3000L);
+			warning ? Theme.warning() : Theme.accent(), 3000L);
 	}
 
 	@Override

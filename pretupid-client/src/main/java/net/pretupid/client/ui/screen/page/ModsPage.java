@@ -44,7 +44,7 @@ public final class ModsPage implements MenuPage {
 				entries.add(entry);
 			}
 		}
-		Draw.textShadow(g, font, Component.translatable("pretupid.mods.title", catalog.entries().size()), x, y + 5, Theme.TEXT);
+		Draw.textShadow(g, font, Component.translatable("pretupid.mods.title", catalog.entries().size()), x, y + 5, Theme.text());
 		int buttonWidth = 86;
 		Widgets.button(ui, "mods.folder", x + w - buttonWidth, y, buttonWidth, 18, Component.translatable("pretupid.mods.open_folder"), Widgets.ButtonStyle.SECONDARY,
 			() -> PlatformOpener.openFolder(catalog.modsDirectory()));
@@ -53,9 +53,9 @@ public final class ModsPage implements MenuPage {
 		int listY = y + 26;
 		if (catalog.restartRequired()) {
 			float pulse = 0.75f + 0.25f * (float) Math.sin(System.currentTimeMillis() / 300.0);
-			Draw.chamfer(g, x, listY, w, 16, Colors.withAlpha(Theme.WARNING, Math.round(40 * pulse)));
-			Draw.border(g, x, listY, w, 16, Colors.withAlpha(Theme.WARNING, 120));
-			Draw.text(g, font, Component.translatable("pretupid.mods.restart_required"), x + 6, listY + 4, Theme.WARNING);
+			Draw.box(g, x, listY, w, 16, Colors.withAlpha(Theme.warning(), Math.round(40 * pulse)));
+			Draw.border(g, x, listY, w, 16, Colors.withAlpha(Theme.warning(), 120));
+			Draw.text(g, font, Component.translatable("pretupid.mods.restart_required"), x + 6, listY + 4, Theme.warning());
 			listY += 22;
 		}
 		int listH = y + h - listY;
@@ -68,7 +68,7 @@ public final class ModsPage implements MenuPage {
 			rowY += ROW_HEIGHT + 4;
 		}
 		if (entries.isEmpty()) {
-			Draw.centered(g, font, Component.translatable("pretupid.ui.no_results"), x + w / 2, listY + 24, Theme.TEXT_DIM);
+			Draw.centered(g, font, Component.translatable("pretupid.ui.no_results"), x + w / 2, listY + 24, Theme.textDim());
 		}
 		scroll.end(ui, x, listY, w, listH);
 	}
@@ -79,17 +79,17 @@ public final class ModsPage implements MenuPage {
 		String id = "mod." + entry.id();
 		boolean hover = ui.hovered(x, y, w, ROW_HEIGHT);
 		float t = ui.animate(id + ".hover", hover ? 1f : 0f, 16f);
-		Draw.chamfer(g, x, y, w, ROW_HEIGHT, Colors.lerp(Theme.SURFACE, Theme.SURFACE_HOVER, t));
+		Draw.box(g, x, y, w, ROW_HEIGHT, Colors.lerp(Theme.surface(), Theme.surfaceHover(), t));
 		drawIcon(ui, entry, x + 7, y + 7);
 		int textX = x + 32;
 		int controlWidth = 80;
 		int textWidth = w - 32 - controlWidth;
-		int nameColor = entry.enabledOnDisk() ? Theme.TEXT : Theme.TEXT_DIM;
+		int nameColor = entry.enabledOnDisk() ? Theme.text() : Theme.textDim();
 		Component name = Draw.ellipsize(font, Component.literal(entry.name()), textWidth - font.width(entry.version()) - 6);
 		Draw.text(g, font, name, textX, y + 6, nameColor);
-		Draw.text(g, font, entry.version(), textX + font.width(name) + 5, y + 6, Theme.TEXT_DIM);
+		Draw.text(g, font, entry.version(), textX + font.width(name) + 5, y + 6, Theme.textDim());
 		String description = entry.description().isBlank() ? entry.id() : entry.description().replace('\n', ' ');
-		Draw.text(g, font, Draw.ellipsize(font, description, textWidth), textX, y + 18, Theme.TEXT_MUTED);
+		Draw.text(g, font, Draw.ellipsize(font, description, textWidth), textX, y + 18, Theme.textMuted());
 		if (hover && ui.mouseX() > textX && ui.mouseX() < x + w - controlWidth && !entry.authors().isBlank()) {
 			ui.tooltip(Component.translatable("pretupid.mods.by", entry.authors()));
 		}
@@ -97,7 +97,7 @@ public final class ModsPage implements MenuPage {
 		if (entry.toggleable()) {
 			Widgets.toggle(ui, id, x + w - 28, y + 11, entry.enabledOnDisk(), () -> catalog.setEnabled(entry, !entry.enabledOnDisk()));
 			if (entry.restartRequired()) {
-				Draw.text(g, font, Component.translatable("pretupid.mods.pending"), controlX, y + 12, Theme.WARNING);
+				Draw.text(g, font, Component.translatable("pretupid.mods.pending"), controlX, y + 12, Theme.warning());
 			}
 		} else {
 			Component chip = switch (entry.lock()) {
@@ -106,8 +106,8 @@ public final class ModsPage implements MenuPage {
 				default -> Component.translatable("pretupid.mods.builtin");
 			};
 			int chipWidth = font.width(chip) + 8;
-			Draw.chamfer(g, x + w - chipWidth - 4, y + 10, chipWidth, 12, Theme.SURFACE_ACTIVE);
-			Draw.text(g, font, chip, x + w - chipWidth, y + 12, Theme.TEXT_MUTED);
+			Draw.box(g, x + w - chipWidth - 4, y + 10, chipWidth, 12, Theme.surfaceActive());
+			Draw.text(g, font, chip, x + w - chipWidth, y + 12, Theme.textMuted());
 		}
 		entry.homepage().ifPresent(uri -> {
 			if (hover) {
@@ -130,7 +130,7 @@ public final class ModsPage implements MenuPage {
 		}
 		int hue = Math.floorMod(entry.id().hashCode(), 360);
 		int color = Colors.hsv(hue / 360f, 0.45f, 0.75f);
-		Draw.chamfer(g, x, y, 18, 18, entry.enabledOnDisk() ? color : Colors.multiplyAlpha(color, 0.5f));
+		Draw.box(g, x, y, 18, 18, entry.enabledOnDisk() ? color : Colors.multiplyAlpha(color, 0.5f));
 		String letter = entry.name().isEmpty() ? "?" : entry.name().substring(0, 1).toUpperCase(java.util.Locale.ROOT);
 		Draw.text(g, ui.font(), letter, x + 9 - ui.font().width(letter) / 2, y + 5, 0xFFFFFFFF);
 	}
