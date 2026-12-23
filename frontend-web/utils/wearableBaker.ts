@@ -62,6 +62,7 @@ export interface BakedWearable {
 
 const MAX_TEXTURE_SIZE = 512
 const PADDING = 1
+const DENSITY = 2
 const FACE_LIGHT = { top: 1.12, bottom: 0.72, east: 0.86, north: 1, west: 0.86, south: 0.94 } as const
 type Face = keyof typeof FACE_LIGHT
 
@@ -148,27 +149,41 @@ function parseHex(color: string | undefined, fallback: number): number {
   return color && /^#[0-9A-Fa-f]{6}$/.test(color) ? Number.parseInt(color.slice(1), 16) : fallback
 }
 
-function paintFace(data: ImageData, box: PreviewBox, face: Face, left: number, top: number, width: number, height: number) {
+function paintFace(data: ImageData, box: PreviewBox, face: Face, left: number, top: number, width: number, height: number, density: number) {
   const pattern = box.pattern ?? 'solid'
   const base = parseHex(box.color, 0xffffff)
   const accent = parseHex(box.accent, base)
-  for (let fy = 0; fy < height; fy++) {
-    for (let fx = 0; fx < width; fx++) {
-      const px = left + fx
-      const py = top + fy
+  const vertical = face !== 'top' && face !== 'bottom'
+  const texelsWide = width * density
+  const texelsHigh = height * density
+  const outlined = density > 1 && width >= 2 && height >= 2 && pattern !== 'rim'
+  for (let ty = 0; ty < texelsHigh; ty++) {
+    for (let tx = 0; tx < texelsWide; tx++) {
+      const px = left * density + tx
+      const py = top * density + ty
       if (px >= data.width || py >= data.height) {
         continue
       }
+      const fx = Math.floor(tx / density)
+      const fy = Math.floor(ty / density)
       const value = hash(px, py)
-      const color = useAccent(pattern, face, fx, fy, width, height, value) ? accent : base
+      const color = useAccent(pattern, face, fx, fy, width, height, hash(left + fx, top + fy)) ? accent : base
       let light = 1
       if (pattern !== 'glow') {
         light = FACE_LIGHT[face]
-        const edge = width > 2 && height > 2 && (fx === 0 || fy === 0 || fx === width - 1 || fy === height - 1)
-        if (edge && pattern !== 'rim') {
+        if (vertical && texelsHigh > 1) {
+          light *= 1.07 - (0.16 * ty) / (texelsHigh - 1)
+        }
+        if (face === 'top' && (tx === 0 || ty === 0) && density > 1) {
+          light *= 1.08
+        }
+        const edge = tx === 0 || ty === 0 || tx === texelsWide - 1 || ty === texelsHigh - 1
+        if (outlined && edge) {
+          light *= 0.78
+        } else if (density === 1 && width > 2 && height > 2 && edge && pattern !== 'rim') {
           light *= 0.88
         }
-        light *= 1 + ((value & 7) - 3.5) * 0.008
+        light *= 1 + ((value & 7) - 3.5) * 0.012
       }
       const index = (py * data.width + px) * 4
       data.data[index] = Math.min(255, Math.round(((color >> 16) & 0xff) * light))
@@ -179,16 +194,16 @@ function paintFace(data: ImageData, box: PreviewBox, face: Face, left: number, t
   }
 }
 
-function paint(data: ImageData, u: number, v: number, box: PreviewBox) {
+function paint(data: ImageData, u: number, v: number, box: PreviewBox, density: number) {
   const w = ceil(box.size[0])
   const h = ceil(box.size[1])
   const d = ceil(box.size[2])
-  paintFace(data, box, 'top', u + d, v, w, d)
-  paintFace(data, box, 'bottom', u + d + w, v, w, d)
-  paintFace(data, box, 'east', u, v + d, d, h)
-  paintFace(data, box, 'north', u + d, v + d, w, h)
-  paintFace(data, box, 'west', u + d + w, v + d, d, h)
-  paintFace(data, box, 'south', u + 2 * d + w, v + d, w, h)
+  paintFace(data, box, 'top', u + d, v, w, d, density)
+  paintFace(data, box, 'bottom', u + d + w, v, w, d, density)
+  paintFace(data, box, 'east', u, v + d, d, h, density)
+  paintFace(data, box, 'north', u + d, v + d, w, h, density)
+  paintFace(data, box, 'west', u + d + w, v + d, d, h, density)
+  paintFace(data, box, 'south', u + 2 * d + w, v + d, w, h, density)
 }
 
 function nextPowerOfTwo(value: number): number {
@@ -301,16 +316,17 @@ export function bakeWearable(model: PreviewModel, uploaded: HTMLImageElement | n
   }
   height = Math.max(16, nextPowerOfTwo(Math.max(1, height)))
   const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
+  const density = textured ? 1 : DENSITY
+  canvas.width = width * density
+  canvas.height = height * density
   const context = canvas.getContext('2d')!
   if (textured) {
     context.drawImage(uploaded!, 0, 0)
   }
-  const data = context.getImageData(0, 0, width, height)
+  const data = context.getImageData(0, 0, canvas.width, canvas.height)
   for (const box of painted) {
     const [u, v] = layout.get(box)!
-    paint(data, u, v, box)
+    paint(data, u, v, box, density)
   }
   context.putImageData(data, 0, 0)
   return { canvas, width, height, nodes: bakeNodes(model.nodes, layout, width, height) }

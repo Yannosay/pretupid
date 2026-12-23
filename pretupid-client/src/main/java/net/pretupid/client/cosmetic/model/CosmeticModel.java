@@ -10,12 +10,16 @@ import net.minecraft.util.Mth;
 import net.pretupid.client.cosmetic.EmotePoses;
 
 public final class CosmeticModel extends HumanoidModel<AvatarRenderState> {
+	private static final float HEAD_HEIGHT = 8f;
+	private static final float NAMETAG_GAP = 3f;
+	private static final float MAX_NAMETAG_LIFT = 0.75f;
 	private static final float DEGREES = (float) (Math.PI / 180.0);
 
 	private record Animated(ModelPart part, List<Shape.Channel> channels) {
 	}
 
 	private final List<Animated> animated = new ArrayList<>();
+	private final float nametagLift;
 
 	public CosmeticModel(ModelPart root, Shape shape) {
 		super(root, RenderTypes::entityCutout);
@@ -24,9 +28,14 @@ public final class CosmeticModel extends HumanoidModel<AvatarRenderState> {
 			case BODY -> body;
 			case ROOT -> root;
 		};
+		nametagLift = shape.anchor() == Shape.Anchor.HEAD ? Math.clamp((-shape.highestPoint() - HEAD_HEIGHT - NAMETAG_GAP) / 16f, 0f, MAX_NAMETAG_LIFT) : 0f;
 		for (Shape.Node node : shape.nodes()) {
 			index(anchor, node);
 		}
+	}
+
+	public float nametagLift() {
+		return nametagLift;
 	}
 
 	private void index(ModelPart parent, Shape.Node node) {
