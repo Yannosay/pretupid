@@ -27,6 +27,7 @@
   --edge-radius: 0px;
   --font-pixel: 'Jersey 10', 'Monocraft', 'Courier New', monospace;
   --pixel-scale: 1;
+  --pixel-leading: 0.88;
   --font-body: 'Onest', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-ui: var(--font-body);
   --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
@@ -171,23 +172,27 @@
 :root[data-font='minecraft'] {
   --font-pixel: 'Monocraft Display', 'Monocraft', 'Courier New', monospace;
   --pixel-scale: 0.62;
+  --pixel-leading: 1.15;
 }
 
 :root[data-font='press-start'] {
   --font-pixel: 'Press Start 2P', 'Courier New', monospace;
   --font-body: 'VT323', 'Courier New', monospace;
   --pixel-scale: 0.5;
+  --pixel-leading: 1.15;
 }
 
 :root[data-font='clean'] {
   --font-pixel: var(--font-body);
   --pixel-scale: 0.66;
+  --pixel-leading: 1.15;
 }
 
 :root[data-font='custom'] {
   --font-pixel: 'PretupidCustom', 'Monocraft', monospace;
   --font-body: 'PretupidCustom', 'Monocraft', monospace;
   --pixel-scale: 0.62;
+  --pixel-leading: 1.15;
 }
 
 :root[data-theme='light'] .brand-wordmark {

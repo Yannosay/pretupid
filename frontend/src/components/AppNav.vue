@@ -12,6 +12,7 @@
         :to="item.to"
         class="nav__link"
         :class="{ 'nav__link--active': isActive(item.to) }"
+        :aria-label="item.label"
         :aria-current="isActive(item.to) ? 'page' : undefined"
       >
         <AppIcon :name="item.icon" :size="side ? 20 : 17" />
@@ -189,6 +190,7 @@ async function logout() {
     display: flex;
     flex: 1;
     min-width: 0;
+    container: nav-links / inline-size;
   }
 
   .nav__link {
@@ -215,7 +217,7 @@ async function logout() {
   flex-direction: column;
   align-items: stretch;
   gap: 0.75rem;
-  width: 88px;
+  width: 5.5rem;
   padding: 0.85rem 0 0.75rem;
   overflow: hidden auto;
   box-shadow: inset -2px 0 0 var(--border-color);
@@ -269,14 +271,6 @@ async function logout() {
 @media (max-width: 1080px) {
   .nav--top {
     gap: 0.9rem;
-
-    .nav__link .app-icon {
-      display: none;
-    }
-
-    .nav__link {
-      padding: 0 0.75rem;
-    }
   }
 }
 
@@ -285,11 +279,30 @@ async function logout() {
     .nav__brand {
       display: none;
     }
+  }
+}
 
-    .nav__link {
-      padding: 0 0.6rem;
-      font-size: 0.86rem;
+@container nav-links (max-width: 41.5rem) {
+  .nav--top .nav__link {
+    padding: 0 0.75rem;
+
+    .app-icon {
+      display: none;
     }
+  }
+}
+
+@container nav-links (max-width: 30rem) {
+  .nav--top .nav__link {
+    padding: 0 1.1rem;
+
+    .app-icon {
+      display: block;
+    }
+  }
+
+  .nav--top .nav__label {
+    display: none;
   }
 }
 </style>

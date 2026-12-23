@@ -217,9 +217,15 @@ async function duplicate() {
 .instance-card__footer {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.4rem 0.75rem;
   margin-top: auto;
+
+  .instance-card__meta {
+    flex: 1 1 4.8rem;
+    text-align: right;
+  }
 }
 
 .instance-card--running {
@@ -260,7 +266,7 @@ async function duplicate() {
   }
 
   .instance-card__footer {
-    flex-direction: row-reverse;
+    flex-flow: row-reverse nowrap;
     order: 2;
     margin: 0;
   }

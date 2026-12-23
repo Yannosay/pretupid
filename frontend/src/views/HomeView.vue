@@ -324,7 +324,7 @@ watch(() => (featured.value ? setup.revision(featured.value.id) : 0), refreshPro
 
 .home__title {
   font-size: calc(clamp(3.2rem, 6.4vw, 5.6rem) * var(--pixel-scale));
-  line-height: 0.88;
+  line-height: var(--pixel-leading);
 }
 
 .home__title--instance {
