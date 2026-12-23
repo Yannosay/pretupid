@@ -15,7 +15,7 @@
           <h3 class="home__spotlight-title">{{ spotlight.title }}</h3>
           <p v-for="line in spotlight.text" :key="line" class="home__spotlight-text">{{ line }}</p>
         </div>
-        <img :src="spotlight.image" :alt="spotlight.alt" :width="spotlight.width" :height="spotlight.height" loading="lazy" class="home__shot" />
+        <component :is="spotlight.demo" class="home__demo" />
       </div>
     </section>
 
@@ -42,7 +42,7 @@
       </header>
       <div class="home__gallery-grid">
         <figure v-for="shot in screenshots" :key="shot.src" class="home__figure">
-          <img :src="shot.src" :alt="shot.alt" width="1600" height="900" loading="lazy" class="home__shot" />
+          <img :src="shot.src" :alt="shot.alt" width="1728" height="1080" loading="lazy" class="home__shot home__shot--window" />
           <figcaption class="home__caption">
             <strong>{{ shot.title }}</strong>
             <span>{{ shot.text }}</span>
@@ -82,6 +82,7 @@
 </template>
 
 <script setup lang="ts">
+import { CrashFinderDemo, SandboxDemo, SnapshotDemo } from '#components'
 import { highlightedFeatures } from '~/composables/features'
 
 const spotlights = [
@@ -91,30 +92,21 @@ const spotlights = [
       'Mods are programs, and a bad one can read your files, passwords and saved logins. Sandbox Mode (beta) runs Minecraft in a Windows AppContainer, so mods only reach the instance they belong to.',
       'Turn it on per instance in its settings. Windows only for now.'
     ],
-    image: '/screenshots/launcher-sandbox.webp',
-    alt: 'The Sandbox Mode switch in the settings of an instance',
-    width: 1600,
-    height: 900
+    demo: SandboxDemo
   },
   {
     title: 'An update broke it? Go back',
     text: [
       'Pretupid takes a snapshot of your mods and configs before it updates them. Restore any of them and the instance is back to how it was, worlds untouched.'
     ],
-    image: '/screenshots/launcher-snapshots.webp',
-    alt: 'The list of snapshots of an instance',
-    width: 1600,
-    height: 900
+    demo: SnapshotDemo
   },
   {
     title: 'Find the mod that crashes your game',
     text: [
       'Pretupid checks for missing dependencies, duplicates and mods for the wrong version. If nothing stands out, it switches off half of your mods at a time and asks if the game still crashes, until one is left.'
     ],
-    image: '/screenshots/launcher-diagnose.webp',
-    alt: 'The Diagnose tab of an instance with the problems it found',
-    width: 1600,
-    height: 900
+    demo: CrashFinderDemo
   }
 ]
 
@@ -214,6 +206,10 @@ const faqItems = [
   align-items: center;
   gap: 1.5rem 3.5rem;
 
+  &:nth-of-type(odd) {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+
   &:nth-of-type(odd) .home__spotlight-copy {
     order: 1;
   }
@@ -249,17 +245,18 @@ const faqItems = [
 
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .home__spotlight .home__shot {
+    .home__demo,
+    .home__gallery .home__shot {
       animation: home-shot linear both;
       animation-timeline: view();
-      animation-range: entry 0% cover 40%;
+      animation-range: entry 0% cover 30%;
     }
   }
 }
 
 @keyframes home-shot {
   from {
-    transform: scale(0.88);
+    transform: translateY(4rem) scale(0.94);
   }
 }
 
@@ -275,13 +272,12 @@ const faqItems = [
 
 .home__gallery-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
-  gap: 2rem;
+  gap: 4.5rem;
 }
 
 .home__figure {
   display: flex;
-  flex-direction: column;
+  flex-direction: column-reverse;
   gap: 1.25rem;
   margin: 0;
 }
@@ -292,6 +288,10 @@ const faqItems = [
   color: var(--text-secondary);
 
   strong {
+    font-family: var(--font-pixel);
+    font-size: calc(2.5rem * var(--pixel-scale));
+    font-weight: 400;
+    line-height: 1.2;
     color: var(--text-primary);
   }
 }
@@ -350,6 +350,7 @@ const faqItems = [
   }
 
   .home__spotlight,
+  .home__spotlight:nth-of-type(odd),
   .home__trust,
   .home__faq {
     grid-template-columns: minmax(0, 1fr);
@@ -361,6 +362,12 @@ const faqItems = [
 
   .home__trust {
     padding: 1.5rem;
+  }
+
+  .home__shot--window {
+    height: 30rem;
+    object-fit: cover;
+    object-position: left top;
   }
 }
 </style>

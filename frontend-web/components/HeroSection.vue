@@ -2,7 +2,7 @@
   <section class="hero">
     <div ref="worldRef" class="hero__world" aria-hidden="true">
       <ClientOnly>
-        <PixelScenery seed="pretupid-website" :parallax="scroll" />
+        <PixelScenery seed="pretupid-website" :parallax="scroll" :time="time" />
       </ClientOnly>
     </div>
 
@@ -32,6 +32,10 @@
       </nav>
     </div>
 
+    <button type="button" class="hero__time" aria-label="Change the time of day" title="Change the time of day" @click="nextTime">
+      <SiteIcon name="clock" :size="20" />
+    </button>
+
     <div class="hero__window">
       <img
         src="/screenshots/launcher-home.webp"
@@ -54,6 +58,22 @@ const { openLauncher } = useLauncherBridge()
 const { primary, others } = useLauncherDownloads()
 const worldRef = ref<HTMLElement | null>(null)
 const scroll = useParallax(worldRef)
+
+const TIMES = ['dawn', 'day', 'dusk', 'night'] as const
+const DAWN_HOUR = 5
+const time = ref<(typeof TIMES)[number] | null>(null)
+
+function currentTime(): number {
+  const hour = new Date().getHours()
+  if (hour < DAWN_HOUR || hour >= 21) return 3
+  if (hour < 9) return 0
+  return hour < 17 ? 1 : 2
+}
+
+function nextTime() {
+  const index = time.value ? TIMES.indexOf(time.value) : currentTime()
+  time.value = TIMES[(index + 1) % TIMES.length]!
+}
 </script>
 
 <style scoped lang="scss">
@@ -138,6 +158,32 @@ const scroll = useParallax(worldRef)
 
   &:hover {
     text-decoration-color: currentColor;
+  }
+}
+
+.hero__time {
+  position: absolute;
+  right: calc(50% - 50vw + 1.5rem);
+  bottom: 1.5rem;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--hero-ink);
+  background-color: rgba(20, 15, 38, 0.7);
+  border: none;
+  border-radius: var(--edge-radius);
+  cursor: pointer;
+
+  &:hover {
+    background-color: rgba(20, 15, 38, 0.95);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hero-ink);
+    outline-offset: 2px;
   }
 }
 

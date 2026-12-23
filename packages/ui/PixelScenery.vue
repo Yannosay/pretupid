@@ -60,11 +60,14 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
-const props = withDefaults(defineProps<{ seed?: string; moving?: boolean; parallax?: number; fade?: boolean }>(), {
+type Phase = 'dawn' | 'day' | 'dusk' | 'night'
+
+const props = withDefaults(defineProps<{ seed?: string; moving?: boolean; parallax?: number; fade?: boolean; time?: Phase | null }>(), {
   seed: 'pretupid',
   moving: true,
   parallax: 0,
-  fade: true
+  fade: true,
+  time: null
 })
 
 const SKY_DEPTH = 0.55
@@ -82,8 +85,6 @@ const COLUMNS = WIDTH / BLOCK
 const DRIFT_SECONDS = [420, 280, 180, 120]
 const uid = Math.random().toString(36).slice(2, 8)
 
-type Phase = 'dawn' | 'day' | 'dusk' | 'night'
-
 const hour = ref(new Date().getHours())
 let timer: number | null = null
 
@@ -98,6 +99,7 @@ onBeforeUnmount(() => {
 })
 
 const phase = computed<Phase>(() => {
+  if (props.time) return props.time
   const h = hour.value
   if (h >= 5 && h < 9) return 'dawn'
   if (h >= 9 && h < 17) return 'day'
@@ -247,6 +249,21 @@ const orb = computed(() => {
 
 .scenery__layer {
   animation: scenery-pan linear infinite;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scenery__svg stop {
+    transition: stop-color 1.8s ease-in-out;
+  }
+
+  .scenery__layer path,
+  .scenery__clouds rect {
+    transition: fill 1.8s ease-in-out;
+  }
+
+  .scenery__orb rect {
+    transition: x 1.8s ease-in-out, y 1.8s ease-in-out, fill 1.8s ease-in-out;
+  }
 }
 
 .scenery__stars rect {
