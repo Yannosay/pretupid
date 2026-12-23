@@ -131,7 +131,7 @@ export function defaultGlobalSettings(): GlobalSettings {
     show_snapshots: false,
     auto_update_enabled: true,
     hide_while_playing: false,
-    backup_worlds: true,
+    backup_worlds: false,
     sandbox_new_instances: false
   }
 }

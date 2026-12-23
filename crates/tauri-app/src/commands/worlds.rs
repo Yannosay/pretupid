@@ -150,9 +150,7 @@ fn add_folder(
     root: &Path,
     dir: &Path,
 ) -> Result<(), String> {
-    let options = zip::write::SimpleFileOptions::default()
-        .compression_method(zip::CompressionMethod::Deflated)
-        .large_file(true);
+    let options = zip::write::SimpleFileOptions::default().large_file(true);
     for entry in std::fs::read_dir(dir).map_err(|e| e.to_string())? {
         let entry = entry.map_err(|e| e.to_string())?;
         let kind = entry.file_type().map_err(|e| e.to_string())?;
@@ -170,8 +168,12 @@ fn add_folder(
         } else if kind.is_file() && entry.file_name() != SESSION_LOCK {
             let mut file =
                 std::fs::File::open(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+            let method = match path.extension().and_then(|e| e.to_str()) {
+                Some("mca" | "mcc" | "dat" | "dat_old" | "png") => zip::CompressionMethod::Stored,
+                _ => zip::CompressionMethod::Deflated,
+            };
             writer
-                .start_file(relative, options)
+                .start_file(relative, options.compression_method(method))
                 .map_err(|e| e.to_string())?;
             let mut buffer = vec![0u8; 256 * 1024];
             loop {

@@ -1,5 +1,5 @@
 use std::collections::{HashMap, HashSet};
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 use pretupid_core::instance::{
     is_safe_file_name, Instance, InstanceMod, NewInstanceMod, UpdateInstanceRequest,
@@ -14,10 +14,17 @@ use crate::state::AppState;
 
 const AUTOMATIC_KEPT: usize = 10;
 const CONFIG_FOLDER: &str = "config";
+const MAX_CONFIG_FILE_BYTES: u64 = 8 * 1024 * 1024;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct SnapshotFile {
     entry: InstanceMod,
+    sha1: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+struct ConfigFile {
+    path: String,
     sha1: String,
 }
 
@@ -31,7 +38,7 @@ struct Snapshot {
     mod_loader: String,
     loader_version: Option<String>,
     files: Vec<SnapshotFile>,
-    has_config: bool,
+    config: Option<Vec<ConfigFile>>,
 }
 
 #[derive(Debug, Serialize)]
@@ -67,10 +74,6 @@ impl Store {
         self.root.join(format!("{id}.json"))
     }
 
-    fn config(&self, id: &str) -> PathBuf {
-        self.root.join("config").join(id)
-    }
-
     fn list(&self) -> Vec<Snapshot> {
         let mut snapshots: Vec<Snapshot> = std::fs::read_dir(&self.root)
             .map(|entries| {
@@ -96,9 +99,55 @@ impl Store {
         std::fs::rename(&partial, &target).map_err(|e| e.to_string())
     }
 
+    fn keep_config(&self, config: &Path) -> Result<Vec<ConfigFile>, String> {
+        config_files(config)?
+            .into_iter()
+            .map(|path| {
+                let source = config.join(&path);
+                let sha1 = util::sha1_file_blocking(&source)
+                    .and_then(|sha1| self.keep_object(&source, &sha1).map(|_| sha1))
+                    .map_err(|e| format!("Could not store config/{path}: {e}"))?;
+                Ok(ConfigFile { path, sha1 })
+            })
+            .collect()
+    }
+
+    fn restore_config(&self, files: &[ConfigFile], config: &Path) -> Result<(), String> {
+        let wanted: HashSet<&str> = files.iter().map(|f| f.path.as_str()).collect();
+        for path in config_files(config)? {
+            if !wanted.contains(path.as_str()) {
+                std::fs::remove_file(config.join(&path))
+                    .map_err(|e| format!("Could not remove config/{path}: {e}"))?;
+                Path::new(&path)
+                    .ancestors()
+                    .skip(1)
+                    .filter(|folder| !folder.as_os_str().is_empty())
+                    .take_while(|folder| std::fs::remove_dir(config.join(folder)).is_ok())
+                    .for_each(drop);
+            }
+        }
+        for file in files.iter().filter(|f| is_inside(&f.path)) {
+            let target = config.join(&file.path);
+            if let Ok(meta) = std::fs::metadata(&target) {
+                if meta.is_dir() {
+                    let _ = std::fs::remove_dir(&target);
+                } else if meta.len() > MAX_CONFIG_FILE_BYTES
+                    || util::sha1_file_blocking(&target).is_ok_and(|sha1| sha1 == file.sha1)
+                {
+                    continue;
+                }
+            }
+            target
+                .parent()
+                .map_or(Ok(()), std::fs::create_dir_all)
+                .and_then(|_| std::fs::copy(self.object(&file.sha1), &target))
+                .map_err(|e| format!("Could not restore config/{}: {e}", file.path))?;
+        }
+        Ok(())
+    }
+
     fn remove(&self, id: &str) {
         let _ = std::fs::remove_file(self.manifest(id));
-        let _ = std::fs::remove_dir_all(self.config(id));
         self.collect_garbage();
     }
 
@@ -112,7 +161,6 @@ impl Store {
             .collect();
         for id in &stale {
             let _ = std::fs::remove_file(self.manifest(id));
-            let _ = std::fs::remove_dir_all(self.config(id));
         }
         if !stale.is_empty() {
             self.collect_garbage();
@@ -123,8 +171,10 @@ impl Store {
         let used: HashSet<String> = self
             .list()
             .into_iter()
-            .flat_map(|s| s.files)
-            .map(|f| f.sha1)
+            .flat_map(|s| {
+                let config = s.config.into_iter().flatten().map(|f| f.sha1);
+                s.files.into_iter().map(|f| f.sha1).chain(config)
+            })
             .collect();
         if let Ok(entries) = std::fs::read_dir(self.root.join("objects")) {
             for entry in entries.flatten() {
@@ -134,6 +184,44 @@ impl Store {
             }
         }
     }
+}
+
+fn is_inside(path: &str) -> bool {
+    !path.is_empty()
+        && Path::new(path)
+            .components()
+            .all(|c| matches!(c, Component::Normal(_)))
+}
+
+fn config_files(config: &Path) -> Result<Vec<String>, String> {
+    let mut found = Vec::new();
+    let mut pending = vec![String::new()];
+    while let Some(folder) = pending.pop() {
+        let dir = config.join(&folder);
+        if !dir.is_dir() {
+            continue;
+        }
+        for entry in std::fs::read_dir(&dir).map_err(|e| e.to_string())? {
+            let entry = entry.map_err(|e| e.to_string())?;
+            let meta = entry.metadata().map_err(|e| e.to_string())?;
+            let name = match entry.file_name().into_string() {
+                Ok(name) if !meta.is_symlink() => name,
+                _ => continue,
+            };
+            let path = if folder.is_empty() {
+                name
+            } else {
+                format!("{folder}/{name}")
+            };
+            if meta.is_dir() {
+                pending.push(path);
+            } else if meta.len() <= MAX_CONFIG_FILE_BYTES {
+                found.push(path);
+            }
+        }
+    }
+    found.sort();
+    Ok(found)
 }
 
 async fn present_files(
@@ -177,7 +265,7 @@ pub async fn take(
         mod_loader: instance.mod_loader.as_str().to_string(),
         loader_version: instance.loader_version.clone(),
         files: files.iter().map(|(file, _)| file.clone()).collect(),
-        has_config: false,
+        config: None,
     };
     tokio::task::spawn_blocking(move || {
         std::fs::create_dir_all(&store.root).map_err(|e| e.to_string())?;
@@ -187,8 +275,7 @@ pub async fn take(
                 .map_err(|e| format!("Could not store {}: {e}", file.entry.title))?;
         }
         if config.is_dir() {
-            util::copy_dir_recursive(&config, &store.config(&snapshot.id), &[])?;
-            snapshot.has_config = true;
+            snapshot.config = Some(store.keep_config(&config)?);
         }
         let data = serde_json::to_vec(&snapshot).map_err(|e| e.to_string())?;
         let partial = store.manifest(&snapshot.id).with_extension("part");
@@ -318,6 +405,14 @@ pub async fn restore_snapshot(
             ));
         }
     }
+    for file in snapshot.config.iter().flatten() {
+        if !store.object(&file.sha1).exists() {
+            return Err(format!(
+                "config/{} is missing from this snapshot, so nothing was changed.",
+                file.path
+            ));
+        }
+    }
     take(&state, &instance, "Before restoring a snapshot", true).await?;
 
     for (file, path) in present_files(&state, &instance).await? {
@@ -370,22 +465,14 @@ pub async fn restore_snapshot(
             .map_err(|e| e.to_string())?;
     }
 
-    if snapshot.has_config {
-        let source = store.config(&snapshot.id);
+    if let Some(files) = snapshot.config.clone() {
         let config = state
             .profiles_dir
             .join(&instance.folder_name)
             .join(CONFIG_FOLDER);
-        tokio::task::spawn_blocking(move || {
-            let staging = config.with_file_name(format!(".config-{}", Uuid::new_v4()));
-            util::copy_dir_recursive(&source, &staging, &[])?;
-            if config.exists() {
-                std::fs::remove_dir_all(&config).map_err(|e| e.to_string())?;
-            }
-            std::fs::rename(&staging, &config).map_err(|e| e.to_string())
-        })
-        .await
-        .map_err(|e| e.to_string())??;
+        tokio::task::spawn_blocking(move || store.restore_config(&files, &config))
+            .await
+            .map_err(|e| e.to_string())??;
     }
 
     state
@@ -445,7 +532,7 @@ mod tests {
                 entry: entry("sodium", "Sodium"),
                 sha1: sha1.to_string(),
             }],
-            has_config: false,
+            config: None,
         }
     }
 
@@ -475,6 +562,59 @@ mod tests {
         assert!(!store.object("hash1").exists());
         assert!(!store.object("hash2").exists());
         assert!(store.object("hash3").exists());
+    }
+
+    #[test]
+    fn configs_are_stored_once_and_restored_without_touching_large_files() {
+        let root = tempfile::tempdir().unwrap();
+        let store = Store {
+            root: root.path().join("store"),
+        };
+        let config = root.path().join("config");
+        std::fs::create_dir_all(config.join("mod/deep")).unwrap();
+        std::fs::write(config.join("options.json"), "one").unwrap();
+        std::fs::write(config.join("mod/deep/a.toml"), "same").unwrap();
+        std::fs::write(config.join("mod/copy.toml"), "same").unwrap();
+        let movie = vec![7u8; MAX_CONFIG_FILE_BYTES as usize + 1];
+        std::fs::write(config.join("mod/movie.mp4"), &movie).unwrap();
+
+        let files = store.keep_config(&config).unwrap();
+        let paths: Vec<&str> = files.iter().map(|f| f.path.as_str()).collect();
+        assert_eq!(paths, ["mod/copy.toml", "mod/deep/a.toml", "options.json"]);
+        assert_eq!(
+            std::fs::read_dir(store.root.join("objects"))
+                .unwrap()
+                .count(),
+            2
+        );
+
+        std::fs::write(config.join("options.json"), "two").unwrap();
+        std::fs::write(config.join("new.json"), "new").unwrap();
+        std::fs::create_dir_all(config.join("other/deep")).unwrap();
+        std::fs::write(config.join("other/deep/new.json"), "new").unwrap();
+        std::fs::remove_dir_all(config.join("mod/deep")).unwrap();
+        std::fs::write(config.join("mod/deep"), "now a file").unwrap();
+        std::fs::remove_file(config.join("mod/copy.toml")).unwrap();
+        std::fs::create_dir(config.join("mod/copy.toml")).unwrap();
+        std::fs::write(config.join("later.mp4"), &movie).unwrap();
+        store.restore_config(&files, &config).unwrap();
+
+        assert_eq!(store.keep_config(&config).unwrap(), files);
+        assert_eq!(std::fs::read(config.join("mod/movie.mp4")).unwrap(), movie);
+        assert!(config.join("later.mp4").exists());
+        assert!(!config.join("new.json").exists());
+        assert!(!config.join("other").exists());
+    }
+
+    #[test]
+    fn config_paths_cannot_leave_the_folder() {
+        assert!(is_inside("a/b.toml"));
+        for path in ["", "../a", "a/../../b", "/a", "C:/a"] {
+            assert!(
+                !is_inside(path) || cfg!(not(windows)) && path == "C:/a",
+                "{path}"
+            );
+        }
     }
 
     #[test]

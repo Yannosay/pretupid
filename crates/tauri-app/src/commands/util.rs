@@ -79,16 +79,18 @@ pub fn is_modrinth_pack_host(url: &str) -> bool {
     }
 }
 
+pub fn sha1_file_blocking(path: &Path) -> Result<String, String> {
+    let mut file = std::fs::File::open(path).map_err(|e| e.to_string())?;
+    let mut hasher = Sha1::new();
+    std::io::copy(&mut file, &mut hasher).map_err(|e| e.to_string())?;
+    Ok(format!("{:x}", hasher.finalize()))
+}
+
 pub async fn sha1_file(path: &Path) -> Result<String, String> {
     let path = path.to_path_buf();
-    tokio::task::spawn_blocking(move || {
-        let mut file = std::fs::File::open(&path).map_err(|e| e.to_string())?;
-        let mut hasher = Sha1::new();
-        std::io::copy(&mut file, &mut hasher).map_err(|e| e.to_string())?;
-        Ok(format!("{:x}", hasher.finalize()))
-    })
-    .await
-    .map_err(|e| e.to_string())?
+    tokio::task::spawn_blocking(move || sha1_file_blocking(&path))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 pub async fn hashes_of_file(path: &Path) -> Result<(String, String, u64), String> {
