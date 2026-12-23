@@ -237,6 +237,7 @@ const faqItems = [
 
 .home__shot {
   display: block;
+  background-color: var(--bg-secondary);
   width: 100%;
   height: auto;
   border-radius: var(--edge-radius);
