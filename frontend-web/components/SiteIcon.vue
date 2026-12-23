@@ -51,13 +51,20 @@ export type SiteIconName =
   | 'video'
   | 'image'
   | 'smile'
+  | 'close'
+  | 'plus'
+  | 'minus'
+  | 'arrow-up'
+  | 'sliders'
+  | 'play'
+  | 'pause'
 
 const props = withDefaults(defineProps<{ name: SiteIconName; size?: number }>(), { size: 24 })
 
 const ICONS: Record<SiteIconName, string[]> = {
   bolt: ['M13 2L4 14h7l-1 8 9-12h-7z'],
   box: ['M3 7l9-4 9 4-9 4z', 'M3 7v10l9 4 9-4V7', 'M12 11v10'],
-  puzzle: ['M4 8h4a2 2 0 1 1 4 0h4v4a2 2 0 1 1 0 4v4H4z'],
+  puzzle: ['M4 8h4V6.5a2.5 2.5 0 0 1 5 0V8h4v4h1.5a2.5 2.5 0 0 1 0 5H17v4H4z'],
   shield: ['M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'],
   lock: ['M5 11h14v10H5z', 'M8 11V7a4 4 0 0 1 8 0v4'],
   check: ['M4 12l5 5L20 6'],
@@ -75,7 +82,7 @@ const ICONS: Record<SiteIconName, string[]> = {
   'eye-off': ['M3 3l18 18', 'M10.6 6.1A10 10 0 0 1 12 6c5 0 9 6 9 6a17 17 0 0 1-3 3.5', 'M6.6 6.6C4 8.3 3 12 3 12s4 6 9 6a9 9 0 0 0 4-1'],
   key: ['M15 3a6 6 0 1 1-5.6 8.2L3 17.6V21h3.4l1-1v-2h2v-2h2l1.4-1.4A6 6 0 0 1 15 3z', 'M16 8h.01'],
   layers: ['M12 3l9 5-9 5-9-5z', 'M3 13l9 5 9-5'],
-  wrench: ['M14.5 6.5a4 4 0 0 0 5 5L12 19l-3 1 1-3 7.5-7.5', 'M14.5 6.5L17 4'],
+  wrench: ['M21 7l-3.5 2.5L14.5 6.5 17 3a5.5 5.5 0 0 0-6.5 7L3 17.5V21h3.5L14 13.5A5.5 5.5 0 0 0 21 7z'],
   terminal: ['M3 4h18v16H3z', 'M7 9l3 3-3 3', 'M12 15h5'],
   github: ['M9 19c-4 1.5-4-2-6-2.5', 'M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.3 4.3 0 0 0-.1-3.2s-1-.3-3.4 1.3a11.6 11.6 0 0 0-6 0C6.8 2.8 5.8 3.1 5.8 3.1a4.3 4.3 0 0 0-.1 3.2A4.6 4.6 0 0 0 4.4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21'],
   bug: ['M8 8h8v9a4 4 0 0 1-8 0z', 'M9 4l1.5 2', 'M15 4l-1.5 2', 'M4 12h4', 'M16 12h4', 'M5 18l3-2', 'M19 18l-3-2'],
@@ -86,7 +93,14 @@ const ICONS: Record<SiteIconName, string[]> = {
   'map-pin': ['M20 10c0 5-8 12-8 12s-8-7-8-12a8 8 0 0 1 16 0z', 'M15 10a3 3 0 1 1-6 0a3 3 0 1 1 6 0'],
   video: ['M3 7h12v10H3z', 'M15 10l6-3v10l-6-3z'],
   image: ['M3 5h18v14H3z', 'M3 16l5-5 4 4 3-3 6 6', 'M17 9a1.5 1.5 0 1 1-3 0a1.5 1.5 0 1 1 3 0'],
-  smile: ['M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0', 'M8 14s1.5 2 4 2 4-2 4-2', 'M9 9.5h.01', 'M15 9.5h.01']
+  smile: ['M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0', 'M8 14s1.5 2 4 2 4-2 4-2', 'M9 9.5h.01', 'M15 9.5h.01'],
+  close: ['M5 5l14 14', 'M19 5L5 19'],
+  plus: ['M12 5v14', 'M5 12h14'],
+  minus: ['M5 12h14'],
+  'arrow-up': ['M12 20V5', 'M5 12l7-7 7 7'],
+  sliders: ['M3 7h9', 'M18 7h3', 'M12 4h6v6h-6z', 'M3 17h3', 'M12 17h9', 'M6 14h6v6H6z'],
+  play: ['M7 4l12 8-12 8z'],
+  pause: ['M8 5v14', 'M16 5v14']
 }
 
 const paths = computed(() => ICONS[props.name] ?? [])

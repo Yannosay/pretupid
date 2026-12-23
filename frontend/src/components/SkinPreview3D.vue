@@ -185,7 +185,7 @@ onBeforeUnmount(() => {
   position: relative;
   margin: 0 auto;
   background-color: var(--bg-tertiary);
-  border: 1px solid var(--border-color);
+  border: 1px solid transparent;
   border-radius: var(--edge-radius);
   overflow: hidden;
   cursor: grab;

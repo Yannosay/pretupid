@@ -30,6 +30,6 @@ public final class TpsHud extends TextHudModule {
 		if (!dynamicColor.enabled() || tps < 0f) {
 			return super.valueColor(minecraft, preview);
 		}
-		return tps >= 18f ? Theme.SUCCESS : tps >= 13f ? Theme.WARNING : Theme.DANGER;
+		return tps >= 18f ? Theme.success() : tps >= 13f ? Theme.warning() : Theme.danger();
 	}
 }

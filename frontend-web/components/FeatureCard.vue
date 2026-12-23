@@ -19,14 +19,21 @@ defineProps<{
 <style scoped lang="scss">
 .feature {
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr);
-  gap: 0.3rem 0.9rem;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 0.2rem 1rem;
   align-content: start;
 }
 
 .feature__icon {
-  margin-top: 0.1rem;
+  box-sizing: border-box;
+  grid-row: 1 / span 2;
+  width: 44px;
+  height: 44px;
+  padding: 10px;
   color: var(--accent);
+  background-color: var(--well-bg);
+  border-radius: var(--edge-radius);
+  box-shadow: var(--well);
 }
 
 .feature__title {

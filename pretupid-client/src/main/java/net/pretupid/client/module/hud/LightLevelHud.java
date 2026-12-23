@@ -39,7 +39,7 @@ public final class LightLevelHud extends TextHudModule {
 	@Override
 	protected int valueColor(Minecraft minecraft, boolean preview) {
 		if (warnSpawnable.enabled() && minecraft.level != null && blockLight(minecraft) == 0) {
-			return Theme.DANGER;
+			return Theme.danger();
 		}
 		return super.valueColor(minecraft, preview);
 	}

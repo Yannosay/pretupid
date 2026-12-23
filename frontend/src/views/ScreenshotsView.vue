@@ -196,7 +196,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   aspect-ratio: 16 / 9;
   object-fit: cover;
   background-color: var(--bg-tertiary);
-  border: 1px solid var(--border-color);
+  border: 1px solid transparent;
   border-radius: var(--edge-radius);
 }
 
@@ -225,7 +225,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   width: min(1200px, 100%);
   overflow: hidden;
   background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
+  border: 1px solid transparent;
   border-radius: var(--edge-radius);
 }
 

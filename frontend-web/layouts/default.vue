@@ -1,6 +1,6 @@
 <template>
   <div class="site-layout">
-    <SiteNavbar @open-settings="settingsOpen = true" />
+    <SiteNavbar :clear="atTop && route.path === '/'" @open-settings="settingsOpen = true" />
     <main class="site-main">
       <slot />
     </main>
@@ -15,7 +15,7 @@
         aria-label="Scroll to top"
         @click="scrollToTop"
       >
-        ↑
+        <SiteIcon name="arrow-up" :size="18" />
       </button>
     </Transition>
   </div>
@@ -26,9 +26,12 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 
 const settingsOpen = ref(false)
 const showScrollTop = ref(false)
+const atTop = ref(true)
+const route = useRoute()
 
 function onScroll() {
   showScrollTop.value = window.scrollY > 600
+  atTop.value = window.scrollY < 40
 }
 
 function scrollToTop() {
@@ -36,6 +39,7 @@ function scrollToTop() {
 }
 
 onMounted(() => {
+  onScroll()
   window.addEventListener('scroll', onScroll, { passive: true })
 })
 
@@ -48,6 +52,7 @@ onBeforeUnmount(() => {
 @use 'design-system/mixins' as *;
 
 .site-layout {
+  --navbar-height: 60px;
   min-height: 100vh;
   overflow-x: clip;
   display: flex;
@@ -75,10 +80,10 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.25rem;
   color: var(--accent-text);
   background-color: var(--accent);
-  border: 1px solid var(--border-color);
+  border: none;
+  box-shadow: var(--slab);
   border-radius: var(--edge-radius);
   cursor: pointer;
   transition: background-color var(--transition-fast);

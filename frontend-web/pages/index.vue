@@ -3,9 +3,9 @@
     <HeroSection />
 
     <section id="features" class="home__section">
-      <header class="home__section-header">
-        <h2 class="home__section-title">FREE OF PRICE AND ADS</h2>
-        <p class="home__section-subtitle">
+      <header class="section-head">
+        <h2 class="section-title">FREE OF PRICE AND ADS</h2>
+        <p class="section-text">
           Open Source and makes no revenue -- though supporting the project is appreciated!
         </p>
       </header>
@@ -15,7 +15,7 @@
           <h3 class="home__spotlight-title">{{ spotlight.title }}</h3>
           <p v-for="line in spotlight.text" :key="line" class="home__spotlight-text">{{ line }}</p>
         </div>
-        <img :src="spotlight.image" :alt="spotlight.alt" :width="spotlight.width" :height="spotlight.height" loading="lazy" class="home__shot" />
+        <component :is="spotlight.demo" class="home__demo" />
       </div>
     </section>
 
@@ -34,13 +34,15 @@
 
     <ClientShowcase />
 
+    <WardrobeSection />
+
     <section class="home__gallery" aria-labelledby="gallery-title">
-      <header class="home__section-header">
-        <h2 id="gallery-title" class="home__section-title">See before you install it</h2>
+      <header class="section-head">
+        <h2 id="gallery-title" class="section-title">See before you install it</h2>
       </header>
       <div class="home__gallery-grid">
         <figure v-for="shot in screenshots" :key="shot.src" class="home__figure">
-          <img :src="shot.src" :alt="shot.alt" width="1600" height="900" loading="lazy" class="home__shot" />
+          <img :src="shot.src" :alt="shot.alt" width="1728" height="1080" loading="lazy" class="home__shot home__shot--window" />
           <figcaption class="home__caption">
             <strong>{{ shot.title }}</strong>
             <span>{{ shot.text }}</span>
@@ -51,8 +53,8 @@
 
     <section class="home__trust">
       <div class="home__trust-copy">
-        <h2 class="home__section-title home__trust-title">It's the bare minimum</h2>
-        <p class="home__section-subtitle">
+        <h2 class="section-title">It's the bare minimum</h2>
+        <p class="section-text">
           Every file is checksum-verified, your sign-in is encrypted, modpacks cannot touch files outside their folder,
           and the launcher has no analytics.
         </p>
@@ -68,16 +70,19 @@
     </section>
 
     <section class="home__faq">
-      <header class="home__section-header">
-        <h2 class="home__section-title">(Probably) asked questions</h2>
+      <header class="section-head">
+        <h2 class="section-title">(Probably) asked questions</h2>
       </header>
 
       <FaqAccordion :items="faqItems" />
     </section>
+
+    <ClosingScene />
   </div>
 </template>
 
 <script setup lang="ts">
+import { CrashFinderDemo, SandboxDemo, SnapshotDemo } from '#components'
 import { highlightedFeatures } from '~/composables/features'
 
 const spotlights = [
@@ -87,30 +92,21 @@ const spotlights = [
       'Mods are programs, and a bad one can read your files, passwords and saved logins. Sandbox Mode (beta) runs Minecraft in a Windows AppContainer, so mods only reach the instance they belong to.',
       'Turn it on per instance in its settings. Windows only for now.'
     ],
-    image: '/screenshots/launcher-sandbox.webp',
-    alt: 'The Sandbox Mode switch in the settings of an instance',
-    width: 740,
-    height: 354
+    demo: SandboxDemo
   },
   {
     title: 'An update broke it? Go back',
     text: [
       'Pretupid takes a snapshot of your mods and configs before it updates them. Restore any of them and the instance is back to how it was, worlds untouched.'
     ],
-    image: '/screenshots/launcher-snapshots.webp',
-    alt: 'The list of snapshots of an instance',
-    width: 740,
-    height: 366
+    demo: SnapshotDemo
   },
   {
     title: 'Find the mod that crashes your game',
     text: [
       'Pretupid checks for missing dependencies, duplicates and mods for the wrong version. If nothing stands out, it switches off half of your mods at a time and asks if the game still crashes, until one is left.'
     ],
-    image: '/screenshots/launcher-diagnose.webp',
-    alt: 'The Diagnose tab of an instance with the problems it found',
-    width: 740,
-    height: 466
+    demo: CrashFinderDemo
   }
 ]
 
@@ -156,7 +152,7 @@ const faqItems = [
   {
     question: 'What does Pretupid Client add?',
     answer:
-      'Performance tweaks, a movable HUD with more than 30 elements, zoom, Freecam, cosmetics and a nametag style other players can see, emotes, chat emoji, screenies and memes, a camera path editor, friends with chat and invites, and an in-game skin library. It runs on Minecraft 1.21.2 up to 26.3. Install it from any Fabric instance in the launcher.'
+      'Performance tweaks, a movable HUD with more than 30 elements, zoom, Freecam, cosmetics and a nametag style other players can see, emotes, chat emoji, screenies and memes, a camera path editor, friends with chat and invites, and an in-game skin library. It runs on Minecraft 1.21.2 up to 26.4.1. Install it from any Fabric instance in the launcher.'
   },
   {
     question: 'Will Pretupid Client get me banned on servers?',
@@ -194,52 +190,44 @@ const faqItems = [
 .home {
   display: flex;
   flex-direction: column;
-  gap: 6rem;
+  gap: 7rem;
 }
 
 .home__section,
 .home__gallery {
   display: flex;
   flex-direction: column;
-  gap: 3rem;
-}
-
-.home__section-header {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.home__section-title {
-  margin: 0;
-  font-family: var(--font-pixel);
-  font-size: clamp(1.5rem, 3vw, 2.1rem);
-  line-height: 1.25;
-}
-
-.home__section-subtitle {
-  max-width: 44rem;
-  margin: 0;
-  color: var(--text-secondary);
+  gap: 2.5rem;
 }
 
 .home__spotlight {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   align-items: center;
-  gap: 1.5rem 3rem;
+  gap: 1.5rem 3.5rem;
+
+  &:nth-of-type(odd) {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+
+  &:nth-of-type(odd) .home__spotlight-copy {
+    order: 1;
+  }
 }
 
 .home__spotlight-copy {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.85rem;
 }
 
 .home__spotlight-title {
   margin: 0;
-  font-size: 1.5rem;
-  line-height: 1.3;
+  font-family: var(--font-pixel);
+  font-size: calc(2.5rem * var(--pixel-scale));
+  font-weight: 400;
+  line-height: 1;
+  text-wrap: balance;
 }
 
 .home__spotlight-text {
@@ -249,15 +237,33 @@ const faqItems = [
 
 .home__shot {
   display: block;
+  background-color: var(--bg-secondary);
   width: 100%;
   height: auto;
-  border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
+  box-shadow: 8px 8px 0 var(--shadow-color);
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .home__demo,
+    .home__gallery .home__shot {
+      animation: home-shot linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+    }
+  }
+}
+
+@keyframes home-shot {
+  from {
+    transform: translateY(4rem) scale(0.94);
+  }
 }
 
 .home__features-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
   gap: 2rem 2.5rem;
 }
 
@@ -267,14 +273,13 @@ const faqItems = [
 
 .home__gallery-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
-  gap: 2rem;
+  gap: 4.5rem;
 }
 
 .home__figure {
   display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
+  flex-direction: column-reverse;
+  gap: 1.25rem;
   margin: 0;
 }
 
@@ -284,6 +289,10 @@ const faqItems = [
   color: var(--text-secondary);
 
   strong {
+    font-family: var(--font-pixel);
+    font-size: calc(2.5rem * var(--pixel-scale));
+    font-weight: 400;
+    line-height: 1.2;
     color: var(--text-primary);
   }
 }
@@ -295,8 +304,8 @@ const faqItems = [
   gap: 2rem 3rem;
   padding: 2.5rem;
   background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
+  box-shadow: var(--ledge);
 }
 
 .home__trust-copy {
@@ -309,7 +318,7 @@ const faqItems = [
 .home__trust-list {
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -317,7 +326,11 @@ const faqItems = [
   li {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: 0.85rem;
+    padding: 0.7rem 1rem;
+    background-color: var(--well-bg);
+    border-radius: var(--edge-radius);
+    box-shadow: var(--well);
   }
 
   .site-icon {
@@ -334,17 +347,28 @@ const faqItems = [
 
 @media (max-width: 860px) {
   .home {
-    gap: 4rem;
+    gap: 4.5rem;
   }
 
   .home__spotlight,
+  .home__spotlight:nth-of-type(odd),
   .home__trust,
   .home__faq {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .home__spotlight:nth-of-type(odd) .home__spotlight-copy {
+    order: 0;
+  }
+
   .home__trust {
     padding: 1.5rem;
+  }
+
+  .home__shot--window {
+    height: 30rem;
+    object-fit: cover;
+    object-position: left top;
   }
 }
 </style>

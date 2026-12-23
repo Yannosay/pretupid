@@ -60,11 +60,14 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
-const props = withDefaults(defineProps<{ seed?: string; moving?: boolean; parallax?: number; fade?: boolean }>(), {
+type Phase = 'dawn' | 'day' | 'dusk' | 'night'
+
+const props = withDefaults(defineProps<{ seed?: string; moving?: boolean; parallax?: number; fade?: boolean; time?: Phase | null }>(), {
   seed: 'pretupid',
   moving: true,
   parallax: 0,
-  fade: true
+  fade: true,
+  time: null
 })
 
 const SKY_DEPTH = 0.55
@@ -82,8 +85,6 @@ const COLUMNS = WIDTH / BLOCK
 const DRIFT_SECONDS = [420, 280, 180, 120]
 const uid = Math.random().toString(36).slice(2, 8)
 
-type Phase = 'dawn' | 'day' | 'dusk' | 'night'
-
 const hour = ref(new Date().getHours())
 let timer: number | null = null
 
@@ -98,6 +99,7 @@ onBeforeUnmount(() => {
 })
 
 const phase = computed<Phase>(() => {
+  if (props.time) return props.time
   const h = hour.value
   if (h >= 5 && h < 9) return 'dawn'
   if (h >= 9 && h < 17) return 'day'
@@ -106,10 +108,10 @@ const phase = computed<Phase>(() => {
 })
 
 const PALETTES: Record<Phase, { skyTop: string; skyBottom: string; orb: string; cloud: string; bird: string; hills: string[] }> = {
-  dawn: { skyTop: '#2a2d5c', skyBottom: '#e8957a', orb: '#ffd9a0', cloud: 'rgba(255, 214, 196, 0.55)', bird: '#3a2c4d', hills: ['#5b4a78', '#3d3459', '#262240', '#14131f'] },
+  dawn: { skyTop: '#3a3672', skyBottom: '#f0a088', orb: '#ffd9a0', cloud: 'rgba(255, 214, 196, 0.55)', bird: '#3a2c4d', hills: ['#5b4a78', '#3d3459', '#262240', '#14131f'] },
   day: { skyTop: '#2f6fb3', skyBottom: '#8fc6e8', orb: '#fff3b0', cloud: 'rgba(255, 255, 255, 0.75)', bird: '#1f3346', hills: ['#4f86a8', '#3b6a55', '#2a5038', '#132219'] },
-  dusk: { skyTop: '#1f1838', skyBottom: '#c75a5a', orb: '#ffb36b', cloud: 'rgba(255, 170, 150, 0.45)', bird: '#2a1a30', hills: ['#57345a', '#3a2444', '#24172d', '#120c17'] },
-  night: { skyTop: '#05070f', skyBottom: '#1a2547', orb: '#e9eef7', cloud: 'rgba(160, 175, 210, 0.22)', bird: '#0e1626', hills: ['#1d2a4a', '#152036', '#0e1626', '#070b14'] }
+  dusk: { skyTop: '#2c2358', skyBottom: '#e07468', orb: '#ffc27d', cloud: 'rgba(255, 184, 164, 0.45)', bird: '#2a1a38', hills: ['#6b3f70', '#482d58', '#2e1f40', '#1a1228'] },
+  night: { skyTop: '#171334', skyBottom: '#4a4590', orb: '#eeecff', cloud: 'rgba(190, 184, 240, 0.22)', bird: '#17132c', hills: ['#3f3a78', '#2f2a5c', '#211d44', '#15122d'] }
 }
 
 const palette = computed(() => PALETTES[phase.value])
@@ -247,6 +249,21 @@ const orb = computed(() => {
 
 .scenery__layer {
   animation: scenery-pan linear infinite;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scenery__svg stop {
+    transition: stop-color 1.8s ease-in-out;
+  }
+
+  .scenery__layer path,
+  .scenery__clouds rect {
+    transition: fill 1.8s ease-in-out;
+  }
+
+  .scenery__orb rect {
+    transition: x 1.8s ease-in-out, y 1.8s ease-in-out, fill 1.8s ease-in-out;
+  }
 }
 
 .scenery__stars rect {

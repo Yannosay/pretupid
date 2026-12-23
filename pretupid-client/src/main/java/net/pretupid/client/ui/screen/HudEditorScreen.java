@@ -147,8 +147,8 @@ public final class HudEditorScreen extends PretupidScreen {
 			int labelWidth = font.width(label) + 6;
 			int labelY = bounds.y() > 48 ? bounds.y() - 12 : bounds.bottom() + 2;
 			int labelX = Math.clamp(bounds.x(), 2, Math.max(2, width - labelWidth - 2));
-			Draw.chamfer(g, labelX, labelY, labelWidth, 11, Colors.multiplyAlpha(Theme.accent(220), t));
-			Draw.text(g, font, label, labelX + 3, labelY + 2, Colors.multiplyAlpha(0xFFFFFFFF, t));
+			Draw.box(g, labelX, labelY, labelWidth, 11, Colors.multiplyAlpha(Theme.accent(), t));
+			Draw.text(g, font, label, labelX + 3, labelY + 2, Colors.multiplyAlpha(Theme.onAccent(), t));
 		}
 	}
 
@@ -182,8 +182,8 @@ public final class HudEditorScreen extends PretupidScreen {
 		float t = ui.animate("hud.delete", hover ? 1f : 0f, 18f);
 		var g = ui.g();
 		Draw.rect(g, x - 1, y - 1, DELETE_SIZE + 2, DELETE_SIZE + 2, 0xC0000000);
-		Draw.rect(g, x, y, DELETE_SIZE, DELETE_SIZE, Colors.lerp(0xFF3A1E22, Theme.DANGER, t));
-		Draw.trash(g, x + 2, y + 2, Colors.lerp(Theme.DANGER, 0xFFFFFFFF, t));
+		Draw.rect(g, x, y, DELETE_SIZE, DELETE_SIZE, Colors.lerp(0xFF3A1E22, Theme.danger(), t));
+		Draw.trash(g, x + 2, y + 2, Colors.lerp(Theme.danger(), 0xFFFFFFFF, t));
 		if (hover) {
 			ui.tooltip(Component.translatable("pretupid.hud_editor.remove", target.name()));
 		}
@@ -325,7 +325,7 @@ public final class HudEditorScreen extends PretupidScreen {
 		boolean bottom = PretupidClient.get().settings().hudEditorToolbar.get() == ClientSettings.HudToolbarPosition.BOTTOM;
 		int y = bottom ? height - 32 : 6;
 		Draw.shadow(g, x, y, toolbarWidth, 26, 3, 0.8f);
-		Draw.glass(g, x, y, toolbarWidth, 26, Theme.WINDOW, Theme.WINDOW_BORDER);
+		Draw.window(g, x, y, toolbarWidth, 26, Theme.window(), Theme.windowBorder());
 		int widgetsX = x + 4;
 		Widgets.button(ui, "editor.widgets", widgetsX, y + 4, buttonWidth, 18, Component.translatable("pretupid.hud_editor.widgets"), Widgets.ButtonStyle.SECONDARY,
 			() -> openPopup(new WidgetsPopup(widgetsX, bottom ? y - 4 : y + 30, bottom)));
@@ -406,7 +406,7 @@ public final class HudEditorScreen extends PretupidScreen {
 			int x = Math.clamp(anchorX, 4, Math.max(4, screenWidth - w - 4));
 			int y = Math.clamp(above ? anchorY - h : anchorY, 4, Math.max(4, screenHeight - h - 4));
 			Draw.shadow(g, x, y, w, h, 4, 1f);
-			Draw.glass(g, x, y, w, h, Theme.POPUP, Theme.WINDOW_BORDER);
+			Draw.window(g, x, y, w, h, Theme.popup(), Theme.windowBorder());
 			ui.hit(x, y, w, h, new UiContext.Handler() {
 				@Override
 				public boolean click(double mouseX, double mouseY, int button) {
@@ -428,9 +428,9 @@ public final class HudEditorScreen extends PretupidScreen {
 				int cx = x + 6 + (i % columns) * columnWidth;
 				int cy = y + 6 + (i / columns) * rowHeight;
 				boolean hover = ui.interactive(cx, cy, columnWidth - 4, rowHeight - 2, UiContext.Handler.onClick(hud::toggle));
-				Draw.chamfer(g, cx, cy, columnWidth - 4, rowHeight - 2, hover ? Theme.SURFACE_HOVER : Theme.SURFACE);
+				Draw.box(g, cx, cy, columnWidth - 4, rowHeight - 2, hover ? Theme.surfaceHover() : Theme.surface());
 				hud.icon().draw(g, cx + 2, cy + 1);
-				Draw.text(g, font, Draw.ellipsize(font, hud.name(), columnWidth - 52), cx + 21, cy + 5, hud.isEnabled() ? Theme.TEXT : Theme.TEXT_MUTED);
+				Draw.text(g, font, Draw.ellipsize(font, hud.name(), columnWidth - 52), cx + 21, cy + 5, hud.isEnabled() ? Theme.text() : Theme.textMuted());
 				Widgets.toggle(ui, "editor.widget." + hud.id(), cx + columnWidth - 28, cy + 4, hud.isEnabled(), hud::toggle);
 			}
 		}

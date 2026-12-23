@@ -36,6 +36,6 @@ public final class FpsHud extends TextHudModule {
 			return super.valueColor(minecraft, preview);
 		}
 		int fps = minecraft.getFps();
-		return fps >= 60 ? Theme.SUCCESS : fps >= 30 ? Theme.WARNING : Theme.DANGER;
+		return fps >= 60 ? Theme.success() : fps >= 30 ? Theme.warning() : Theme.danger();
 	}
 }

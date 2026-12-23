@@ -16,6 +16,7 @@ import net.pretupid.client.cinematic.CinematicOverlay;
 import net.pretupid.client.module.visual.CinematicModule;
 import net.pretupid.client.module.visual.FreecamModule;
 import net.pretupid.client.ui.Draw;
+import net.pretupid.client.ui.Theme;
 import net.pretupid.client.ui.screen.HudEditorScreen;
 
 public final class HudLayer {
@@ -127,7 +128,7 @@ public final class HudLayer {
 		int width = Math.max(140, font.width(label) + 16);
 		int x = (graphics.guiWidth() - width) / 2;
 		int y = 48;
-		Draw.glass(graphics, x, y, width, 24, 0xCC0E1020, 0x665D5BF5);
+		Draw.window(graphics, x, y, width, 24, Theme.window(), Theme.accent());
 		Draw.text(graphics, font, label, x + (width - font.width(label)) / 2, y + 4, 0xFFFFFFFF);
 		int barWidth = width - 16;
 		Draw.rect(graphics, x + 8, y + 16, barWidth, 3, 0x33FFFFFF);

@@ -287,16 +287,16 @@ public final class ScreenieScreen extends PretupidScreen {
 			});
 		}
 		Draw.rect(g, 0, 0, width, height, 0xF00B0D12);
-		Draw.textShadow(g, font, title, 10, 8, Theme.TEXT);
-		Draw.text(g, font, Component.literal(exportLabel()), 14 + font.width(title), 8, Theme.TEXT_DIM);
+		Draw.textShadow(g, font, title, 10, 8, Theme.text());
+		Draw.text(g, font, Component.literal(exportLabel()), 14 + font.width(title), 8, Theme.textDim());
 		Component aspectLabel = Component.translatable("pretupid.screenie.export_aspect");
 		Component sizeLabel = Component.translatable("pretupid.screenie.export_size");
 		int aspectX = width - 8 - 64;
 		Widgets.cycler(ui, "screenie.export.aspect", aspectX, 4, 64, module.exportAspect());
-		Draw.text(g, font, aspectLabel, aspectX - 4 - font.width(aspectLabel), 7, Theme.TEXT_MUTED);
+		Draw.text(g, font, aspectLabel, aspectX - 4 - font.width(aspectLabel), 7, Theme.textMuted());
 		int sizeX = aspectX - 12 - font.width(aspectLabel) - 64;
 		Widgets.cycler(ui, "screenie.export.size", sizeX, 4, 64, module.exportSize());
-		Draw.text(g, font, sizeLabel, sizeX - 4 - font.width(sizeLabel), 7, Theme.TEXT_MUTED);
+		Draw.text(g, font, sizeLabel, sizeX - 4 - font.width(sizeLabel), 7, Theme.textMuted());
 		int areaX = 8;
 		int areaY = 24;
 		int areaW = width - PANEL_WIDTH - 24;
@@ -316,11 +316,11 @@ public final class ScreenieScreen extends PretupidScreen {
 		previewX = x + (w - previewW) / 2;
 		previewY = y + (h - previewH) / 2;
 		if (retaking) {
-			Draw.centered(g, font, Component.translatable("pretupid.screenie.rendering"), x + w / 2, y + h / 2 - 4, Theme.TEXT_DIM);
+			Draw.centered(g, font, Component.translatable("pretupid.screenie.rendering"), x + w / 2, y + h / 2 - 4, Theme.textDim());
 		} else if (texture != null) {
 			g.blit(texture, previewX, previewY, 0f, 0f, previewW, previewH, frame.canvasWidth(), frame.canvasHeight(), frame.canvasWidth(), frame.canvasHeight());
 		} else {
-			Draw.centered(g, font, Component.translatable("pretupid.screenie.rendering"), x + w / 2, y + h / 2 - 4, Theme.TEXT_DIM);
+			Draw.centered(g, font, Component.translatable("pretupid.screenie.rendering"), x + w / 2, y + h / 2 - 4, Theme.textDim());
 		}
 		for (int i = 0; i < layers.size(); i++) {
 			Rectangle bounds = ScreenieComposer.rotatedBounds(displayLayer(i), previewW, previewH);
@@ -394,7 +394,7 @@ public final class ScreenieScreen extends PretupidScreen {
 
 	private void drawPanel(UiContext ui, int x, int y, int w, int h) {
 		var g = ui.g();
-		Draw.chamfer(g, x, y, w, h, Theme.SURFACE);
+		Draw.box(g, x, y, w, h, Theme.surface());
 		if (meme) {
 			int innerY = y + 4;
 			int innerH = h - 8;
@@ -450,7 +450,7 @@ public final class ScreenieScreen extends PretupidScreen {
 		}
 		int rowY = y + ((filters.length + 1) / 2) * 20 + 6;
 		for (NumberSetting setting : List.of(brightness, contrast, saturation, warmth, vignette)) {
-			Draw.text(ui.g(), font, Component.translatable("pretupid.screenie.look." + setting.id()), x, rowY, Theme.TEXT_MUTED);
+			Draw.text(ui.g(), font, Component.translatable("pretupid.screenie.look." + setting.id()), x, rowY, Theme.textMuted());
 			Widgets.slider(ui, "screenie.look." + setting.id(), x, rowY + 10, w, setting);
 			rowY += 26;
 		}
@@ -470,7 +470,7 @@ public final class ScreenieScreen extends PretupidScreen {
 
 	private void drawFrame(UiContext ui, int x, int y, int w) {
 		var g = ui.g();
-		Draw.text(g, font, Component.translatable("pretupid.screenie.zoom"), x, y, Theme.TEXT_MUTED);
+		Draw.text(g, font, Component.translatable("pretupid.screenie.zoom"), x, y, Theme.textMuted());
 		Widgets.slider(ui, "screenie.frame.zoom", x, y + 10, w, zoom);
 		int rowY = y + 26;
 		Widgets.button(ui, "screenie.frame.reset", x, rowY, w, 16, Component.translatable("pretupid.ui.reset"), Widgets.ButtonStyle.GHOST, () -> {
@@ -481,7 +481,7 @@ public final class ScreenieScreen extends PretupidScreen {
 		});
 		rowY += 22;
 		for (var setting : List.of(module.showNametags(), module.showPlayers(), module.showEntities())) {
-			Draw.text(g, font, Draw.ellipsize(font, Component.translatable("pretupid.module.screenies." + setting.id()), w - 30), x, rowY + 4, Theme.TEXT_MUTED);
+			Draw.text(g, font, Draw.ellipsize(font, Component.translatable("pretupid.module.screenies." + setting.id()), w - 30), x, rowY + 4, Theme.textMuted());
 			Widgets.toggle(ui, "screenie.frame." + setting.id(), x + w - 24, rowY, setting.enabled(), () -> {
 				setting.toggle();
 				retakeQueued = true;
@@ -500,9 +500,9 @@ public final class ScreenieScreen extends PretupidScreen {
 			TextLayer layer = layers.get(i);
 			boolean active = i == selected;
 			boolean hover = ui.interactive(x, rowY, w - 22, 18, UiContext.Handler.onClick(() -> select(index)));
-			Draw.chamfer(g, x, rowY, w - 22, 18, active ? Theme.accent(90) : hover ? Theme.SURFACE_HOVER : Theme.SURFACE_ACTIVE);
+			Draw.box(g, x, rowY, w - 22, 18, active ? Theme.accent(90) : hover ? Theme.surfaceHover() : Theme.surfaceActive());
 			Draw.rect(g, x + 3, rowY + 5, 8, 8, layer.color());
-			Draw.text(g, font, Draw.ellipsize(font, Component.literal(displayLayer(index).text()), w - 40), x + 14, rowY + 5, layer.text().isBlank() ? Theme.TEXT_DIM : Theme.TEXT);
+			Draw.text(g, font, Draw.ellipsize(font, Component.literal(displayLayer(index).text()), w - 40), x + 14, rowY + 5, layer.text().isBlank() ? Theme.textDim() : Theme.text());
 			Widgets.button(ui, "screenie.text.remove." + i, x + w - 20, rowY + 1, 20, 16, Component.literal("×"), Widgets.ButtonStyle.DANGER, () -> {
 				layers.remove(index);
 				select(Math.min(selected, layers.size() - 1));
@@ -515,10 +515,10 @@ public final class ScreenieScreen extends PretupidScreen {
 		}
 		rowY += 4;
 		TextLayer layer = layers.get(selected);
-		Draw.text(g, font, Component.translatable("pretupid.screenie.size"), x, rowY, Theme.TEXT_MUTED);
+		Draw.text(g, font, Component.translatable("pretupid.screenie.size"), x, rowY, Theme.textMuted());
 		Widgets.slider(ui, "screenie.text.size", x, rowY + 10, w, textSize);
 		rowY += 26;
-		Draw.text(g, font, Component.translatable("pretupid.screenie.angle"), x, rowY, Theme.TEXT_MUTED);
+		Draw.text(g, font, Component.translatable("pretupid.screenie.angle"), x, rowY, Theme.textMuted());
 		Widgets.slider(ui, "screenie.text.angle", x, rowY + 10, w, textAngle);
 		rowY += 26;
 		int swatch = (w - (TEXT_COLORS.length - 1) * 2) / TEXT_COLORS.length;
@@ -543,7 +543,7 @@ public final class ScreenieScreen extends PretupidScreen {
 
 	private void drawMeme(UiContext ui, int x, int y, int w) {
 		var g = ui.g();
-		Draw.text(g, font, Component.translatable("pretupid.screenie.templates"), x, y + 2, Theme.TEXT_MUTED);
+		Draw.text(g, font, Component.translatable("pretupid.screenie.templates"), x, y + 2, Theme.textMuted());
 		MemeTemplate[] templates = {MemeTemplate.CLASSIC, MemeTemplate.CAPTION, MemeTemplate.POSTER};
 		int columnW = (w - 2) / 2;
 		for (int i = 0; i < templates.length; i++) {
@@ -563,7 +563,7 @@ public final class ScreenieScreen extends PretupidScreen {
 			rowY += 22;
 		}
 		rowY += 4;
-		Draw.text(g, font, Component.translatable("pretupid.meme.shot"), x, rowY + 2, Theme.TEXT_MUTED);
+		Draw.text(g, font, Component.translatable("pretupid.meme.shot"), x, rowY + 2, Theme.textMuted());
 		rowY += 14;
 		MemeShot[] shots = MemeShot.values();
 		for (int i = 0; i < shots.length; i++) {
@@ -575,10 +575,10 @@ public final class ScreenieScreen extends PretupidScreen {
 		rowY += ((shots.length + 1) / 2) * 20 + 4;
 		if (selected >= 0 && selected < layers.size()) {
 			TextLayer layer = layers.get(selected);
-			Draw.text(g, font, Component.translatable("pretupid.screenie.size"), x, rowY, Theme.TEXT_MUTED);
+			Draw.text(g, font, Component.translatable("pretupid.screenie.size"), x, rowY, Theme.textMuted());
 			Widgets.slider(ui, "screenie.text.size", x, rowY + 10, w, textSize);
 			rowY += 26;
-			Draw.text(g, font, Component.translatable("pretupid.screenie.angle"), x, rowY, Theme.TEXT_MUTED);
+			Draw.text(g, font, Component.translatable("pretupid.screenie.angle"), x, rowY, Theme.textMuted());
 			Widgets.slider(ui, "screenie.text.angle", x, rowY + 10, w, textAngle);
 			rowY += 26;
 			int swatch = (w - (TEXT_COLORS.length - 1) * 2) / TEXT_COLORS.length;
@@ -636,7 +636,7 @@ public final class ScreenieScreen extends PretupidScreen {
 				}));
 			});
 		if (status != null && System.currentTimeMillis() - statusAt < 6000L) {
-			Draw.text(g, font, Draw.ellipsize(font, status, x - 16), 8, y + 5, statusError ? Theme.DANGER : Theme.TEXT_DIM);
+			Draw.text(g, font, Draw.ellipsize(font, status, x - 16), 8, y + 5, statusError ? Theme.danger() : Theme.textDim());
 		}
 	}
 
@@ -662,18 +662,18 @@ public final class ScreenieScreen extends PretupidScreen {
 				int x = (screenWidth - w) / 2;
 				int y = (screenHeight - h) / 2;
 				Draw.shadow(g, x, y, w, h, 4, 1f);
-				Draw.glass(g, x, y, w, h, Theme.POPUP, Theme.WINDOW_BORDER);
+				Draw.window(g, x, y, w, h, Theme.popup(), Theme.windowBorder());
 				ui.hit(x, y, w, h, UiContext.Handler.onClick(() -> { }));
-				Draw.textShadow(g, font, Component.translatable("pretupid.screenie.share_title"), x + 8, y + 8, Theme.TEXT);
+				Draw.textShadow(g, font, Component.translatable("pretupid.screenie.share_title"), x + 8, y + 8, Theme.text());
 				int listY = y + 24;
 				int listH = h - 30;
 				scroll.begin(ui, "screenie.share.list", x + 6, listY, w - 12, listH, friends.size() * 22);
 				int rowY = listY - scroll.offset();
 				for (SocialService.Friend friend : friends) {
 					boolean hover = ui.interactive(x + 6, rowY, w - 18, 20, UiContext.Handler.onClick(() -> share(friend)));
-					Draw.chamfer(g, x + 6, rowY, w - 18, 20, hover ? Theme.SURFACE_HOVER : Theme.SURFACE);
-					Draw.rect(g, x + 10, rowY + 8, 4, 4, friend.online() ? Theme.SUCCESS : Theme.TEXT_DIM);
-					Draw.text(g, font, Draw.ellipsize(font, Component.literal(friend.name()), w - 40), x + 18, rowY + 6, Theme.TEXT);
+					Draw.box(g, x + 6, rowY, w - 18, 20, hover ? Theme.surfaceHover() : Theme.surface());
+					Draw.rect(g, x + 10, rowY + 8, 4, 4, friend.online() ? Theme.success() : Theme.textDim());
+					Draw.text(g, font, Draw.ellipsize(font, Component.literal(friend.name()), w - 40), x + 18, rowY + 6, Theme.text());
 					rowY += 22;
 				}
 				scroll.end(ui, x + 6, listY, w - 12, listH);

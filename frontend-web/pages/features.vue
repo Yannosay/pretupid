@@ -58,18 +58,17 @@ useSeoMeta({
 .features-page__header {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
+  align-items: flex-start;
   gap: 0.75rem;
   max-width: 46rem;
-  margin: 0 auto;
 }
 
 
 .features-page__title {
   font-family: var(--font-pixel);
-  font-weight: 700;
-  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  font-size: calc(3.75rem * var(--pixel-scale));
+  font-weight: 400;
+  line-height: 1;
   margin: 0;
 }
 
@@ -83,24 +82,21 @@ useSeoMeta({
 .features-page__jump {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.5rem;
+  gap: 0.4rem;
   margin-top: 0.75rem;
 }
 
 .features-page__jump-link {
-  padding: 0.4rem 0.8rem;
-  font-family: var(--font-body);
-  font-size: 1.1rem;
-  color: var(--text-secondary);
+  padding: 0.5rem 0.9rem calc(0.5rem + 3px);
+  font-weight: 600;
+  color: var(--text-primary);
   text-decoration: none;
   background-color: var(--bg-secondary);
   border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
 
   &:hover {
-    color: var(--text-primary);
-    border-color: var(--accent);
+    background-color: var(--surface-hover);
   }
 }
 
@@ -119,8 +115,10 @@ useSeoMeta({
 
 .features-page__group-title {
   margin: 0;
-  font-weight: 700;
-  font-size: clamp(1rem, 2vw, 1.3rem);
+  font-family: var(--font-pixel);
+  font-weight: 400;
+  font-size: calc(2.5rem * var(--pixel-scale));
+  line-height: 1;
 }
 
 .features-page__group-subtitle {
@@ -131,26 +129,24 @@ useSeoMeta({
 
 .features-page__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 2rem 2.5rem;
 }
 
 .features-page__cta {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.75rem;
-  padding: 2.5rem 1.5rem;
-  text-align: center;
+  padding: 2.5rem;
   background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
+  box-shadow: var(--ledge);
   border-radius: var(--edge-radius);
 }
 
 .features-page__cta-actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: 0.75rem;
   margin-top: 0.5rem;
 }

@@ -8,7 +8,7 @@
     </header>
 
     <section class="about-page__card">
-      <h2 class="about-page__card-title">My idea</h2>
+      <h2 class="about-page__card-title">The idea</h2>
       <p>
         Pretupid Launcher exists because modern Minecraft launchers are slow, bloated, full of ads and filled with
         in-game purchases. So let's just have a fast, reliable launcher that respects your time and your machine, and
@@ -68,16 +68,16 @@ const { openLauncher } = useLauncherBridge()
 .about-page__header {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
+  align-items: flex-start;
   gap: 0.75rem;
 }
 
 
 .about-page__title {
   font-family: var(--font-pixel);
-  font-weight: 700;
-  font-size: clamp(1.8rem, 4vw, 2.4rem);
+  font-size: calc(3.75rem * var(--pixel-scale));
+  font-weight: 400;
+  line-height: 1;
   margin: 0;
 }
 
@@ -91,7 +91,7 @@ const { openLauncher } = useLauncherBridge()
 .about-page__card {
   padding: 1.75rem;
   background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
+  box-shadow: var(--ledge);
   border-radius: var(--edge-radius);
 }
 
@@ -148,7 +148,7 @@ const { openLauncher } = useLauncherBridge()
 .about-page__cta {
   padding: 2rem;
   background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
+  box-shadow: var(--ledge);
   border-radius: var(--edge-radius);
   display: flex;
   align-items: center;

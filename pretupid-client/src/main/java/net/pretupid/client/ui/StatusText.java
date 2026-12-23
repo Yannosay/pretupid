@@ -25,16 +25,16 @@ public final class StatusText {
 
 	public static int color(AuthSession.Status status) {
 		return switch (status) {
-			case ONLINE -> Theme.SUCCESS;
-			case CONNECTING -> Theme.WARNING;
-			case UNREACHABLE, SUSPENDED -> Theme.DANGER;
-			default -> Theme.TEXT_DIM;
+			case ONLINE -> Theme.success();
+			case CONNECTING -> Theme.warning();
+			case UNREACHABLE, SUSPENDED -> Theme.danger();
+			default -> Theme.textDim();
 		};
 	}
 
 	public static void drawSession(UiContext ui, int x, int y, int w) {
 		AuthSession.Status status = PretupidClient.get().session().status();
-		Draw.chamfer(ui.g(), x, y + 2, 4, 4, color(status));
-		Draw.text(ui.g(), ui.font(), Draw.ellipsize(ui.font(), session(), w - 8), x + 8, y, Theme.TEXT_MUTED);
+		Draw.box(ui.g(), x, y + 2, 4, 4, color(status));
+		Draw.text(ui.g(), ui.font(), Draw.ellipsize(ui.font(), session(), w - 8), x + 8, y, Theme.textMuted());
 	}
 }

@@ -11,7 +11,9 @@
 }
 
 .panel--dashed {
-  border-style: dashed;
+  border: 2px dashed var(--border-strong);
+  background: none;
+  box-shadow: none;
 }
 
 .panel--accent {
@@ -60,7 +62,7 @@
   align-items: flex-start;
   gap: 0.5rem;
   padding: 1.5rem;
-  border: 1px dashed var(--border-strong);
+  border: 2px dashed var(--border-color);
   border-radius: var(--edge-radius);
 }
 
@@ -86,16 +88,18 @@
 }
 
 .progress-bar {
-  height: 8px;
-  background-color: var(--bg-tertiary);
-  border: 1px solid var(--border-color);
+  height: 10px;
+  background-color: var(--well-bg);
+  box-shadow: var(--well);
   border-radius: var(--edge-radius);
   overflow: hidden;
 }
 
 .progress-bar__fill {
   height: 100%;
-  background-color: var(--accent);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 8px, var(--ledge-color) 8px 10px),
+    var(--accent);
   transition: width var(--transition-normal);
 }
 
@@ -111,7 +115,7 @@
 
 .console {
   background-color: var(--well-bg);
-  border: 1px solid var(--border-color);
+  box-shadow: var(--well);
   border-radius: var(--edge-radius);
   padding: 1rem;
   max-height: 300px;

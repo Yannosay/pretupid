@@ -6,7 +6,7 @@
           <h3 id="create-instance-title" class="modal__title">New instance</h3>
           <p class="modal__subtitle">An instance is a separate Minecraft setup with its own mods, worlds and settings.</p>
         </div>
-        <button class="modal__close" aria-label="Close" @click="handleClose">×</button>
+        <button class="modal__close" aria-label="Close" @click="handleClose"><AppIcon name="x" :size="18" /></button>
       </div>
 
       <div class="modal__body">
@@ -408,7 +408,7 @@ useEscapeKey(() => true, handleClose)
   gap: 1rem;
   padding: 1rem;
   background-color: var(--bg-tertiary);
-  border: 1px solid var(--border-color);
+  border: 1px solid transparent;
   border-radius: var(--edge-radius);
 }
 

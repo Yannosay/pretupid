@@ -164,7 +164,7 @@ def check(version, roots, renames=()):
                     count = 0 if not params else len([part for part in re.sub(r"<[^>]*>", "", params).split(",")])
                     if not any(d.startswith("(") and arity(d) == count for d in available[name]):
                         problems.append(f"{path.name}: shadow {target}#{name} with {count} parameters has {sorted(available[name])}")
-            for inject in re.finditer(r'@Inject\((.*?)\)\s*(?:private|public|protected)?\s*(?:static\s+)?(?:<[^(]*?>\s*)?[\w.<>?]+\s+\w+\s*\((.*?)\)\s*\{', source, re.S):
+            for inject in re.finditer(r'@Inject\((.*?)\)\s*(?:private|public|protected)?\s*(?:static\s+)?(?:<[^(]*?>\s*)?[\w.<>?]+\s+[\w$]+\s*\((.*?)\)\s*\{', source, re.S):
                 names = re.findall(r'"([^"]+)"', re.search(r'method\s*=\s*(\{[^}]*\}|"[^"]*")', inject.group(1)).group(1)) if 'method' in inject.group(1) else []
                 params = [part.strip() for part in re.sub(r"<[^<>]*(?:<[^<>]*>[^<>]*)*>", "", inject.group(2)).split(",") if part.strip()]
                 declared = 0

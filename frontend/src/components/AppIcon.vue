@@ -4,7 +4,7 @@
     :width="size"
     :height="size"
     viewBox="0 0 24 24"
-    fill="none"
+    :fill="SOLID.has(name) ? 'currentColor' : 'none'"
     stroke="currentColor"
     stroke-width="2"
     stroke-linecap="square"
@@ -38,6 +38,8 @@ export type IconName =
   | 'check'
   | 'x'
   | 'wrench'
+  | 'pulse'
+  | 'pin'
   | 'clock'
   | 'puzzle'
   | 'image'
@@ -65,10 +67,14 @@ export type IconName =
   | 'list'
   | 'palette'
   | 'edit'
+  | 'bell'
 
 const props = withDefaults(defineProps<{ name: IconName; size?: number }>(), { size: 18 })
 
+const SOLID = new Set<IconName>(['play', 'stop'])
+
 const ICONS: Record<IconName, string[]> = {
+  bell: ['M6 8a6 6 0 1 1 12 0v6l2 3H4l2-3z', 'M10 21h4'],
   home: ['M3 11l9-8 9 8', 'M5 10v10h14V10', 'M10 20v-6h4v6'],
   library: ['M4 4h4v16H4z', 'M10 4h4v16h-4z', 'M16 5l4 1-3 14-4-1'],
   compass: ['M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z', 'M15.5 8.5l-2 5-5 2 2-5z'],
@@ -87,9 +93,11 @@ const ICONS: Record<IconName, string[]> = {
   more: ['M5 12h.01', 'M12 12h.01', 'M19 12h.01'],
   check: ['M4 12l5 5L20 6'],
   x: ['M6 6l12 12', 'M18 6L6 18'],
-  wrench: ['M14.5 6.5a4 4 0 0 0 5 5L12 19l-3 1 1-3 7.5-7.5', 'M14.5 6.5L17 4'],
+  wrench: ['M21 7l-3.5 2.5L14.5 6.5 17 3a5.5 5.5 0 0 0-6.5 7L3 17.5V21h3.5L14 13.5A5.5 5.5 0 0 0 21 7z'],
+  pulse: ['M2 12h5l3-8 4 16 3-8h5'],
+  pin: ['M8 3h8v6l3 4H5l3-4z', 'M12 13v8'],
   clock: ['M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z', 'M12 7v5l3 3'],
-  puzzle: ['M4 8h4a2 2 0 1 1 4 0h4v4a2 2 0 1 1 0 4v4H4z'],
+  puzzle: ['M4 8h4V6.5a2.5 2.5 0 0 1 5 0V8h4v4h1.5a2.5 2.5 0 0 1 0 5H17v4H4z'],
   image: ['M3 5h18v14H3z', 'M3 16l5-5 4 4 3-3 6 6', 'M15 9h.01'],
   sparkle: ['M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z', 'M19 3v4', 'M17 5h4'],
   box: ['M3 7l9-4 9 4-9 4z', 'M3 7v10l9 4 9-4V7', 'M12 11v10'],
@@ -97,7 +105,7 @@ const ICONS: Record<IconName, string[]> = {
   external: ['M14 4h6v6', 'M20 4l-9 9', 'M18 14v6H4V6h6'],
   alert: ['M12 3l10 18H2z', 'M12 10v5', 'M12 18h.01'],
   terminal: ['M3 4h18v16H3z', 'M7 9l3 3-3 3', 'M12 15h5'],
-  sliders: ['M4 6h10', 'M18 6h2', 'M4 12h4', 'M12 12h8', 'M4 18h12', 'M20 18h0', 'M14 4v4', 'M8 10v4', 'M16 16v4'],
+  sliders: ['M4 6h10', 'M18 6h2', 'M4 12h4', 'M12 12h8', 'M4 18h12', 'M20 18h.01', 'M14 4v4', 'M8 10v4', 'M16 16v4'],
   'arrow-up': ['M12 19V5', 'M5 12l7-7 7 7'],
   'chevron-down': ['M6 9l6 6 6-6'],
   news: ['M4 5h12v14H6a2 2 0 0 1-2-2z', 'M16 9h4v8a2 2 0 0 1-2 2h-2', 'M8 9h4', 'M8 13h4'],

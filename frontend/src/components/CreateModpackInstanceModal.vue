@@ -3,7 +3,7 @@
     <div class="modal">
       <div class="modal__header">
         <h3 class="modal__title">Create Modpack Instance</h3>
-        <button class="modal__close" @click="handleClose">×</button>
+        <button class="modal__close" aria-label="Close" @click="handleClose"><AppIcon name="x" :size="18" /></button>
       </div>
       <div class="modal__body">
         <p class="modal__intro">
@@ -65,6 +65,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/AppIcon.vue'
 import { vBackdropClose } from '@ui/backdropClose'
 import { useEscapeKey } from '@/composables/useEscapeKey'
 import { ref, computed, onMounted } from 'vue'
@@ -167,7 +168,7 @@ useEscapeKey(() => true, handleClose)
 
 .modal {
   background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
+  border: 1px solid transparent;
   border-radius: var(--edge-radius);
   width: 90%;
   max-width: 520px;

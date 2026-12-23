@@ -29,6 +29,22 @@ public final class Shape {
 		return nodes;
 	}
 
+	float highestPoint() {
+		return highestPoint(nodes, 0f);
+	}
+
+	private static float highestPoint(List<Node> nodes, float parentY) {
+		float highest = 0f;
+		for (Node node : nodes) {
+			float originY = parentY + node.y;
+			for (Box box : node.boxes) {
+				highest = Math.min(highest, originY + box.y());
+			}
+			highest = Math.min(highest, highestPoint(node.children, originY));
+		}
+		return highest;
+	}
+
 	public Node node(String name, float x, float y, float z) {
 		Node node = new Node(name, x, y, z);
 		nodes.add(node);
@@ -41,15 +57,15 @@ public final class Shape {
 		}
 
 		int footprintWidth() {
-			return 2 * (ceil(width) + ceil(depth));
+			return (int) Math.ceil(2f * (painted(width) + painted(depth)));
 		}
 
 		int footprintHeight() {
-			return ceil(depth) + ceil(height);
+			return (int) Math.ceil(painted(depth) + painted(height));
 		}
 
-		static int ceil(float value) {
-			return Math.max(0, (int) Math.ceil(value - 1.0E-4f));
+		static float painted(float size) {
+			return Math.max(1, Math.round(size * ShapeBaker.DENSITY)) / (float) ShapeBaker.DENSITY;
 		}
 	}
 

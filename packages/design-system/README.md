@@ -30,13 +30,16 @@ selectors are not duplicated inside scoped styles:
     @use 'design-system/mixins' as *;
 
     .my-thing {
-      @include block-shadow(var(--shadow-color));
+      @include surface;
     }
 
 ### Available mixins
 
-- block-shadow($color) - pixel-art offset shadow.
-- button-base - base button styling including hover and focus states.
+- surface - a raised panel with the 2px bottom ledge.
+- well - an inset area for inputs, lists and previews.
+- pixel-title($size) - a heading in the pixel font, scaled for the chosen font.
+  Use multiples of 0.625rem so the pixels stay sharp.
+- button-base - base button styling including hover, pressed and focus states.
 - card-base - base card styling.
 
 ### Available component classes
@@ -134,9 +137,14 @@ Tokens are CSS custom properties defined on :root:
 - Colors: --bg-primary, --bg-secondary, --bg-tertiary,
   --text-primary, --text-secondary, --border-color, --shadow-color
 - Accent: --accent, --accent-hover, --accent-text - defined per consumer
-- Radius: --edge-radius
-- Fonts: --font-pixel, --font-body
+- Surfaces: --bg-elevated, --surface-hover, --well-bg, --border-strong, --text-dim
+- Depth: --slab, --slab-pressed, --ledge, --well, --ledge-color
+- Radius: --edge-radius (0 by default)
+- Fonts: --font-pixel, --pixel-scale, --font-body, --font-mono
 - Transitions: --transition-fast, --transition-normal
+
+Themes set data-palette (deepslate, obsidian, black, nether, warped) or
+data-theme="light" on :root. Without either, Amethyst applies.
 
 Every component uses tokens, so a consumer that overrides a token gets the
 change across the entire design system without touching any component file.
@@ -145,7 +153,7 @@ change across the entire design system without touching any component file.
 
 The settings stores on both frontends write to these tokens at runtime:
 
-    document.documentElement.style.setProperty('--accent', '#4aff9e')
+    document.documentElement.style.setProperty('--accent', '#9399f5')
 
 The launcher exposes pretupid://settings?theme=...&accent=...&edge=... as a
 deep link that writes the same tokens from an external source. The website

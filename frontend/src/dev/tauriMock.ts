@@ -114,7 +114,7 @@ function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
-const CLIENT_VERSIONS = new Set(['1.21.2', '1.21.3', '1.21.4', '1.21.5', '1.21.6', '1.21.7', '1.21.8', '1.21.9', '1.21.10', '1.21.11', '26.1', '26.1.1', '26.1.2', '26.2', '26.3'])
+const CLIENT_VERSIONS = new Set(['1.21.2', '1.21.3', '1.21.4', '1.21.5', '1.21.6', '1.21.7', '1.21.8', '1.21.9', '1.21.10', '1.21.11', '26.1', '26.1.1', '26.1.2', '26.2', '26.3', '26.4', '26.4.1'])
 
 function clientSupports(loader: Instance['mod_loader'], version: string): boolean {
   return (loader === 'fabric' || loader === 'quilt') && CLIENT_VERSIONS.has(version)
@@ -298,7 +298,7 @@ async function handle(cmd: string, args: Args): Promise<unknown> {
       return modrinth('/tag/game_version')
     case 'fetch_news':
       return [
-        { id: 'welcome', title: 'Pretupid 0.1.1 is here', summary: 'Custom instance icons, a brand new home screen and a faster downloader.', category: 'update', pinned: true, publishedAt: Math.floor(Date.now() / 1000) - 86_400 },
+        { id: 'welcome', title: 'Pretupid Reimagined 2.0', summary: 'A new look for the launcher, the client and the website, and new cosmetics.', category: 'update', pinned: true, publishedAt: Math.floor(Date.now() / 1000) - 86_400 },
         { id: 'cosmetics', title: 'Wings, pets and hats arrive', summary: 'Pretupid Client now has animated wings, floating pets and hats that every Pretupid player can see.', category: 'announcement', pinned: false, publishedAt: Math.floor(Date.now() / 1000) - 4 * 86_400 },
         { id: 'event', title: 'Build contest this weekend', summary: 'Show off your best base and win an exclusive cape.', category: 'event', pinned: false, publishedAt: Math.floor(Date.now() / 1000) - 9 * 86_400 }
       ]

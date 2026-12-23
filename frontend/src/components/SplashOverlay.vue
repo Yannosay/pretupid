@@ -66,7 +66,8 @@ const splash = useSplashStore()
 
 .splash-overlay__title {
   font-family: var(--font-pixel);
-  font-size: 1.4rem;
+  font-size: calc(2.5rem * var(--pixel-scale));
+  line-height: 1;
   color: var(--text-primary);
 }
 
@@ -81,7 +82,7 @@ const splash = useSplashStore()
   flex: 1;
   height: 20px;
   background-color: var(--bg-tertiary);
-  border: 1px solid var(--border-color);
+  border: 1px solid transparent;
   border-radius: var(--edge-radius);
   overflow: hidden;
 }

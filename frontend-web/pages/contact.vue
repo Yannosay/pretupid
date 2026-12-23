@@ -69,16 +69,16 @@ const channels: { icon: SiteIconName; label: string; hint: string; href: string 
 .contact-page__header {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
+  align-items: flex-start;
   gap: 0.75rem;
 }
 
 
 .contact-page__title {
   font-family: var(--font-pixel);
-  font-weight: 700;
-  font-size: clamp(1.8rem, 4vw, 2.4rem);
+  font-size: calc(3.75rem * var(--pixel-scale));
+  font-weight: 400;
+  line-height: 1;
   margin: 0;
 }
 
@@ -92,7 +92,7 @@ const channels: { icon: SiteIconName; label: string; hint: string; href: string 
 .contact-page__card {
   padding: 1.75rem;
   background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
+  box-shadow: var(--ledge);
   border-radius: var(--edge-radius);
 }
 
@@ -148,6 +148,7 @@ const channels: { icon: SiteIconName; label: string; hint: string; href: string 
   gap: 0.5rem;
   margin: 0 0 1rem;
   padding-left: 1.4rem;
+  list-style: decimal;
   font-size: 1.15rem;
 }
 

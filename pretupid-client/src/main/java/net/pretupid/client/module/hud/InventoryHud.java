@@ -23,7 +23,7 @@ public final class InventoryHud extends HudModule {
 	private final ColorSetting countColor = shared(new ColorSetting("value_color", 0xFFFFFFFF));
 
 	public InventoryHud() {
-		super("inventory", "chest", false, new HudPosition(HudPosition.Anchor.END, 4, HudPosition.Anchor.CENTER, 0));
+		super("inventory", "chest_minecart", false, new HudPosition(HudPosition.Anchor.END, 4, HudPosition.Anchor.CENTER, 0));
 	}
 
 	private static ItemStack stack(Minecraft minecraft, int index) {

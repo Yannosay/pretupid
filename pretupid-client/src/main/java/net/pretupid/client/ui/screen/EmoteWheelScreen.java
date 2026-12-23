@@ -174,21 +174,21 @@ public final class EmoteWheelScreen extends PretupidScreen {
 		int sx = -SLOT_WIDTH / 2;
 		int sy = -SLOT_HEIGHT / 2;
 		if (slot.isEmpty()) {
-			Draw.chamfer(g, sx, sy, SLOT_WIDTH, SLOT_HEIGHT, Colors.withAlpha(0x000000, 70));
+			Draw.box(g, sx, sy, SLOT_WIDTH, SLOT_HEIGHT, Colors.withAlpha(0x000000, 70));
 			Draw.border(g, sx, sy, SLOT_WIDTH, SLOT_HEIGHT, Colors.withAlpha(0xFFFFFF, 28));
-			Draw.centered(g, font, Component.translatable("pretupid.emotes.empty_slot"), 0, -4, Theme.TEXT_DIM);
+			Draw.centered(g, font, Component.translatable("pretupid.emotes.empty_slot"), 0, -4, Theme.textDim());
 		} else {
 			Catalog.EmoteEntry emote = slot.get();
 			ui.hit(centerX - SLOT_WIDTH / 2, centerY - SLOT_HEIGHT / 2, SLOT_WIDTH, SLOT_HEIGHT, UiContext.Handler.onClick(() -> play(emote)));
 			Draw.shadow(g, sx, sy, SLOT_WIDTH, SLOT_HEIGHT, 3, 0.55f + 0.45f * t);
 			if (t > 0.01f) {
-				Draw.chamfer(g, sx - 2, sy - 2, SLOT_WIDTH + 4, SLOT_HEIGHT + 4, Theme.accent(Math.round(70 * t)));
+				Draw.border(g, sx - 2, sy - 2, SLOT_WIDTH + 4, SLOT_HEIGHT + 4, Colors.withAlpha(0xFFFFFF, Math.round(255 * t)));
 			}
-			Draw.glass(g, sx, sy, SLOT_WIDTH, SLOT_HEIGHT, Colors.lerp(Theme.WINDOW, Theme.accent(225), t), Colors.lerp(Theme.WINDOW_BORDER, Theme.accent(), t));
-			Draw.chamfer(g, sx + 3, sy + 3, 11, SLOT_HEIGHT - 6, Colors.lerp(Colors.withAlpha(0xFFFFFF, 22), Colors.withAlpha(0xFFFFFF, 60), t));
-			Draw.centered(g, font, Component.literal(String.valueOf(index + 1)), sx + 9, -4, Colors.lerp(Theme.TEXT_MUTED, 0xFFFFFFFF, t));
+			Draw.window(g, sx, sy, SLOT_WIDTH, SLOT_HEIGHT, Colors.lerp(Theme.window(), Theme.accent(), t), Colors.lerp(Theme.windowBorder(), Theme.accent(), t));
+			Draw.box(g, sx + 3, sy + 3, 11, SLOT_HEIGHT - 6, Colors.lerp(Colors.withAlpha(0xFFFFFF, 22), Colors.withAlpha(0xFFFFFF, 60), t));
+			Draw.centered(g, font, Component.literal(String.valueOf(index + 1)), sx + 9, -4, Colors.lerp(Theme.textMuted(), Theme.onAccent(), t));
 			Component name = Draw.ellipsize(font, Component.literal(emote.name()), SLOT_WIDTH - 22);
-			Draw.centered(g, font, name, sx + 16 + (SLOT_WIDTH - 18) / 2, -4, Colors.lerp(Theme.TEXT, 0xFFFFFFFF, t));
+			Draw.centered(g, font, name, sx + 16 + (SLOT_WIDTH - 18) / 2, -4, Colors.lerp(Theme.text(), Theme.onAccent(), t));
 		}
 		g.pose().popMatrix();
 	}
@@ -201,7 +201,7 @@ public final class EmoteWheelScreen extends PretupidScreen {
 		int y = cy - Math.round(size * SQUASH) / 2;
 		int h = Math.round(size * SQUASH);
 		Draw.shadow(g, x, y, size, h, 3, 0.7f);
-		Draw.glass(g, x, y, size, h, Colors.lerp(Theme.WINDOW, Colors.lerp(Theme.WINDOW, Theme.accent(200), 0.35f), t), Colors.lerp(Theme.WINDOW_BORDER, Theme.accent(), t));
+		Draw.window(g, x, y, size, h, Colors.lerp(Theme.window(), Colors.lerp(Theme.window(), Theme.accent(200), 0.35f), t), Colors.lerp(Theme.windowBorder(), Theme.accent(), t));
 		boolean empty = slots.stream().noneMatch(Optional::isPresent);
 		Component title;
 		if (empty) {
@@ -214,17 +214,17 @@ public final class EmoteWheelScreen extends PretupidScreen {
 		int labelWidth = 120;
 		int labelY = cy + Math.round(RADIUS * SQUASH) + SLOT_HEIGHT / 2 + 12;
 		Draw.shadow(g, cx - labelWidth / 2, labelY, labelWidth, 14, 2, 0.5f * open);
-		Draw.chamfer(g, cx - labelWidth / 2, labelY, labelWidth, 14, Colors.withAlpha(0x0B0E14, Math.round(200 * open)));
-		Draw.centered(g, font, Draw.ellipsize(font, title, labelWidth - 8), cx, labelY + 3, selected >= 0 ? Theme.accentText() : Theme.TEXT);
+		Draw.box(g, cx - labelWidth / 2, labelY, labelWidth, 14, Colors.withAlpha(Theme.window(), Math.round(255 * open)));
+		Draw.centered(g, font, Draw.ellipsize(font, title, labelWidth - 8), cx, labelY + 3, selected >= 0 ? Theme.accentText() : Theme.text());
 		if (!holdMode || released) {
 			Component hint = Component.translatable("pretupid.emotes.hint_click");
 			float hintScale = 0.75f;
-			Draw.scaled(g, font, hint, cx - font.width(hint) * hintScale / 2f, labelY + 18, hintScale, Theme.TEXT_DIM, false);
+			Draw.scaled(g, font, hint, cx - font.width(hint) * hintScale / 2f, labelY + 18, hintScale, Theme.textDim(), false);
 		}
 		if (selected >= 0) {
 			Component number = Component.literal(String.valueOf(selected + 1));
 			float numberScale = 2f * (1f + 0.25f * (1f - t));
-			Draw.scaled(g, font, number, cx - font.width(number) * numberScale / 2f, cy - 4 * numberScale, numberScale, Colors.lerp(Theme.TEXT, 0xFFFFFFFF, t), true);
+			Draw.scaled(g, font, number, cx - font.width(number) * numberScale / 2f, cy - 4 * numberScale, numberScale, Colors.lerp(Theme.text(), 0xFFFFFFFF, t), true);
 		} else {
 			int diamond = Colors.withAlpha(0xFFFFFF, Math.round(130 * open));
 			Draw.rect(g, cx - 1, cy - 4, 2, 8, diamond);

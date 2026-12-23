@@ -14,7 +14,9 @@
     <div class="download-page__grid">
       <DownloadCard
         v-for="option in options"
+        :id="option.id"
         :key="option.id"
+        class="download-page__anchor"
         :title="option.title"
         :description="option.description"
         :url="option.url"
@@ -25,7 +27,7 @@
       />
     </div>
 
-    <section class="download-page__client" aria-labelledby="client-download-title">
+    <section id="client" class="download-page__client download-page__anchor" aria-labelledby="client-download-title">
       <img src="@shared/branding/pretupid_logo_512x.png" alt="" width="72" height="72" class="download-page__client-icon" />
       <div class="download-page__client-copy">
         <h2 id="client-download-title" class="download-page__client-title">Pretupid Client</h2>
@@ -174,10 +176,8 @@ const options: {
   align-items: center;
   gap: 1.5rem;
   padding: 1.75rem;
-  background:
-    radial-gradient(500px 220px at 0% 0%, color-mix(in srgb, #8f94f5 22%, transparent), transparent 70%),
-    var(--bg-secondary);
-  border: 2px solid color-mix(in srgb, #8f94f5 45%, var(--border-color));
+  background-color: var(--bg-secondary);
+  box-shadow: var(--ledge);
   border-radius: var(--edge-radius);
 }
 
@@ -197,7 +197,10 @@ const options: {
 
 .download-page__client-title {
   margin: 0;
-  font-size: 1.35rem;
+  font-family: var(--font-pixel);
+  font-size: calc(2.5rem * var(--pixel-scale));
+  font-weight: 400;
+  line-height: 1;
 }
 
 .download-page__client-text {
@@ -252,18 +255,17 @@ const options: {
 .download-page__hero {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
+  align-items: flex-start;
   gap: 0.75rem;
   max-width: 42rem;
-  margin: 0 auto;
 }
 
 
 .download-page__title {
   font-family: var(--font-pixel);
-  font-weight: 700;
-  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  font-size: calc(3.75rem * var(--pixel-scale));
+  font-weight: 400;
+  line-height: 1;
   margin: 0;
 }
 
@@ -272,6 +274,10 @@ const options: {
   font-size: 1.25rem;
   color: var(--text-secondary);
   margin: 0;
+}
+
+.download-page__anchor {
+  scroll-margin-top: calc(var(--navbar-height) + 3.5rem);
 }
 
 .download-page__grid {
@@ -286,13 +292,15 @@ const options: {
   gap: 1.5rem;
   padding: 2rem;
   background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
+  box-shadow: var(--ledge);
   border-radius: var(--edge-radius);
 }
 
 .download-page__requirements-title {
-  font-weight: 700;
-  font-size: 1.25rem;
+  font-family: var(--font-pixel);
+  font-weight: 400;
+  font-size: calc(1.875rem * var(--pixel-scale));
+  line-height: 1;
   margin: 0;
 }
 
@@ -328,7 +336,7 @@ const options: {
   gap: 1.5rem;
   padding: 2rem;
   background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
+  box-shadow: var(--ledge);
   border-radius: var(--edge-radius);
   flex-wrap: wrap;
 }
@@ -340,8 +348,10 @@ const options: {
 }
 
 .download-page__open-title {
-  font-weight: 700;
-  font-size: 1.25rem;
+  font-family: var(--font-pixel);
+  font-weight: 400;
+  font-size: calc(1.875rem * var(--pixel-scale));
+  line-height: 1;
   margin: 0;
 }
 

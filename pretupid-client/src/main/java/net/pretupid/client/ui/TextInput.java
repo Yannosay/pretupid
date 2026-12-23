@@ -220,8 +220,8 @@ public final class TextInput {
 			}
 		});
 		float focus = ui.animate("text." + System.identityHashCode(this), focused ? 1f : 0f, 14f);
-		Draw.chamfer(g, x, y, w, h, Theme.INPUT);
-		int border = Colors.lerp(hover ? Theme.SURFACE_HOVER : Theme.SURFACE_BORDER, Theme.accent(), focus);
+		Draw.box(g, x, y, w, h, Theme.input());
+		int border = Colors.lerp(hover ? Theme.surfaceHover() : Theme.surfaceBorder(), Theme.accent(), focus);
 		Draw.border(g, x, y, w, h, border);
 		if (hover) {
 			ui.setCursor(net.pretupid.client.platform.Gfx.Cursor.IBEAM);
@@ -231,7 +231,7 @@ public final class TextInput {
 		int innerWidth = w - 10;
 		ui.pushClip(x + 2, y, w - 4, h);
 		if (value.isEmpty() && !focused) {
-			Draw.text(g, font, placeholder, textX, textY, Theme.TEXT_DIM);
+			Draw.text(g, font, placeholder, textX, textY, Theme.textDim());
 		} else {
 			String before = value.substring(0, cursor);
 			int caretOffset = font.width(before);
@@ -239,10 +239,10 @@ public final class TextInput {
 			if (selectAll && !value.isEmpty()) {
 				Draw.rect(g, textX - scroll - 1, textY - 1, font.width(value) + 2, 10, Theme.accent(110));
 			}
-			Draw.text(g, font, value, textX - scroll, textY, Theme.TEXT);
+			Draw.text(g, font, value, textX - scroll, textY, Theme.text());
 			boolean blink = (System.currentTimeMillis() - lastEdit) % 1000 < 500;
 			if (focused && blink) {
-				Draw.rect(g, textX - scroll + caretOffset, textY - 1, 1, 10, Theme.TEXT);
+				Draw.rect(g, textX - scroll + caretOffset, textY - 1, 1, 10, Theme.text());
 			}
 		}
 		ui.popClip();

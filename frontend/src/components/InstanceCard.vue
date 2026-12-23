@@ -6,8 +6,9 @@
     @click="open"
     @keydown.enter="open"
   >
+    <BlockWall v-if="!row" :instance="instance" class="instance-card__wall" />
     <div class="instance-card__top">
-      <InstanceIcon :instance="instance" :size="row ? 36 : 52" />
+      <InstanceIcon :instance="instance" :size="row ? 36 : 56" />
       <div class="instance-card__heading">
         <h3 class="instance-card__name" :title="instance.name">{{ instance.name }}</h3>
         <span class="instance-card__version">{{ loaderLabel(instance.mod_loader) }} {{ instance.minecraft_version }}</span>
@@ -28,6 +29,9 @@
           <button class="menu__item" role="menuitem" @click="run(close, open)"><AppIcon name="sliders" :size="14" />Manage</button>
           <button class="menu__item" role="menuitem" @click="run(close, openFolder)"><AppIcon name="folder" :size="14" />Open folder</button>
           <button class="menu__item" role="menuitem" :disabled="busy" @click="run(close, duplicate)"><AppIcon name="copy" :size="14" />Duplicate</button>
+          <button class="menu__item" role="menuitem" @click="run(close, toggleHotbar)">
+            <AppIcon name="pin" :size="14" />{{ hotbar.has(instance.id) ? 'Remove from hotbar' : 'Add to hotbar' }}
+          </button>
           <div class="menu__divider" />
           <button class="menu__item menu__item--danger" role="menuitem" :disabled="busy" @click="run(close, () => emit('delete', instance))">
             <AppIcon name="trash" :size="14" />Delete
@@ -57,9 +61,11 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
+import BlockWall from '@/components/BlockWall.vue'
 import DropdownMenu from '@/components/DropdownMenu.vue'
 import InstanceIcon from '@/components/InstanceIcon.vue'
 import PlayButton from '@/components/PlayButton.vue'
+import { useHotbarStore } from '@/stores/hotbar'
 import { useLaunchStore } from '@/stores/launch'
 import { useInstallsStore } from '@/stores/installs'
 import { useInstanceStore } from '@/stores/instances'
@@ -73,6 +79,7 @@ const emit = defineEmits<{ (e: 'delete', instance: Instance): void }>()
 
 const router = useRouter()
 const launchStore = useLaunchStore()
+const hotbar = useHotbarStore()
 const installs = useInstallsStore()
 const instanceStore = useInstanceStore()
 const notifications = useNotificationsStore()
@@ -89,6 +96,11 @@ function open() {
 function run(close: () => void, action: () => unknown) {
   close()
   action()
+}
+
+function toggleHotbar() {
+  if (hotbar.has(props.instance.id)) hotbar.remove(props.instance.id)
+  else hotbar.add(props.instance.id)
 }
 
 async function openFolder() {
@@ -114,117 +126,81 @@ async function duplicate() {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  padding: 1rem;
+  gap: 0.8rem;
+  padding: 0 1rem 1rem;
+  overflow: hidden;
   background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
+  box-shadow: var(--ledge);
   cursor: pointer;
-  transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
 
   &:hover {
     background-color: var(--bg-tertiary);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 3px solid var(--accent);
     outline-offset: 2px;
   }
 }
 
-.instance-card--row {
-  flex-direction: row;
-  align-items: center;
-  gap: 0.9rem;
-  padding: 0.6rem 0.9rem;
-  border: none;
-  border-radius: 0;
-
-  & + & {
-    border-top: 1px solid var(--border-color);
-  }
-
-  .instance-card__top {
-    display: contents;
-
-    > :last-child {
-      order: 3;
-    }
-  }
-
-  .instance-card__status {
-    order: 1;
-    margin: 0;
-  }
-
-  .instance-card__heading {
-    flex: 1;
-    gap: 0.05rem;
-    padding-top: 0;
-  }
-
-  .instance-card__name {
-    -webkit-line-clamp: 1;
-  }
-
-  .instance-card__footer {
-    flex-direction: row-reverse;
-    order: 2;
-    margin: 0;
-  }
-}
-
-.instance-card--running {
-  border-color: var(--success);
-}
-
-.instance-card--installing {
-  border-style: dashed;
+.instance-card__wall {
+  height: 84px;
+  margin: 0 -1rem -2.6rem;
 }
 
 .instance-card__top {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.8rem;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 0.6rem 0.5rem;
+
+  > :first-child {
+    box-shadow: 0 0 0 4px var(--bg-secondary);
+  }
+
+  > .instance-card__heading {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
+
+.instance-card:hover .instance-card__top > :first-child {
+  box-shadow: 0 0 0 4px var(--bg-tertiary);
 }
 
 .instance-card__heading {
-  flex: 1;
-  min-width: 0;
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 0.3rem;
-  padding-top: 0.15rem;
+  gap: 0.15rem;
+  min-width: 0;
 }
 
 .instance-card__name {
   display: -webkit-box;
   margin: 0;
   overflow: hidden;
-  font-family: var(--font-ui);
-  font-size: 0.92rem;
+  font-size: 1.02rem;
   line-height: 1.3;
-  text-transform: none;
   overflow-wrap: anywhere;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
 
 .instance-card__version {
-  font-size: 0.8rem;
-  color: var(--text-dim);
+  font-size: 0.86rem;
+  color: var(--text-secondary);
 }
 
 .instance-card__meta,
 .instance-card__status {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
   min-width: 0;
   margin: 0;
-  font-size: 0.8rem;
-  color: var(--text-dim);
   overflow: hidden;
+  font-size: 0.82rem;
+  color: var(--text-dim);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -234,14 +210,65 @@ async function duplicate() {
 }
 
 .instance-card__status--running {
+  font-weight: 700;
   color: var(--success);
 }
 
 .instance-card__footer {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.4rem 0.75rem;
   margin-top: auto;
+
+  .instance-card__meta {
+    flex: 1 1 4.8rem;
+    text-align: right;
+  }
+}
+
+.instance-card--running {
+  box-shadow: inset 0 -4px 0 var(--success);
+}
+
+.instance-card--row {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 0;
+  box-shadow: none;
+
+  &:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .instance-card__top {
+    display: contents;
+
+    > :first-child {
+      box-shadow: none;
+    }
+
+    > :last-child {
+      order: 3;
+    }
+  }
+
+  .instance-card__status {
+    order: 1;
+  }
+
+  .instance-card__name {
+    font-size: 0.94rem;
+    -webkit-line-clamp: 1;
+  }
+
+  .instance-card__footer {
+    flex-flow: row-reverse nowrap;
+    order: 2;
+    margin: 0;
+  }
 }
 </style>

@@ -88,7 +88,7 @@ public final class KeystrokesHud extends HudModule {
 		if (showSpace.enabled()) {
 			int height = Math.max(8, s / 2);
 			float t = animate(6, options.keyJump.isDown(), delta);
-			Draw.chamfer(graphics, 0, y, full, height, Colors.lerp(keyColor.resolve(), pressedColor.resolve(), t));
+			Draw.box(graphics, 0, y, full, height, Colors.lerp(keyColor.resolve(), pressedColor.resolve(), t));
 			int barColor = Colors.lerp(textColor.resolve(), pressedTextColor.resolve(), t);
 			int barWidth = Math.max(6, full / 3);
 			Draw.rect(graphics, (full - barWidth) / 2, y + height / 2, barWidth, 1, barColor);
@@ -104,7 +104,7 @@ public final class KeystrokesHud extends HudModule {
 
 	private void drawKey(Gfx graphics, Font font, int index, KeyMapping mapping, int x, int y, int w, int h, String subtitle, float delta) {
 		float t = animate(index, mapping.isDown(), delta);
-		Draw.chamfer(graphics, x, y, w, h, Colors.lerp(keyColor.resolve(index * 0.05f), pressedColor.resolve(index * 0.05f), t));
+		Draw.box(graphics, x, y, w, h, Colors.lerp(keyColor.resolve(index * 0.05f), pressedColor.resolve(index * 0.05f), t));
 		int color = Colors.lerp(textColor.resolve(index * 0.05f), pressedTextColor.resolve(index * 0.05f), t);
 		boolean shadow = textShadow.enabled() && t < 0.5f;
 		String label = keyLabel(mapping, index);

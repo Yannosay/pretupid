@@ -246,7 +246,7 @@ public final class SpeedrunTimerModule extends HudModule {
 		persist();
 		PretupidClient.get().notifications().push(name(),
 			Component.translatable(record ? "pretupid.speedrun.new_best" : "pretupid.speedrun.finished", format(total, true)),
-			Icon.item("clock_00"), null, record ? Theme.SUCCESS : Theme.accent(), 6000L);
+			Icon.item("clock_00"), null, record ? Theme.success() : Theme.accent(), 6000L);
 	}
 
 	public Component commandStart(Minecraft minecraft) {
@@ -445,7 +445,7 @@ public final class SpeedrunTimerModule extends HudModule {
 		boolean shadow = textShadow.enabled();
 		int color = timeColor.resolve();
 		if (run != null && run.finished) {
-			color = Theme.SUCCESS;
+			color = Theme.success();
 		} else if (!preview && (run == null || !run.running || clockHeld(minecraft))) {
 			color = labelColor.resolve();
 		}
@@ -465,7 +465,7 @@ public final class SpeedrunTimerModule extends HudModule {
 		String deltaText = delta(value, best);
 		int right = x + width;
 		if (!deltaText.isEmpty()) {
-			graphics.text(font, deltaText, right - font.width(deltaText), y, deltaText.startsWith("-") ? Theme.SUCCESS : Theme.DANGER, shadow);
+			graphics.text(font, deltaText, right - font.width(deltaText), y, deltaText.startsWith("-") ? Theme.success() : Theme.danger(), shadow);
 			right -= font.width("+0:00:00") + 4;
 		}
 		String text = splitText(value);

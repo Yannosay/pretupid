@@ -3,7 +3,7 @@
     <div v-for="(item, index) in items" :key="index" class="faq__item">
       <button class="faq__question" :aria-expanded="openIndex === index" @click="openIndex = openIndex === index ? -1 : index">
         {{ item.question }}
-        <span class="faq__icon">{{ openIndex === index ? '−' : '+' }}</span>
+        <SiteIcon :name="openIndex === index ? 'minus' : 'plus'" :size="18" class="faq__icon" />
       </button>
       <div v-if="openIndex === index" class="faq__answer">
         {{ item.answer }}
@@ -21,51 +21,52 @@ const openIndex = ref(-1)
 </script>
 
 <style scoped lang="scss">
-@use 'design-system/mixins' as *;
-
 .faq {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 4px;
 }
 
 .faq__item {
   background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
+  box-shadow: var(--ledge);
   overflow: hidden;
 }
 
 .faq__question {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
   width: 100%;
-  text-align: left;
-  padding: 1rem;
+  padding: 1rem 1.25rem;
   font-family: var(--font-body);
-  font-size: 1.2rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  text-align: left;
   color: var(--text-primary);
   background: none;
   border: none;
   cursor: pointer;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  transition: background-color var(--transition-fast);
-}
 
-.faq__question:hover {
-  background-color: var(--bg-tertiary);
+  &:hover {
+    background-color: var(--bg-tertiary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
 }
 
 .faq__icon {
-  font-size: 1.5rem;
   color: var(--accent);
 }
 
 .faq__answer {
-  padding: 1rem;
-  border-top: 1px solid var(--border-color);
-  font-size: 1rem;
+  max-width: 44rem;
+  padding: 0 1.25rem 1.25rem;
   color: var(--text-secondary);
-  line-height: 1.4;
 }
 </style>

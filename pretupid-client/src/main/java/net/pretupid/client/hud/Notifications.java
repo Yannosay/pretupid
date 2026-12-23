@@ -50,7 +50,7 @@ public final class Notifications {
 	}
 
 	public void warning(Component title, Component body, ItemStack stack) {
-		push(title, body, null, stack, Theme.WARNING, 4200L);
+		push(title, body, null, stack, Theme.warning(), 4200L);
 	}
 
 	public void moduleToggled(Module module) {
@@ -62,7 +62,7 @@ public final class Notifications {
 			Component.translatable(enabled ? "pretupid.notification.enabled" : "pretupid.notification.disabled"),
 			module.icon(),
 			null,
-			enabled ? Theme.SUCCESS : Theme.DANGER,
+			enabled ? Theme.success() : Theme.danger(),
 			2400L);
 	}
 
@@ -107,7 +107,7 @@ public final class Notifications {
 
 	private void drawEntry(Gfx graphics, Font font, Entry entry, float alpha, float progress) {
 		Draw.shadow(graphics, 0, 0, WIDTH, HEIGHT, 3, alpha);
-		Draw.glass(graphics, 0, 0, WIDTH, HEIGHT, Colors.multiplyAlpha(Theme.WINDOW, alpha), Colors.multiplyAlpha(Theme.WINDOW_BORDER, alpha));
+		Draw.window(graphics, 0, 0, WIDTH, HEIGHT, Colors.multiplyAlpha(Theme.window(), alpha), Colors.multiplyAlpha(Theme.windowBorder(), alpha));
 		Draw.rect(graphics, 1, 2, 2, HEIGHT - 4, Colors.multiplyAlpha(entry.color, alpha));
 		boolean hasIcon = entry.icon != null || (entry.stack != null && !entry.stack.isEmpty());
 		if (entry.stack != null && !entry.stack.isEmpty()) {
@@ -116,7 +116,7 @@ public final class Notifications {
 			entry.icon.draw(graphics, 7, 7, Colors.withAlpha(0xFFFFFF, Math.round(alpha * 255)));
 		}
 		int textX = hasIcon ? 28 : 8;
-		Draw.text(graphics, font, Draw.ellipsize(font, entry.title, WIDTH - textX - 6), textX, 6, Colors.multiplyAlpha(Theme.TEXT, alpha));
+		Draw.text(graphics, font, Draw.ellipsize(font, entry.title, WIDTH - textX - 6), textX, 6, Colors.multiplyAlpha(Theme.text(), alpha));
 		Draw.text(graphics, font, Draw.ellipsize(font, entry.body, WIDTH - textX - 6), textX, 17, Colors.multiplyAlpha(Colors.withAlpha(entry.color, 255), alpha));
 		int barWidth = Math.round((WIDTH - 4) * (1f - Math.min(1f, progress)));
 		Draw.rect(graphics, 2, HEIGHT - 2, barWidth, 1, Colors.multiplyAlpha(Colors.withAlpha(entry.color, 140), alpha));

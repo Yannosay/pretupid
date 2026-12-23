@@ -65,6 +65,10 @@ import net.pretupid.client.ui.screen.HudEditorScreen;
 public final class PretupidClientGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		if (System.getenv("PRETUPID_FILM") != null) {
+			inScenicWorld(context, (world, spot) -> film(context, world, spot));
+			return;
+		}
 		check(System.getenv("PRETUPID_CLIENT_SETTINGS_DIR") != null, "Run the game tests with runClientGameTest so they do not overwrite your own client settings");
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			waitForChunks(world);
@@ -74,6 +78,23 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 			world.getServer().runCommand("setblock " + feet.getX() + " " + feet.getY() + " " + (feet.getZ() + 3) + " minecraft:diamond_block");
 			context.waitTicks(10);
 
+			if (System.getenv("PRETUPID_DESIGN_ONLY") != null) {
+				if ("cosmetics".equals(System.getenv("PRETUPID_DESIGN_ONLY"))) {
+					context.getInput().resizeWindow(1600, 900);
+					testWearableModels(context);
+					if (!"emotes".equals(System.getenv("PRETUPID_DESIGN_PART"))) {
+						testCosmetics(context);
+					}
+					captureEmotes(context, world, feet);
+					return;
+				}
+				testMenuDesign(context);
+				context.getInput().resizeWindow(1600, 900);
+				context.runOnClient(minecraft -> minecraft.options.guiScale().set(2));
+				context.waitTicks(5);
+				testMenuPages(context);
+				return;
+			}
 			testUtilityHuds(context, world, feet);
 			testHeldItem(context, world);
 			testMentions(context, world);
@@ -86,7 +107,7 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 			testCinematic(context, world, feet);
 			testWaypoints(context, world, feet);
 			testNewModules(context, world, feet);
-			testModuleMarqueeHover(context);
+			testMenuIcons(context);
 			testWaypointDeleteConfirm(context);
 			testSpeedrunFlow(context, world, feet);
 			testMusicFlow(context);
@@ -97,6 +118,7 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 			testFreeMoveAndDefaults(context, world, feet);
 			testScreenies(context);
 			testTexturedWearable(context);
+			testWearableModels(context);
 			testCosmetics(context);
 			testEmotes(context);
 			testDeadPose(context, world, feet);
@@ -116,22 +138,65 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 		testAutoReconnect(context);
 		testTitleScreenEntrance(context);
 		if (System.getenv("PRETUPID_SHOWCASE") != null) {
-			try (TestSingleplayerContext scenic = context.worldBuilder().setUseConsistentSettings(false).adjustSettings(state -> state.setSeed("pretupid")).create()) {
-				waitForChunks(scenic);
-				BlockPos spot = scenic.getServer().computeOnServer(PretupidClientGameTest::scenicSpot);
-				for (String command : new String[] {"gamerule doDaylightCycle false", "gamerule advance_time false", "gamerule doWeatherCycle false", "gamerule doMobSpawning false", "weather clear", "difficulty easy"}) {
-					try {
-						scenic.getServer().runCommand(command);
-					} catch (RuntimeException ignored) {
-					}
-				}
-				scenic.getServer().runCommand("fill " + (spot.getX() - 5) + " " + spot.getY() + " " + (spot.getZ() - 5) + " " + (spot.getX() + 5) + " " + (spot.getY() + 4) + " " + (spot.getZ() + 5) + " minecraft:air");
-				scenic.getServer().runCommand("tp @a " + spot.getX() + " " + spot.getY() + " " + spot.getZ() + " 160 8");
-				context.waitTicks(40);
-				waitForChunks(scenic);
-				showcase(context, scenic, spot);
-			}
+			inScenicWorld(context, (world, spot) -> showcase(context, world, spot));
 		}
+	}
+
+	private static void inScenicWorld(ClientGameTestContext context, java.util.function.BiConsumer<TestSingleplayerContext, BlockPos> scene) {
+		try (TestSingleplayerContext scenic = context.worldBuilder().setUseConsistentSettings(false).adjustSettings(state -> state.setSeed("pretupid")).create()) {
+			waitForChunks(scenic);
+			BlockPos spot = scenic.getServer().computeOnServer(PretupidClientGameTest::scenicSpot);
+			for (String command : new String[] {"gamerule doDaylightCycle false", "gamerule advance_time false", "gamerule doWeatherCycle false", "gamerule doMobSpawning false", "weather clear", "difficulty easy"}) {
+				try {
+					scenic.getServer().runCommand(command);
+				} catch (RuntimeException ignored) {
+				}
+			}
+			scenic.getServer().runCommand("fill " + (spot.getX() - 5) + " " + spot.getY() + " " + (spot.getZ() - 5) + " " + (spot.getX() + 5) + " " + (spot.getY() + 4) + " " + (spot.getZ() + 5) + " minecraft:air");
+			scenic.getServer().runCommand("tp @a " + spot.getX() + " " + spot.getY() + " " + spot.getZ() + " 160 8");
+			context.waitTicks(40);
+			waitForChunks(scenic);
+			scene.accept(scenic, spot);
+		}
+	}
+
+	private static void film(ClientGameTestContext context, TestSingleplayerContext world, BlockPos feet) {
+		context.getInput().resizeWindow(1920, 1080);
+		context.runOnClient(minecraft -> {
+			minecraft.options.renderDistance().set(14);
+			PretupidClient.get().modules().get(CinematicModule.class).setEnabled(true);
+		});
+		world.getServer().runCommand("time set 13100");
+		world.getServer().runCommand("clear @a");
+		world.getServer().runCommand("tp @a " + feet.getX() + " " + feet.getY() + " " + feet.getZ() + " 90 4");
+		context.waitTicks(700);
+		calm(context);
+		net.minecraft.world.phys.Vec3 eye = context.computeOnClient(minecraft -> minecraft.player.getEyePosition());
+		render(context, "flight", List.of(0, 1, 2, 3, 4), step -> eye.add(34 - step * 7, 17 - step * 0.8, 26 - step * 5), eye.add(-60, -4, -46), 0f, 11.0);
+	}
+
+	private static void render(ClientGameTestContext context, String name, List<Integer> steps, java.util.function.IntFunction<net.minecraft.world.phys.Vec3> path,
+		net.minecraft.world.phys.Vec3 target, float turn, double seconds) {
+		context.runOnClient(minecraft -> {
+			var director = PretupidClient.get().cinematic();
+			director.newShot();
+			director.current().rename(name);
+			for (int i = 0; i < steps.size(); i++) {
+				net.minecraft.world.phys.Vec3 camera = path.apply(steps.get(i));
+				net.minecraft.world.phys.Vec3 delta = target.subtract(camera);
+				float yaw = (float) Math.toDegrees(Math.atan2(-delta.x, delta.z)) + turn;
+				float pitch = (float) -Math.toDegrees(Math.atan2(delta.y, Math.sqrt(delta.x * delta.x + delta.z * delta.z)));
+				director.current().add(new net.pretupid.client.cinematic.CameraKeyframe(seconds * i / (steps.size() - 1), camera, yaw, pitch, 0f, 52f,
+					net.pretupid.client.cinematic.CameraKeyframe.Ease.LINEAR));
+			}
+			check(director.startRender(30, 1, result -> check(!result.failed(), "The " + name + " shot could not be rendered")), "The " + name + " shot did not start");
+		});
+		for (int i = 0; i < 4000 && context.computeOnClient(minecraft -> PretupidClient.get().cinematic().rendering()); i++) {
+			context.waitTick();
+		}
+		check(!context.computeOnClient(minecraft -> PretupidClient.get().cinematic().rendering()), "The " + name + " shot did not finish");
+		context.waitTicks(40);
+		context.runOnClient(minecraft -> PretupidClient.get().cinematic().deleteShot());
 	}
 
 	private static BlockPos scenicSpot(net.minecraft.server.MinecraftServer server) {
@@ -203,6 +268,8 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 				Object level = TestSingleplayerContext.class.getMethod(accessor).invoke(world);
 				level.getClass().getMethod("waitForChunksRender").invoke(level);
 				return;
+			} catch (java.lang.reflect.InvocationTargetException exception) {
+				throw new AssertionError("The chunks did not finish rendering", exception.getCause());
 			} catch (ReflectiveOperationException exception) {
 				continue;
 			}
@@ -620,8 +687,8 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 		context.runOnClient(minecraft -> number(module(TntTimerHud.class), "range", 48));
 		context.runOnClient(minecraft -> {
 			for (var entity : minecraft.level.entitiesForRendering()) {
-				if (entity instanceof net.minecraft.world.entity.animal.pig.Pig pig) {
-					minecraft.gameMode.attack(minecraft.player, pig);
+				if (isPig(entity)) {
+					minecraft.gameMode.attack(minecraft.player, entity);
 					break;
 				}
 			}
@@ -635,7 +702,7 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 			float seconds = (float) fieldOf(cooldowns.values().iterator().next(), "seconds");
 			check(seconds > 2.5f && seconds < 5f, "The pearl cooldown estimate is " + seconds);
 			var target = PretupidClient.get().combat().target(minecraft, 5000L);
-			check(target instanceof net.minecraft.world.entity.animal.pig.Pig, "The target is " + target);
+			check(target != null && isPig(target), "The target is " + target);
 			check(target.getHealth() < target.getMaxHealth(), "The target health did not update");
 			int fuse = (int) fieldOf(module(TntTimerHud.class), "fuse");
 			check(fuse > 100 && fuse < 200, "The TNT fuse is " + fuse);
@@ -838,62 +905,24 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 		context.waitTicks(5);
 	}
 
-	private static void testModuleMarqueeHover(ClientGameTestContext context) {
-		context.setScreen(() -> {
-			ClientMenuScreen menu = new ClientMenuScreen(null);
-			menu.select(ClientMenuScreen.Tab.MODULES);
-			return menu;
+	private static void testMenuIcons(ClientGameTestContext context) {
+		context.runOnClient(minecraft -> {
+			List<Icon> icons = new java.util.ArrayList<>();
+			for (Module module : PretupidClient.get().modules().all()) {
+				icons.add(module.icon());
+			}
+			for (net.pretupid.client.module.Category category : net.pretupid.client.module.Category.values()) {
+				icons.add(category.icon());
+			}
+			for (ClientMenuScreen.Tab tab : ClientMenuScreen.Tab.values()) {
+				icons.add(tab.icon());
+			}
+			for (Icon icon : icons) {
+				check(minecraft.getResourceManager().getResource(icon.texture()).isPresent(), "There is no texture for the icon " + icon.texture());
+			}
 		});
-		context.getInput().setCursorPos(4, 4);
-		context.waitTicks(40);
-		java.nio.file.Path idleA = context.takeScreenshot("pretupid-marquee-idle-a");
-		context.waitTicks(70);
-		java.nio.file.Path idleB = context.takeScreenshot("pretupid-marquee-idle-b");
-		int idleChange = changedPixels(idleA, idleB, context.computeOnClient(minecraft -> minecraft.getWindow().getWidth()) * 0.44, context.computeOnClient(minecraft -> minecraft.getWindow().getHeight()) * 0.32, context.computeOnClient(minecraft -> minecraft.getWindow().getWidth()) * 0.77, context.computeOnClient(minecraft -> minecraft.getWindow().getHeight()) * 0.37);
-		check(idleChange < 60, "Module description moved without hover: " + idleChange);
-		int windowWidth = context.computeOnClient(minecraft -> minecraft.getWindow().getWidth());
-		int windowHeight = context.computeOnClient(minecraft -> minecraft.getWindow().getHeight());
-		context.getInput().setCursorPos(windowWidth * 0.62, windowHeight * 0.32);
-		context.waitTicks(16);
-		java.nio.file.Path hoverA = context.takeScreenshot("pretupid-marquee-hover-a");
-		context.waitTicks(10);
-		java.nio.file.Path hoverB = context.takeScreenshot("pretupid-marquee-hover-b");
-		int hoverChange = changedPixels(hoverA, hoverB, windowWidth * 0.44, windowHeight * 0.32, windowWidth * 0.77, windowHeight * 0.37);
-		check(hoverChange >= 60, "Module description did not scroll on hover: " + hoverChange);
-		context.getInput().setCursorPos(4, 4);
-		context.waitTicks(30);
-		java.nio.file.Path leftA = context.takeScreenshot("pretupid-marquee-left-a");
-		context.waitTicks(40);
-		java.nio.file.Path leftB = context.takeScreenshot("pretupid-marquee-left-b");
-		int leftChange = changedPixels(leftA, leftB, windowWidth * 0.44, windowHeight * 0.32, windowWidth * 0.77, windowHeight * 0.37);
-		check(leftChange < 60, "Module description kept moving after hover: " + leftChange);
-		context.setScreen(() -> null);
 	}
 
-	private static int changedPixels(java.nio.file.Path first, java.nio.file.Path second, double x1, double y1, double x2, double y2) {
-		try {
-			java.awt.image.BufferedImage a = javax.imageio.ImageIO.read(first.toFile());
-			java.awt.image.BufferedImage b = javax.imageio.ImageIO.read(second.toFile());
-			int left = Math.max(0, (int) x1);
-			int top = Math.max(0, (int) y1);
-			int right = Math.min(a.getWidth(), (int) x2);
-			int bottom = Math.min(a.getHeight(), (int) y2);
-			int changed = 0;
-			for (int y = top; y < bottom; y++) {
-				for (int x = left; x < right; x++) {
-					int p = a.getRGB(x, y);
-					int q = b.getRGB(x, y);
-					int difference = Math.abs((p >> 16 & 255) - (q >> 16 & 255)) + Math.abs((p >> 8 & 255) - (q >> 8 & 255)) + Math.abs((p & 255) - (q & 255));
-					if (difference > 120) {
-						changed++;
-					}
-				}
-			}
-			return changed;
-		} catch (java.io.IOException exception) {
-			throw new AssertionError("Could not read screenshots", exception);
-		}
-	}
 
 	private static void testWaypointDeleteConfirm(ClientGameTestContext context) {
 		context.runOnClient(minecraft -> {
@@ -1626,6 +1655,38 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 		}
 	}
 
+	private static void captureAround(ClientGameTestContext context, String name) {
+		context.takeScreenshot(name);
+		if (!"cosmetics".equals(System.getenv("PRETUPID_DESIGN_ONLY"))) {
+			return;
+		}
+		CameraType camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
+		context.runOnClient(minecraft -> minecraft.options.setCameraType(camera == CameraType.THIRD_PERSON_FRONT ? CameraType.THIRD_PERSON_BACK : CameraType.THIRD_PERSON_FRONT));
+		context.waitTicks(4);
+		context.takeScreenshot(name + "-reverse");
+		context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
+	}
+
+	private static void checkPainted(com.mojang.blaze3d.platform.NativeImage texture, net.minecraft.client.model.geom.ModelPart.Cube cube, String name) {
+		for (var polygon : cube.polygons) {
+			float minU = 1f;
+			float minV = 1f;
+			float maxU = 0f;
+			float maxV = 0f;
+			for (var vertex : polygon.vertices()) {
+				minU = Math.min(minU, vertex.u());
+				minV = Math.min(minV, vertex.v());
+				maxU = Math.max(maxU, vertex.u());
+				maxV = Math.max(maxV, vertex.v());
+			}
+			for (int y = (int) (minV * texture.getHeight() + 0.01f); y < maxV * texture.getHeight() - 0.01f; y++) {
+				for (int x = (int) (minU * texture.getWidth() + 0.01f); x < maxU * texture.getWidth() - 0.01f; x++) {
+					check(texture.getPixel(x, y) >>> 24 == 0xFF, "A face of " + name + " shows a transparent pixel");
+				}
+			}
+		}
+	}
+
 	private static void testCosmetics(ClientGameTestContext context) {
 		context.runOnClient(minecraft -> {
 			ClientSettings settings = PretupidClient.get().settings();
@@ -1658,16 +1719,21 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 		for (String back : wearableIds(Catalog.WearableKind.BACK)) {
 			context.runOnClient(minecraft -> PretupidClient.get().settings().back.set(back));
 			context.waitTicks(15);
-			context.takeScreenshot("pretupid-back-" + back);
+			captureAround(context, "pretupid-back-" + back);
 		}
 		context.runOnClient(minecraft -> {
 			PretupidClient.get().settings().back.set("");
 			minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
 		});
+		for (String hat : wearableIds(Catalog.WearableKind.HAT)) {
+			context.runOnClient(minecraft -> PretupidClient.get().settings().hat.set(hat));
+			context.waitTicks(8);
+			captureAround(context, "pretupid-hat-" + hat);
+		}
 		for (String pet : wearableIds(Catalog.WearableKind.PET)) {
 			context.runOnClient(minecraft -> PretupidClient.get().settings().pet.set(pet));
 			context.waitTicks(15);
-			context.takeScreenshot("pretupid-pet-" + pet);
+			captureAround(context, "pretupid-pet-" + pet);
 		}
 		context.getInput().holdKey(options -> options.keyLeft);
 		context.waitTicks(10);
@@ -1724,6 +1790,45 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 			boolean known = PretupidClient.get().cosmetics().catalog().wearable(Catalog.WearableKind.HAT, "crown").isPresent();
 			check(known, "The crown is missing from the wearable catalog");
 		});
+	}
+
+	private static void testWearableModels(ClientGameTestContext context) {
+		context.runOnClient(minecraft -> {
+			check(!Catalog.DEFAULT_WEARABLES.isEmpty(), "The bundled wearables could not be read");
+			List<Catalog.WearableEntry> entries = new java.util.ArrayList<>(Catalog.DEFAULT_WEARABLES);
+			for (Catalog.WearableKind kind : Catalog.WearableKind.values()) {
+				for (String id : wearableIds(kind)) {
+					PretupidClient.get().cosmetics().catalog().wearable(kind, id).ifPresent(entries::add);
+				}
+			}
+			for (Catalog.WearableEntry entry : entries) {
+				var shape = net.pretupid.client.cosmetic.model.WearableParser.parse(entry.model(), net.pretupid.client.cosmetic.model.Shape.Anchor.ROOT, false);
+				var baked = net.pretupid.client.cosmetic.model.ShapeBaker.bake(shape, null);
+				baked.root().visit(new com.mojang.blaze3d.vertex.PoseStack(), (pose, path, index, cube) -> checkPainted(baked.texture(), cube, entry.id() + path + "#" + index));
+				baked.texture().close();
+			}
+		});
+	}
+
+	private static void captureEmotes(ClientGameTestContext context, TestSingleplayerContext world, BlockPos feet) {
+		context.runOnClient(minecraft -> PretupidClient.get().cosmetics().refreshCatalog());
+		for (int i = 0; i < 100 && context.computeOnClient(minecraft -> PretupidClient.get().cosmetics().catalog().emotes().isEmpty()); i++) {
+			context.waitTick();
+		}
+		context.runOnClient(minecraft -> {
+			ClientSettings settings = PretupidClient.get().settings();
+			settings.pet.set("");
+			settings.hat.set("");
+			minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+		});
+		world.getServer().runCommand("tp @a " + feet.getX() + " " + feet.getY() + " " + feet.getZ() + " 150 5");
+		for (Catalog.EmoteEntry emote : context.computeOnClient(minecraft -> PretupidClient.get().cosmetics().catalog().emotes())) {
+			context.runOnClient(minecraft -> PretupidClient.get().emotes().playLocal(emote));
+			context.waitTicks(Math.max(4, Math.round(emote.animation().durationSeconds() * 10f)));
+			context.takeScreenshot("pretupid-emote-" + emote.id());
+			context.runOnClient(minecraft -> PretupidClient.get().emotes().stopLocal());
+			context.waitTicks(8);
+		}
 	}
 
 	private static java.util.List<String> wearableIds(Catalog.WearableKind kind) {
@@ -1852,6 +1957,10 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 		context.takeScreenshot("pretupid-quick-alerts");
 	}
 
+	private static boolean isPig(net.minecraft.world.entity.Entity entity) {
+		return entity.getType().getDescriptionId().equals("entity.minecraft.pig");
+	}
+
 	private static void showcase(ClientGameTestContext context, TestSingleplayerContext world, BlockPos feet) {
 		context.runOnClient(minecraft -> minecraft.options.guiScale().set(3));
 		context.getInput().resizeWindow(1600, 900);
@@ -1859,7 +1968,7 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 			ClientSettings settings = PretupidClient.get().settings();
 			settings.hat.set("crown");
 			settings.back.set("angel_wings");
-			settings.pet.set("ghost");
+			settings.pet.set("baby_dragon");
 			settings.cape.set("catalog:pretupid");
 			settings.applyNametagStyle(NametagPresets.find("rainbow").orElseThrow().style());
 			enable(minecraft, OwnNametagModule.class);
@@ -1873,7 +1982,7 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 				}
 			}
 		});
-		world.getServer().runCommand("time set 12300");
+		world.getServer().runCommand("time set 11600");
 		world.getServer().runCommand("clear @a");
 		world.getServer().runCommand("give @a minecraft:diamond_sword");
 		world.getServer().runCommand("item replace entity @a armor.chest with minecraft:diamond_chestplate");
@@ -1889,7 +1998,7 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 			double yaw = Math.toRadians(minecraft.player.getYRot());
 			net.minecraft.world.phys.Vec3 forward = new net.minecraft.world.phys.Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
 			net.minecraft.world.phys.Vec3 right = new net.minecraft.world.phys.Vec3(-Math.cos(yaw), 0, -Math.sin(yaw));
-			net.minecraft.world.phys.Vec3 camera = eye.add(forward.scale(3.4)).add(right.scale(-1.8)).add(0, 0.35, 0);
+			net.minecraft.world.phys.Vec3 camera = eye.add(forward.scale(2.7)).add(right.scale(-1.4)).add(0, 0.25, 0);
 			net.minecraft.world.phys.Vec3 delta = eye.add(0, -0.35, 0).subtract(camera);
 			float cameraYaw = (float) Math.toDegrees(Math.atan2(-delta.x, delta.z));
 			float cameraPitch = (float) -Math.toDegrees(Math.atan2(delta.y, Math.sqrt(delta.x * delta.x + delta.z * delta.z)));
@@ -1937,7 +2046,7 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 		world.getServer().runCommand("kill @e[type=minecraft:creeper]");
 		context.runOnClient(minecraft -> {
 			enable(minecraft, OwnNametagModule.class);
-			PretupidClient.get().settings().pet.set("ghost");
+			PretupidClient.get().settings().pet.set("baby_dragon");
 		});
 		context.setScreen(() -> null);
 		context.runOnClient(minecraft -> PretupidClient.get().modules().get(CinematicModule.class).setEnabled(true));
@@ -2008,31 +2117,49 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 	}
 
 	private static void testMenuPages(ClientGameTestContext context) {
-		for (String section : List.of("EMOTES", "NAMETAG")) {
-			context.setScreen(() -> {
-				ClientMenuScreen menu = new ClientMenuScreen(null);
-				menu.select(ClientMenuScreen.Tab.COSMETICS);
-				showSection(menu, section);
-				return menu;
-			});
-			context.waitTicks(30);
-			context.takeScreenshot("pretupid-cosmetics-" + section.toLowerCase());
+		for (ClientMenuScreen.Tab tab : ClientMenuScreen.Tab.values()) {
+			captureMenu(context, tab, null, "pretupid-menu-" + tab.name().toLowerCase(java.util.Locale.ROOT));
 		}
-		context.setScreen(() -> {
-			ClientMenuScreen menu = new ClientMenuScreen(null);
-			menu.select(ClientMenuScreen.Tab.MODULES);
-			return menu;
-		});
-		context.waitTicks(30);
-		context.takeScreenshot("pretupid-modules");
-		context.setScreen(() -> {
-			ClientMenuScreen menu = new ClientMenuScreen(null);
-			menu.select(ClientMenuScreen.Tab.SETTINGS);
-			return menu;
-		});
-		context.waitTicks(30);
-		context.takeScreenshot("pretupid-client-settings");
+		for (String section : List.of("CAPE", "WEARABLES", "TRAIL", "EMOTES")) {
+			captureMenu(context, ClientMenuScreen.Tab.COSMETICS, section, "pretupid-cosmetics-" + section.toLowerCase(java.util.Locale.ROOT));
+		}
+		for (net.pretupid.client.ui.MenuTheme theme : net.pretupid.client.ui.MenuTheme.values()) {
+			context.runOnClient(minecraft -> PretupidClient.get().settings().menuTheme.set(theme));
+			captureMenu(context, ClientMenuScreen.Tab.SETTINGS, null, "pretupid-theme-" + theme.name().toLowerCase(java.util.Locale.ROOT));
+		}
+		context.runOnClient(minecraft -> PretupidClient.get().settings().menuTheme.reset());
 		context.setScreen(() -> null);
+	}
+
+	private static void captureMenu(ClientGameTestContext context, ClientMenuScreen.Tab tab, String section, String name) {
+		context.setScreen(() -> {
+			ClientMenuScreen menu = new ClientMenuScreen(null);
+			menu.select(tab);
+			if (section != null) {
+				showSection(menu, section);
+			}
+			return menu;
+		});
+		context.waitTicks(20);
+		context.takeScreenshot(name);
+	}
+
+	private static void testMenuDesign(ClientGameTestContext context) {
+		testMenuIcons(context);
+		context.runOnClient(minecraft -> {
+			ClientSettings settings = PretupidClient.get().settings();
+			settings.hat.set("crown");
+			settings.back.set("dragon_wings");
+			settings.pet.set("penguin");
+		});
+		testMenuPages(context);
+		testEmoteWheel(context);
+		context.setScreen(net.pretupid.client.ui.screen.QuickMenuScreen::new);
+		context.waitTicks(20);
+		context.takeScreenshot("pretupid-quick-menu");
+		context.setScreen(() -> null);
+		testNotifications(context);
+		testHudEditor(context);
 	}
 
 	private static void testHudEditor(ClientGameTestContext context) {

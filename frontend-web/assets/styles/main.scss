@@ -1,18 +1,10 @@
 @use 'design-system';
 @use '_accent';
 
-:root,
-:root[data-font='press-start'],
-:root[data-font='custom'] {
-  --font-pixel: 'Monocraft Display', 'Monocraft', 'Courier New', monospace;
-  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
-}
-
 body {
   font-family: var(--font-body);
   font-size: 1.0625rem;
-  line-height: 1.65;
+  line-height: 1.6;
   letter-spacing: 0;
   -webkit-font-smoothing: antialiased;
 }
@@ -26,19 +18,59 @@ h4 {
   letter-spacing: 0;
 }
 
-h1 {
-  font-family: var(--font-pixel);
-}
-
 p,
 li {
   color: inherit;
 }
 
-.btn {
-  font-family: var(--font-body);
-  font-weight: 600;
+.page-title,
+.section-title {
+  margin: 0;
+  font-family: var(--font-pixel);
+  font-weight: 400;
+  line-height: 1;
+  text-wrap: balance;
 }
+
+.page-title {
+  font-size: calc(3.75rem * var(--pixel-scale));
+}
+
+.section-title {
+  font-size: calc(3.125rem * var(--pixel-scale));
+}
+
+.page-head,
+.section-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.section-text {
+  max-width: 44rem;
+  margin: 0;
+  font-size: 1.125rem;
+  color: var(--text-secondary);
+}
+
+.panel {
+  background-color: var(--bg-secondary);
+  border-radius: var(--edge-radius);
+  box-shadow: var(--ledge);
+}
+
+@media (max-width: 640px) {
+  .page-title {
+    font-size: calc(3.125rem * var(--pixel-scale));
+  }
+
+  .section-title {
+    font-size: calc(2.5rem * var(--pixel-scale));
+  }
+}
+
 .markdown {
   line-height: 1.6;
   overflow-wrap: anywhere;
@@ -71,12 +103,13 @@ li {
     align-items: center;
     padding: 0.6rem 1.2rem;
     font-family: var(--font-ui);
-    font-size: 0.9rem;
+    font-size: 0.92rem;
+    font-weight: 600;
     color: var(--accent-text);
     text-decoration: none;
     background-color: var(--accent);
     border-radius: var(--edge-radius);
-    transition: filter var(--transition-fast);
+    box-shadow: var(--slab);
   }
 
   .markdown__figure {

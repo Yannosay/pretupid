@@ -7,7 +7,7 @@ import net.pretupid.client.util.Colors;
 
 public final class ColorPickerPopup implements Popup {
 	private static final int[] PRESETS = {
-		0xFFFFFFFF, 0xFF4A9EFF, 0xFF7C5CFF, 0xFFE879F9, 0xFFF87171,
+		0xFFFFFFFF, 0xFF9399F5, 0xFF4A9EFF, 0xFFE879F9, 0xFFF87171,
 		0xFFFB923C, 0xFFFACC15, 0xFF4ADE80, 0xFF2DD4BF, 0xFF1F2937
 	};
 	private static final int WIDTH = 148;
@@ -80,7 +80,7 @@ public final class ColorPickerPopup implements Popup {
 		g.pose().scale(0.9f + 0.1f * open, 0.9f + 0.1f * open);
 		g.pose().translate(-(x + WIDTH / 2f), -y);
 		Draw.shadow(g, x, y, WIDTH, h, 4, 1f);
-		Draw.glass(g, x, y, WIDTH, h, Theme.POPUP, Theme.WINDOW_BORDER);
+		Draw.window(g, x, y, WIDTH, h, Theme.popup(), Theme.windowBorder());
 		ui.hit(x, y, WIDTH, h, new UiContext.Handler() {
 			@Override
 			public boolean click(double mouseX, double mouseY, int button) {
@@ -108,7 +108,7 @@ public final class ColorPickerPopup implements Popup {
 		int rowY = sy + SQUARE_HEIGHT + 6;
 		hexInput.draw(ui, sx, rowY, 64, 14, Component.empty());
 		if (setting.allowsChroma()) {
-			Draw.text(g, ui.font(), Component.translatable("pretupid.ui.chroma"), sx + 72, rowY + 3, Theme.TEXT_MUTED);
+			Draw.text(g, ui.font(), Component.translatable("pretupid.ui.chroma"), sx + 72, rowY + 3, Theme.textMuted());
 			Widgets.toggle(ui, "color.chroma", x + WIDTH - 28, rowY + 2, setting.chroma(), () -> setting.setChroma(!setting.chroma()));
 		}
 		int presetY = rowY + 20;
@@ -124,12 +124,12 @@ public final class ColorPickerPopup implements Popup {
 				value = hsv[2];
 				commit(true);
 			}));
-			Draw.chamfer(g, px, presetY, size, size, preset);
+			Draw.box(g, px, presetY, size, size, preset);
 			Draw.border(g, px, presetY, size, size, hover ? 0xFFFFFFFF : 0x40FFFFFF);
 		}
 		if (setting.canFollowAccent()) {
 			int followY = presetY + size + 8;
-			Draw.text(g, ui.font(), Component.translatable(setting.followLabelKey()), sx, followY + 3, Theme.TEXT_MUTED);
+			Draw.text(g, ui.font(), Component.translatable(setting.followLabelKey()), sx, followY + 3, Theme.textMuted());
 			Widgets.toggle(ui, "color.follow", x + WIDTH - 28, followY + 2, setting.followsAccent(), () -> {
 				if (setting.followsAccent()) {
 					setting.setArgb(setting.displayArgb());

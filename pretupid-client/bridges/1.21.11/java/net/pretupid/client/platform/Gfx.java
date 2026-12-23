@@ -113,10 +113,6 @@ public final class Gfx {
 		graphics.nextStratum();
 	}
 
-	public void tooltip(Font font, Component text, int x, int y) {
-		graphics.setTooltipForNextFrame(font, text, x, y);
-	}
-
 	public void cursor(Cursor cursor) {
 		graphics.requestCursor(switch (cursor) {
 			case ARROW -> CursorTypes.ARROW;

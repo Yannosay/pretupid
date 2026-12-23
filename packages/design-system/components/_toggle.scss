@@ -16,11 +16,12 @@
 
 .toggle__track {
   position: relative;
-  width: 42px;
+  width: 44px;
   height: 24px;
   flex-shrink: 0;
-  background-color: var(--bg-tertiary);
-  border: 1px solid var(--border-color);
+  background-color: var(--range-track, var(--well-bg));
+  border: none;
+  box-shadow: var(--well);
   border-radius: var(--edge-radius);
   transition: background-color var(--transition-fast), border-color var(--transition-fast);
 }
@@ -28,27 +29,23 @@
 .toggle__track::after {
   content: '';
   position: absolute;
-  top: 2px;
-  left: 2px;
+  top: 3px;
+  left: 3px;
   width: 18px;
   height: 18px;
-  background-color: var(--text-secondary);
+  background-color: var(--text-dim);
+  box-shadow: var(--slab);
   border-radius: calc(var(--edge-radius) * 0.75);
   transition: background-color var(--transition-fast), transform var(--transition-fast);
 }
 
-.toggle:hover .toggle__track {
-  border-color: var(--border-strong);
-}
-
 .toggle__input:checked + .toggle__track {
   background-color: var(--accent);
-  border-color: var(--accent);
 }
 
 .toggle__input:checked + .toggle__track::after {
-  transform: translateX(18px);
-  background-color: var(--accent-text);
+  transform: translateX(20px);
+  background-color: #ffffff;
 }
 
 .toggle__input:focus-visible + .toggle__track {

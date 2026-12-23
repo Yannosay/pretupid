@@ -5,7 +5,7 @@
         <span class="news-reader__tag" :class="`news-reader__tag--${category}`">{{ categoryLabel }}</span>
         <h2 class="news-reader__title">{{ article?.title ?? preview.title }}</h2>
         <span v-if="published" class="news-reader__date">{{ published }}</span>
-        <button ref="closeButton" class="modal__close news-reader__close" aria-label="Close" @click="emit('close')">×</button>
+        <button ref="closeButton" class="modal__close news-reader__close" aria-label="Close" @click="emit('close')"><AppIcon name="x" :size="18" /></button>
       </header>
 
       <div class="news-reader__body" @click="onBodyClick">
@@ -142,8 +142,9 @@ onMounted(async () => {
 .news-reader__title {
   margin: 0;
   font-family: var(--font-pixel);
-  font-size: 1.35rem;
-  line-height: 1.3;
+  font-size: calc(2.5rem * var(--pixel-scale));
+  font-weight: 400;
+  line-height: 1;
 }
 
 .news-reader__date {
@@ -173,21 +174,20 @@ onMounted(async () => {
   :deep(h2),
   :deep(h3),
   :deep(h4) {
-    margin: 1.4rem 0 0.5rem;
-    font-family: var(--font-pixel);
+    margin: 1.5rem 0 0.5rem;
     line-height: 1.3;
   }
 
-  :deep(h2) {
-    font-size: 1.15rem;
-  }
-
+  :deep(h2),
   :deep(h3) {
-    font-size: 1rem;
+    font-family: var(--font-pixel);
+    font-size: calc(1.875rem * var(--pixel-scale));
+    font-weight: 400;
+    line-height: 1;
   }
 
   :deep(h4) {
-    font-size: 0.92rem;
+    font-size: 1rem;
   }
 
   :deep(> :first-child) {
@@ -285,7 +285,7 @@ onMounted(async () => {
     text-decoration: none;
     background-color: var(--accent);
     border-radius: var(--edge-radius);
-
+    box-shadow: var(--slab);
   }
 }
 </style>

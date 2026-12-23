@@ -3,7 +3,7 @@
     <div class="modal modal--narrow" role="alertdialog" aria-modal="true" :aria-label="title">
       <div class="modal__header">
         <h3 class="modal__title">{{ title }}</h3>
-        <button class="modal__close" aria-label="Close" @click="emit('cancel')">×</button>
+        <button class="modal__close" aria-label="Close" @click="emit('cancel')"><AppIcon name="x" :size="18" /></button>
       </div>
       <div class="modal__body">
         <p class="confirm__message">{{ message }}</p>
@@ -20,6 +20,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/AppIcon.vue'
 import { vBackdropClose } from '@ui/backdropClose'
 import { onMounted, ref } from 'vue'
 

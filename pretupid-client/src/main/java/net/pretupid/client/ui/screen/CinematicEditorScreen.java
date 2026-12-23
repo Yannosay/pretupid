@@ -193,14 +193,14 @@ public final class CinematicEditorScreen extends PretupidScreen {
 				? Component.translatable("pretupid.cinematic.render_failed")
 				: Component.translatable("pretupid.cinematic.render_done", result.frames(), result.folder().getFileName().toString());
 			PretupidClient.get().notifications().push(Component.translatable("pretupid.cinematic.title"), body, Icon.item("spyglass"), null,
-				result.failed() ? Theme.WARNING : Theme.SUCCESS, 5000L);
+				result.failed() ? Theme.warning() : Theme.success(), 5000L);
 			if (!result.failed() && result.frames() > 0) {
 				PlatformOpener.openFolder(result.folder());
 			}
 		}));
 		if (!started) {
 			PretupidClient.get().notifications().push(Component.translatable("pretupid.cinematic.title"), Component.translatable("pretupid.cinematic.render_failed"),
-				Icon.item("spyglass"), null, Theme.WARNING, 4000L);
+				Icon.item("spyglass"), null, Theme.warning(), 4000L);
 		}
 	}
 
@@ -227,7 +227,7 @@ public final class CinematicEditorScreen extends PretupidScreen {
 		int panelW = width - 12;
 		int panelY = height - PANEL_HEIGHT - 6;
 		Draw.shadow(g, panelX, panelY, panelW, PANEL_HEIGHT, 4, 0.8f);
-		Draw.glass(g, panelX, panelY, panelW, PANEL_HEIGHT, Theme.POPUP, Theme.WINDOW_BORDER);
+		Draw.window(g, panelX, panelY, panelW, PANEL_HEIGHT, Theme.popup(), Theme.windowBorder());
 		ui.hit(panelX, panelY, panelW, PANEL_HEIGHT, new UiContext.Handler() {
 			@Override
 			public boolean click(double mouseX, double mouseY, int button) {
@@ -251,7 +251,7 @@ public final class CinematicEditorScreen extends PretupidScreen {
 		int transportY = panelY + 28 + TIMELINE_HEIGHT + 6;
 		drawTransport(ui, shot, x, transportY, w);
 		drawShotOptions(ui, shot, x, transportY + 22, w);
-		Draw.rect(g, x, transportY + 46, w, 1, Theme.DIVIDER);
+		Draw.rect(g, x, transportY + 46, w, 1, Theme.divider());
 		drawInspector(ui, shot, x, transportY + 52, w);
 	}
 
@@ -272,9 +272,9 @@ public final class CinematicEditorScreen extends PretupidScreen {
 		int boxW = Math.min(240, width - 24);
 		int bx = (width - boxW) / 2;
 		int by = 10;
-		Draw.glass(g, bx, by, boxW, 40, Theme.POPUP, Theme.WINDOW_BORDER);
+		Draw.window(g, bx, by, boxW, 40, Theme.popup(), Theme.windowBorder());
 		Component label = Component.translatable("pretupid.cinematic.rendering", Math.round(director.renderProgress() * 100));
-		Draw.text(g, font, label, bx + 8, by + 8, Theme.TEXT);
+		Draw.text(g, font, label, bx + 8, by + 8, Theme.text());
 		Draw.rect(g, bx + 8, by + 24, boxW - 80, 6, 0x60000000);
 		Draw.rect(g, bx + 8, by + 24, Math.round((boxW - 80) * director.renderProgress()), 6, Theme.accent());
 		Widgets.button(ui, "cinematic.render.cancel", bx + boxW - 66, by + 18, 58, 16, Component.translatable("pretupid.ui.cancel"), Widgets.ButtonStyle.DANGER,
@@ -291,9 +291,9 @@ public final class CinematicEditorScreen extends PretupidScreen {
 		Component name = shot == null ? Component.translatable("pretupid.cinematic.no_shot") : Component.literal(shot.name());
 		Component count = shots.isEmpty() ? Component.empty() : Component.literal((director.selectedIndex() + 1) + "/" + shots.size());
 		int nameW = Math.clamp(w / 5, 70, 130);
-		Draw.chamfer(g, x + 20, y, nameW, 16, Theme.SURFACE);
-		Draw.text(g, font, Draw.ellipsize(font, name, nameW - 12 - font.width(count)), x + 25, y + 4, Theme.TEXT);
-		Draw.text(g, font, count, x + 20 + nameW - 5 - font.width(count), y + 4, Theme.TEXT_DIM);
+		Draw.box(g, x + 20, y, nameW, 16, Theme.surface());
+		Draw.text(g, font, Draw.ellipsize(font, name, nameW - 12 - font.width(count)), x + 25, y + 4, Theme.text());
+		Draw.text(g, font, count, x + 20 + nameW - 5 - font.width(count), y + 4, Theme.textDim());
 		Widgets.iconButton(ui, "cinematic.next", x + 24 + nameW, y, 16, 16, UiIcon.CHEVRON_RIGHT, () -> {
 			director.select(director.selectedIndex() + 1);
 			select(0);
@@ -350,10 +350,10 @@ public final class CinematicEditorScreen extends PretupidScreen {
 				int px = Math.max(6, screenWidth / 2 - popupW / 2);
 				int py = Math.max(6, screenHeight - PANEL_HEIGHT - 12 - popupH);
 				Draw.shadow(g, px, py, popupW, popupH, 4, 0.8f);
-				Draw.glass(g, px, py, popupW, popupH, Theme.POPUP, Theme.WINDOW_BORDER);
+				Draw.window(g, px, py, popupW, popupH, Theme.popup(), Theme.windowBorder());
 				ui.hit(px, py, popupW, popupH, UiContext.Handler.onClick(() -> {
 				}));
-				Draw.text(g, font, Component.translatable("pretupid.cinematic.templates"), px + 8, py + 7, Theme.TEXT_MUTED);
+				Draw.text(g, font, Component.translatable("pretupid.cinematic.templates"), px + 8, py + 7, Theme.textMuted());
 				for (int i = 0; i < templates.length; i++) {
 					ShotTemplate template = templates[i];
 					Widgets.button(ui, "cinematic.template." + template, px + 6, py + 20 + i * 20, popupW - 12, 18,
@@ -381,8 +381,8 @@ public final class CinematicEditorScreen extends PretupidScreen {
 		var g = ui.g();
 		double duration = shot == null ? 0 : shot.duration();
 		timelineSeconds = Math.max(5.0, Math.ceil((duration + 2.0) / 5.0) * 5.0);
-		Draw.chamfer(g, x, y, w, TIMELINE_HEIGHT, 0x70000000);
-		Draw.border(g, x, y, w, TIMELINE_HEIGHT, Theme.SURFACE_BORDER);
+		Draw.box(g, x, y, w, TIMELINE_HEIGHT, Theme.input());
+		Draw.border(g, x, y, w, TIMELINE_HEIGHT, Theme.surfaceBorder());
 		Draw.rect(g, x + 1, y + 1, w - 2, 10, 0x30FFFFFF);
 		int step = timelineSeconds > 60 ? 10 : timelineSeconds > 20 ? 5 : 1;
 		for (int second = 0; second <= timelineSeconds; second += step) {
@@ -390,7 +390,7 @@ public final class CinematicEditorScreen extends PretupidScreen {
 			boolean major = second % (step * 5) == 0;
 			Draw.rect(g, tx, y + 1, 1, major ? 10 : 5, major ? 0x90FFFFFF : 0x50FFFFFF);
 			if (second % (step * (timelineSeconds > 20 ? 2 : 1)) == 0 && tx + 14 < x + w) {
-				Draw.scaled(g, font, Component.literal(second + "s"), tx + 2, y + 3, 0.6f, Theme.TEXT_DIM, false);
+				Draw.scaled(g, font, Component.literal(second + "s"), tx + 2, y + 3, 0.6f, Theme.textDim(), false);
 			}
 		}
 		int track = y + 12 + (TIMELINE_HEIGHT - 12) / 2;
@@ -504,7 +504,7 @@ public final class CinematicEditorScreen extends PretupidScreen {
 		bx += 26;
 		double duration = shot == null ? 0 : shot.duration();
 		String clock = String.format(Locale.ROOT, "%.2f / %.2fs", director.state() == CinematicDirector.State.IDLE ? 0.0 : director.playhead(), duration);
-		Draw.text(g, font, clock, bx, y + 5, Theme.TEXT);
+		Draw.text(g, font, clock, bx, y + 5, Theme.text());
 		int right = x + w;
 		Component flyLabel = Component.translatable("pretupid.cinematic.fly");
 		int flyW = font.width(flyLabel) + 14;
@@ -518,7 +518,7 @@ public final class CinematicEditorScreen extends PretupidScreen {
 		if (shot == null) {
 			return;
 		}
-		Draw.text(ui.g(), font, Component.translatable("pretupid.cinematic.speed"), x, y + 5, Theme.TEXT_MUTED);
+		Draw.text(ui.g(), font, Component.translatable("pretupid.cinematic.speed"), x, y + 5, Theme.textMuted());
 		int bx = x + font.width(Component.translatable("pretupid.cinematic.speed")) + 6;
 		Component speed = Component.literal(formatSpeed(shot.speed()) + "×");
 		Widgets.button(ui, "cinematic.speed", bx, y, 40, 18, speed, Widgets.ButtonStyle.SECONDARY, () -> {
@@ -579,7 +579,7 @@ public final class CinematicEditorScreen extends PretupidScreen {
 			Component text = shot == null || shot.keyframes().isEmpty()
 				? Component.translatable("pretupid.cinematic.inspector_empty", key)
 				: Component.translatable("pretupid.cinematic.inspector_pick");
-			Draw.text(g, font, Draw.ellipsize(font, text, w), x, y + 6, Theme.TEXT_DIM);
+			Draw.text(g, font, Draw.ellipsize(font, text, w), x, y + 6, Theme.textDim());
 			return;
 		}
 		CameraKeyframe keyframe = shot.keyframes().get(selected);
@@ -626,7 +626,7 @@ public final class CinematicEditorScreen extends PretupidScreen {
 		String value = setting.step() < 1 ? String.format(Locale.ROOT, "%.2f", setting.get()) : String.valueOf(Math.round(setting.get()));
 		Component label = name.copy().append(" " + value + setting.unit());
 		int labelWidth = Math.max(font.width(label), font.width(name.getString() + " 000.00s"));
-		Draw.text(ui.g(), font, label, x, y + 2, Theme.TEXT_MUTED);
+		Draw.text(ui.g(), font, label, x, y + 2, Theme.textMuted());
 		Widgets.slider(ui, id, x + labelWidth + 4, y, Math.max(30, w - labelWidth - 4), setting);
 	}
 }

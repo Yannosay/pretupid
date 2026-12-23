@@ -116,19 +116,18 @@ const hosts = [
 .security-page__header {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.75rem;
   max-width: 48rem;
-  margin: 0 auto;
-  text-align: center;
 }
 
 
 .security-page__title {
   margin: 0;
   font-family: var(--font-pixel);
-  font-weight: 700;
-  font-size: clamp(1.5rem, 3.5vw, 2.3rem);
+  font-size: calc(3.75rem * var(--pixel-scale));
+  font-weight: 400;
+  line-height: 1;
 }
 
 .security-page__subtitle {
@@ -150,7 +149,7 @@ const hosts = [
   gap: 0.75rem;
   padding: 1.5rem;
   background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
+  box-shadow: var(--ledge);
   border-radius: var(--edge-radius);
 }
 

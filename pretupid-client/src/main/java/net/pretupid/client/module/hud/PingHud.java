@@ -41,6 +41,6 @@ public final class PingHud extends TextHudModule {
 			return super.valueColor(minecraft, preview);
 		}
 		int ping = latency(minecraft);
-		return ping <= 80 ? Theme.SUCCESS : ping <= 180 ? Theme.WARNING : Theme.DANGER;
+		return ping <= 80 ? Theme.success() : ping <= 180 ? Theme.warning() : Theme.danger();
 	}
 }

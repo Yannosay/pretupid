@@ -25,6 +25,7 @@ public final class UiContext {
 	private boolean animate = true;
 	private int layer;
 	private int activeLayer;
+	private boolean mouseDown;
 	private Component tooltip;
 	private Gfx.Cursor cursor = Gfx.Cursor.ARROW;
 
@@ -53,7 +54,8 @@ public final class UiContext {
 		}
 		inputs = inputsBuilding;
 		if (tooltip != null) {
-			graphics.tooltip(font, tooltip, mouseX, mouseY);
+			graphics.nextStratum();
+			Draw.tooltip(graphics, font, tooltip, mouseX, mouseY);
 		}
 		if (cursor != Gfx.Cursor.ARROW) {
 			graphics.cursor(cursor);
@@ -122,6 +124,14 @@ public final class UiContext {
 
 	public void setAnimation(String id, float value) {
 		animations.put(id, value);
+	}
+
+	public void setMouseDown(boolean mouseDown) {
+		this.mouseDown = mouseDown;
+	}
+
+	public boolean pressed(int x, int y, int w, int h) {
+		return mouseDown && hovered(x, y, w, h);
 	}
 
 	public boolean hovered(int x, int y, int w, int h) {

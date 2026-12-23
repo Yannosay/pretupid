@@ -4,6 +4,7 @@ import java.util.regex.Pattern;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.world.entity.player.Player;
 import net.pretupid.client.PretupidClient;
+import net.pretupid.client.cosmetic.model.CosmeticModels;
 
 public final class Wearables {
 	private static final Pattern ID = Pattern.compile("[a-z0-9][a-z0-9_-]{0,31}");
@@ -34,5 +35,11 @@ public final class Wearables {
 		}
 		boolean headFree = state.headEquipment.isEmpty() && state.headItem.isEmpty() && state.wornHeadType == null;
 		holder.pretupid$setCosmetics(headFree ? loadout.hat() : null, loadout.back(), loadout.pet());
+		if (headFree && loadout.hat() != null && state.nameTagAttachment != null) {
+			CosmeticModels.Entry hat = CosmeticModels.get(Catalog.WearableKind.HAT, loadout.hat());
+			if (hat != null) {
+				state.nameTagAttachment = state.nameTagAttachment.add(0, hat.model().nametagLift(), 0);
+			}
+		}
 	}
 }

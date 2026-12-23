@@ -44,6 +44,6 @@ public final class MemoryHud extends TextHudModule {
 			return super.valueColor(minecraft, preview);
 		}
 		double ratio = usedRatio();
-		return ratio < 0.7 ? super.valueColor(minecraft, preview) : ratio < 0.88 ? Theme.WARNING : Theme.DANGER;
+		return ratio < 0.7 ? super.valueColor(minecraft, preview) : ratio < 0.88 ? Theme.warning() : Theme.danger();
 	}
 }

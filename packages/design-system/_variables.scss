@@ -1,160 +1,198 @@
 :root {
-  --bg-primary: #15171c;
-  --bg-secondary: #1d2026;
-  --bg-tertiary: #282c34;
-  --bg-elevated: #23262d;
-  --surface-hover: #313640;
-  --border-color: #333843;
-  --border-strong: #4a515f;
-  --text-primary: #eef0f4;
-  --text-secondary: #aab0bc;
-  --text-dim: #7f8693;
-  --input-bg: #111317;
-  --input-bg-focus: #15171c;
-  --menu-bg: #23262d;
-  --well-bg: #111317;
-  --highlight: transparent;
-  --shadow-color: rgba(0, 0, 0, 0.4);
-  --media-scrim: rgba(0, 0, 0, 0.5);
-  --success: #4fc36f;
+  --bg-primary: #211f2e;
+  --bg-secondary: #2b283b;
+  --bg-tertiary: #38344d;
+  --bg-elevated: #322e44;
+  --surface-hover: #453f5f;
+  --border-color: #3b3650;
+  --border-strong: #5b5478;
+  --text-primary: #f4f2fb;
+  --text-secondary: #bdb7d2;
+  --text-dim: #958db0;
+  --input-bg: #181622;
+  --input-bg-focus: #181622;
+  --menu-bg: #322e44;
+  --well-bg: #181622;
+  --shadow-color: rgba(8, 6, 16, 0.45);
+  --media-scrim: rgba(12, 9, 22, 0.62);
+  --ledge-color: rgba(0, 0, 0, 0.24);
+  --slab: inset 0 -3px 0 rgba(0, 0, 0, 0.25);
+  --slab-pressed: inset 0 3px 0 rgba(0, 0, 0, 0.25);
+  --ledge: inset 0 -2px 0 var(--ledge-color);
+  --well: inset 0 2px 0 rgba(0, 0, 0, 0.3);
+  --success: #45c46b;
   --success-text: #06210f;
-  --warning: #e8b339;
-  --danger: #f0716c;
-  --edge-radius: 6px;
-  --sidebar-width: 224px;
-  --font-pixel: 'Monocraft Display', 'Monocraft', 'Courier New', monospace;
-  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --warning: #eeb83f;
+  --danger: #ff8078;
+  --edge-radius: 0px;
+  --font-pixel: 'Jersey 10', 'Monocraft', 'Courier New', monospace;
+  --pixel-scale: 1;
+  --pixel-leading: 0.88;
+  --font-body: 'Onest', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-ui: var(--font-body);
   --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
-  --transition-fast: 0.1s linear;
+  --transition-fast: 0.08s linear;
   --transition-normal: 0.16s ease-out;
-  --scenery-solid: 60%;
+  --scenery-solid: 100%;
   color-scheme: dark;
 }
 
+:root[data-palette='deepslate'] {
+  --bg-primary: #1c1e23;
+  --bg-secondary: #26292f;
+  --bg-tertiary: #32363e;
+  --bg-elevated: #2c3037;
+  --surface-hover: #3e434d;
+  --border-color: #363a43;
+  --border-strong: #565d6b;
+  --text-primary: #f0f1f4;
+  --text-secondary: #b4b9c4;
+  --text-dim: #8b919d;
+  --input-bg: #141619;
+  --input-bg-focus: #141619;
+  --menu-bg: #2c3037;
+  --well-bg: #141619;
+}
+
 :root[data-palette='obsidian'] {
-  --bg-primary: #120f18;
+  --bg-primary: #110e17;
   --bg-secondary: #1a1622;
-  --bg-tertiary: #262031;
-  --bg-elevated: #201b2a;
-  --surface-hover: #30283d;
-  --border-color: #322a40;
+  --bg-tertiary: #272033;
+  --bg-elevated: #211b2b;
+  --surface-hover: #33293f;
+  --border-color: #2c2538;
   --border-strong: #4c4160;
   --text-primary: #f0edf6;
-  --text-secondary: #b1a8c2;
-  --text-dim: #877d9a;
-  --input-bg: #0e0b13;
-  --input-bg-focus: #120f18;
-  --menu-bg: #201b2a;
-  --well-bg: #0e0b13;
+  --text-secondary: #b5accb;
+  --text-dim: #8b819f;
+  --input-bg: #0b090f;
+  --input-bg-focus: #0b090f;
+  --menu-bg: #211b2b;
+  --well-bg: #0b090f;
 }
 
 :root[data-palette='black'] {
   --bg-primary: #000000;
-  --bg-secondary: #0d0d0f;
-  --bg-tertiary: #1a1a1d;
-  --bg-elevated: #141416;
-  --surface-hover: #242428;
-  --border-color: #26262a;
-  --border-strong: #3d3d43;
+  --bg-secondary: #101012;
+  --bg-tertiary: #1f1f22;
+  --bg-elevated: #17171a;
+  --surface-hover: #2b2b30;
+  --border-color: #252529;
+  --border-strong: #45454c;
   --text-primary: #f2f2f4;
-  --text-secondary: #a8a8b0;
-  --text-dim: #7c7c85;
-  --input-bg: #000000;
-  --input-bg-focus: #000000;
-  --menu-bg: #141416;
-  --well-bg: #000000;
+  --text-secondary: #b0b0b8;
+  --text-dim: #85858e;
+  --input-bg: #0a0a0b;
+  --input-bg-focus: #0a0a0b;
+  --menu-bg: #17171a;
+  --well-bg: #0a0a0b;
 }
 
 :root[data-palette='nether'] {
-  --bg-primary: #1a1012;
-  --bg-secondary: #24171a;
-  --bg-tertiary: #332125;
-  --bg-elevated: #2c1c20;
-  --surface-hover: #3f292e;
-  --border-color: #42292e;
-  --border-strong: #644047;
-  --text-primary: #f7eeee;
-  --text-secondary: #c4a8ab;
-  --text-dim: #987b7f;
-  --input-bg: #140b0d;
-  --input-bg-focus: #1a1012;
-  --menu-bg: #2c1c20;
-  --well-bg: #140b0d;
+  --bg-primary: #211315;
+  --bg-secondary: #2e1b1e;
+  --bg-tertiary: #41272b;
+  --bg-elevated: #38211f;
+  --surface-hover: #523237;
+  --border-color: #45292d;
+  --border-strong: #6f474d;
+  --text-primary: #f9efee;
+  --text-secondary: #cdb0b1;
+  --text-dim: #a1837f;
+  --input-bg: #170c0e;
+  --input-bg-focus: #170c0e;
+  --menu-bg: #38211f;
+  --well-bg: #170c0e;
 }
 
 :root[data-palette='warped'] {
-  --bg-primary: #0d1817;
-  --bg-secondary: #14211f;
-  --bg-tertiary: #1e302d;
-  --bg-elevated: #192926;
-  --surface-hover: #263b37;
-  --border-color: #29403c;
-  --border-strong: #3e5d57;
-  --text-primary: #ebf5f2;
-  --text-secondary: #a2bbb5;
-  --text-dim: #75918b;
-  --input-bg: #0a1211;
-  --input-bg-focus: #0d1817;
-  --menu-bg: #192926;
-  --well-bg: #0a1211;
+  --bg-primary: #0f1f1d;
+  --bg-secondary: #172b28;
+  --bg-tertiary: #223c38;
+  --bg-elevated: #1c3330;
+  --surface-hover: #2d4c47;
+  --border-color: #264540;
+  --border-strong: #44695f;
+  --text-primary: #ecf7f3;
+  --text-secondary: #a9c4bd;
+  --text-dim: #7c9c94;
+  --input-bg: #0a1614;
+  --input-bg-focus: #0a1614;
+  --menu-bg: #1c3330;
+  --well-bg: #0a1614;
 }
 
 :root[data-theme='light'] {
-  --bg-primary: #eceef2;
+  --bg-primary: #e8e6f0;
   --bg-secondary: #ffffff;
-  --bg-tertiary: #e4e7ed;
+  --bg-tertiary: #eceaf4;
   --bg-elevated: #ffffff;
-  --surface-hover: #d9dde5;
-  --border-color: #d3d8e1;
-  --border-strong: #aeb6c4;
-  --text-primary: #151a23;
-  --text-secondary: #4a5361;
-  --text-dim: #6a7382;
-  --input-bg: #f6f7f9;
+  --surface-hover: #dcd8ea;
+  --border-color: #d7d3e4;
+  --border-strong: #a9a2c0;
+  --text-primary: #1b1828;
+  --text-secondary: #4e4866;
+  --text-dim: #6b6485;
+  --input-bg: #f4f3f9;
   --input-bg-focus: #ffffff;
   --menu-bg: #ffffff;
-  --well-bg: #f6f7f9;
-  --highlight: transparent;
-  --shadow-color: rgba(20, 28, 45, 0.16);
-  --media-scrim: rgba(10, 14, 24, 0.5);
-  --success: #1f8f45;
+  --well-bg: #f4f3f9;
+  --shadow-color: rgba(38, 30, 70, 0.2);
+  --media-scrim: rgba(18, 13, 34, 0.55);
+  --ledge-color: rgba(48, 38, 90, 0.12);
+  --well: inset 0 2px 0 rgba(48, 38, 90, 0.09);
+  --success: #1b9445;
   --success-text: #ffffff;
   --warning: #a86a00;
   --danger: #c93a34;
-  --scenery-solid: 88%;
   color-scheme: light;
 }
 
 .surface-dark {
-  --bg-primary: #15171c;
-  --bg-secondary: #1d2026;
-  --bg-tertiary: #282c34;
-  --bg-elevated: #23262d;
-  --surface-hover: #313640;
-  --border-color: #333843;
-  --border-strong: #4a515f;
-  --text-primary: #eef0f4;
-  --text-secondary: #aab0bc;
-  --text-dim: #7f8693;
-  --input-bg: #111317;
-  --input-bg-focus: #15171c;
+  --bg-primary: #211f2e;
+  --bg-secondary: #2b283b;
+  --bg-tertiary: #38344d;
+  --bg-elevated: #322e44;
+  --surface-hover: #453f5f;
+  --border-color: #3b3650;
+  --border-strong: #5b5478;
+  --text-primary: #f4f2fb;
+  --text-secondary: #bdb7d2;
+  --text-dim: #958db0;
+  --input-bg: #181622;
+  --input-bg-focus: #181622;
+  --menu-bg: #322e44;
+  --well-bg: #181622;
+  --ledge-color: rgba(0, 0, 0, 0.24);
+  --well: inset 0 2px 0 rgba(0, 0, 0, 0.3);
   color-scheme: dark;
   color: var(--text-primary);
+}
+
+:root[data-font='minecraft'] {
+  --font-pixel: 'Monocraft Display', 'Monocraft', 'Courier New', monospace;
+  --pixel-scale: 0.62;
+  --pixel-leading: 1.15;
 }
 
 :root[data-font='press-start'] {
   --font-pixel: 'Press Start 2P', 'Courier New', monospace;
   --font-body: 'VT323', 'Courier New', monospace;
+  --pixel-scale: 0.5;
+  --pixel-leading: 1.15;
 }
 
 :root[data-font='clean'] {
   --font-pixel: var(--font-body);
+  --pixel-scale: 0.66;
+  --pixel-leading: 1.15;
 }
 
 :root[data-font='custom'] {
   --font-pixel: 'PretupidCustom', 'Monocraft', monospace;
   --font-body: 'PretupidCustom', 'Monocraft', monospace;
+  --pixel-scale: 0.62;
+  --pixel-leading: 1.15;
 }
 
 :root[data-theme='light'] .brand-wordmark {
