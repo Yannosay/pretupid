@@ -66,10 +66,8 @@ jobs:
             args: ""
           - platform: macos-latest
             args: "--target aarch64-apple-darwin"
-            rust_targets: aarch64-apple-darwin
-          - platform: macos-latest
-            args: "--target x86_64-apple-darwin"
-            rust_targets: x86_64-apple-darwin
+            second_args: "--target x86_64-apple-darwin"
+            rust_targets: aarch64-apple-darwin,x86_64-apple-darwin
     runs-on: ${{ matrix.platform }}
 
     steps:
@@ -97,7 +95,7 @@ jobs:
         with:
           workspaces: ". -> target"
           cache-on-failure: true
-          key: ${{ matrix.platform }}-${{ matrix.rust_targets }}
+          key: ${{ matrix.platform }}
 
       - name: Install frontend dependencies
         run: |
@@ -119,6 +117,23 @@ jobs:
           includeUpdaterJson: true
           tauriScript: npx tauri
           args: --config crates/tauri-app/tauri.conf.json ${{ matrix.args }}
+
+      - name: Build and release for Intel Macs
+        if: matrix.second_args
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: ${{ needs.detect.outputs.title }}
+          releaseBody: "See what is new: https://github.com/${{ github.repository }}/releases/tag/${{ github.ref_name }}"
+          releaseDraft: false
+          prerelease: false
+          includeUpdaterJson: true
+          tauriScript: npx tauri
+          args: --config crates/tauri-app/tauri.conf.json ${{ matrix.second_args }}
 
   client:
     needs: [detect, build-and-release]
