@@ -637,8 +637,8 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 		context.runOnClient(minecraft -> number(module(TntTimerHud.class), "range", 48));
 		context.runOnClient(minecraft -> {
 			for (var entity : minecraft.level.entitiesForRendering()) {
-				if (entity instanceof net.minecraft.world.entity.animal.pig.Pig pig) {
-					minecraft.gameMode.attack(minecraft.player, pig);
+				if (isPig(entity)) {
+					minecraft.gameMode.attack(minecraft.player, entity);
 					break;
 				}
 			}
@@ -652,7 +652,7 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 			float seconds = (float) fieldOf(cooldowns.values().iterator().next(), "seconds");
 			check(seconds > 2.5f && seconds < 5f, "The pearl cooldown estimate is " + seconds);
 			var target = PretupidClient.get().combat().target(minecraft, 5000L);
-			check(target instanceof net.minecraft.world.entity.animal.pig.Pig, "The target is " + target);
+			check(target != null && isPig(target), "The target is " + target);
 			check(target.getHealth() < target.getMaxHealth(), "The target health did not update");
 			int fuse = (int) fieldOf(module(TntTimerHud.class), "fuse");
 			check(fuse > 100 && fuse < 200, "The TNT fuse is " + fuse);
@@ -1865,6 +1865,10 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 			context.waitTicks(20);
 		}
 		context.takeScreenshot("pretupid-quick-alerts");
+	}
+
+	private static boolean isPig(net.minecraft.world.entity.Entity entity) {
+		return entity.getType().getDescriptionId().equals("entity.minecraft.pig");
 	}
 
 	private static void showcase(ClientGameTestContext context, TestSingleplayerContext world, BlockPos feet) {
