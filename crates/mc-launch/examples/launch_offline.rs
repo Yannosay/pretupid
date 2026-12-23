@@ -11,10 +11,15 @@ use tokio::sync::{mpsc, watch};
 async fn main() {
     let mut args = std::env::args().skip(1);
     let usage =
-        "launch_offline <data-dir> <version> <loader> <sandbox|direct> <seconds> [game args]";
+        "launch_offline <data-dir> <version> <loader[@version]> <sandbox|direct> <seconds> [game args]";
     let base = PathBuf::from(args.next().expect(usage));
     let version = args.next().expect(usage);
-    let loader = LoaderKind::parse(&args.next().expect(usage)).expect(usage);
+    let loader = args.next().expect(usage);
+    let (loader, loader_version) = match loader.split_once('@') {
+        Some((loader, version)) => (loader.to_string(), Some(version.to_string())),
+        None => (loader, None),
+    };
+    let loader = LoaderKind::parse(&loader).expect(usage);
     let sandboxed = args.next().expect(usage) == "sandbox";
     let seconds: u64 = args.next().expect(usage).parse().expect(usage);
 
@@ -29,7 +34,7 @@ async fn main() {
         profile_name: "offline".to_string(),
         version_id: version,
         loader,
-        loader_version: None,
+        loader_version,
         settings: LaunchSettings {
             memory_min_mb: 512,
             memory_max_mb: 3072,

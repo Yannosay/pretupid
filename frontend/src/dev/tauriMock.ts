@@ -431,6 +431,6 @@ async function handle(cmd: string, args: Args): Promise<unknown> {
 }
 
 export function installTauriMock() {
-  mockWindows('main')
+  mockWindows(new URLSearchParams(location.search).get('window') ?? 'main')
   mockIPC((cmd, args) => handle(cmd, (args ?? {}) as Args))
 }
