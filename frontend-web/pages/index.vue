@@ -3,9 +3,9 @@
     <HeroSection />
 
     <section id="features" class="home__section">
-      <header class="home__section-header">
-        <h2 class="home__section-title">FREE OF PRICE AND ADS</h2>
-        <p class="home__section-subtitle">
+      <header class="section-head">
+        <h2 class="section-title">FREE OF PRICE AND ADS</h2>
+        <p class="section-text">
           Open Source and makes no revenue -- though supporting the project is appreciated!
         </p>
       </header>
@@ -34,9 +34,11 @@
 
     <ClientShowcase />
 
+    <WardrobeSection />
+
     <section class="home__gallery" aria-labelledby="gallery-title">
-      <header class="home__section-header">
-        <h2 id="gallery-title" class="home__section-title">See before you install it</h2>
+      <header class="section-head">
+        <h2 id="gallery-title" class="section-title">See before you install it</h2>
       </header>
       <div class="home__gallery-grid">
         <figure v-for="shot in screenshots" :key="shot.src" class="home__figure">
@@ -51,8 +53,8 @@
 
     <section class="home__trust">
       <div class="home__trust-copy">
-        <h2 class="home__section-title home__trust-title">It's the bare minimum</h2>
-        <p class="home__section-subtitle">
+        <h2 class="section-title">It's the bare minimum</h2>
+        <p class="section-text">
           Every file is checksum-verified, your sign-in is encrypted, modpacks cannot touch files outside their folder,
           and the launcher has no analytics.
         </p>
@@ -68,8 +70,8 @@
     </section>
 
     <section class="home__faq">
-      <header class="home__section-header">
-        <h2 class="home__section-title">(Probably) asked questions</h2>
+      <header class="section-head">
+        <h2 class="section-title">(Probably) asked questions</h2>
       </header>
 
       <FaqAccordion :items="faqItems" />
@@ -89,8 +91,8 @@ const spotlights = [
     ],
     image: '/screenshots/launcher-sandbox.webp',
     alt: 'The Sandbox Mode switch in the settings of an instance',
-    width: 740,
-    height: 354
+    width: 1322,
+    height: 261
   },
   {
     title: 'An update broke it? Go back',
@@ -99,8 +101,8 @@ const spotlights = [
     ],
     image: '/screenshots/launcher-snapshots.webp',
     alt: 'The list of snapshots of an instance',
-    width: 740,
-    height: 366
+    width: 1366,
+    height: 624
   },
   {
     title: 'Find the mod that crashes your game',
@@ -109,8 +111,8 @@ const spotlights = [
     ],
     image: '/screenshots/launcher-diagnose.webp',
     alt: 'The Diagnose tab of an instance with the problems it found',
-    width: 740,
-    height: 466
+    width: 1366,
+    height: 736
   }
 ]
 
@@ -156,7 +158,7 @@ const faqItems = [
   {
     question: 'What does Pretupid Client add?',
     answer:
-      'Performance tweaks, a movable HUD with more than 30 elements, zoom, Freecam, cosmetics and a nametag style other players can see, emotes, chat emoji, screenies and memes, a camera path editor, friends with chat and invites, and an in-game skin library. It runs on Minecraft 1.21.2 up to 26.3. Install it from any Fabric instance in the launcher.'
+      'Performance tweaks, a movable HUD with more than 30 elements, zoom, Freecam, cosmetics and a nametag style other players can see, emotes, chat emoji, screenies and memes, a camera path editor, friends with chat and invites, and an in-game skin library. It runs on Minecraft 1.21.2 up to 26.4.1. Install it from any Fabric instance in the launcher.'
   },
   {
     question: 'Will Pretupid Client get me banned on servers?',
@@ -194,52 +196,40 @@ const faqItems = [
 .home {
   display: flex;
   flex-direction: column;
-  gap: 6rem;
+  gap: 7rem;
 }
 
 .home__section,
 .home__gallery {
   display: flex;
   flex-direction: column;
-  gap: 3rem;
-}
-
-.home__section-header {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.home__section-title {
-  margin: 0;
-  font-family: var(--font-pixel);
-  font-size: clamp(1.5rem, 3vw, 2.1rem);
-  line-height: 1.25;
-}
-
-.home__section-subtitle {
-  max-width: 44rem;
-  margin: 0;
-  color: var(--text-secondary);
+  gap: 2.5rem;
 }
 
 .home__spotlight {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   align-items: center;
-  gap: 1.5rem 3rem;
+  gap: 1.5rem 3.5rem;
+
+  &:nth-of-type(odd) .home__spotlight-copy {
+    order: 1;
+  }
 }
 
 .home__spotlight-copy {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.85rem;
 }
 
 .home__spotlight-title {
   margin: 0;
-  font-size: 1.5rem;
-  line-height: 1.3;
+  font-family: var(--font-pixel);
+  font-size: calc(2.5rem * var(--pixel-scale));
+  font-weight: 400;
+  line-height: 1;
+  text-wrap: balance;
 }
 
 .home__spotlight-text {
@@ -251,13 +241,13 @@ const faqItems = [
   display: block;
   width: 100%;
   height: auto;
-  border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
+  box-shadow: 8px 8px 0 var(--shadow-color);
 }
 
 .home__features-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
   gap: 2rem 2.5rem;
 }
 
@@ -274,7 +264,7 @@ const faqItems = [
 .home__figure {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 1.25rem;
   margin: 0;
 }
 
@@ -295,8 +285,8 @@ const faqItems = [
   gap: 2rem 3rem;
   padding: 2.5rem;
   background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
+  box-shadow: var(--ledge);
 }
 
 .home__trust-copy {
@@ -309,7 +299,7 @@ const faqItems = [
 .home__trust-list {
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -317,7 +307,11 @@ const faqItems = [
   li {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: 0.85rem;
+    padding: 0.7rem 1rem;
+    background-color: var(--well-bg);
+    border-radius: var(--edge-radius);
+    box-shadow: var(--well);
   }
 
   .site-icon {
@@ -334,13 +328,17 @@ const faqItems = [
 
 @media (max-width: 860px) {
   .home {
-    gap: 4rem;
+    gap: 4.5rem;
   }
 
   .home__spotlight,
   .home__trust,
   .home__faq {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home__spotlight:nth-of-type(odd) .home__spotlight-copy {
+    order: 0;
   }
 
   .home__trust {

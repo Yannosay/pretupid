@@ -73,15 +73,15 @@
 
 .legal-page__title {
   font-family: var(--font-pixel);
-  font-weight: 700;
-  font-size: 2.5rem;
-  text-align: center;
+  font-size: calc(3.75rem * var(--pixel-scale));
+  font-weight: 400;
+  line-height: 1;
   margin-bottom: 2rem;
 }
 
 .legal-page__section {
   background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
+  box-shadow: var(--ledge);
   border-radius: var(--edge-radius);
   padding: 1.5rem;
   margin-bottom: 1.5rem;

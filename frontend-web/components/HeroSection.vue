@@ -13,7 +13,7 @@
 
       <p class="hero__subtitle">
         Fabric, Quilt, Forge and NeoForge in one launcher - Pretupid! Modrinth mods and modpacks install with their dependencies,
-        and the ad-free Pretupid Client brings modules, cosmetics, emoji, screenies and friends to Minecraft 1.21.2 up to 26.3!
+        and the ad-free Pretupid Client brings modules, cosmetics, emoji, screenies and friends to Minecraft 1.21.2 up to 26.4.1!
       </p>
 
       <div class="hero__actions">
@@ -32,14 +32,16 @@
       </nav>
     </div>
 
-    <img
-      src="/screenshots/launcher-home.webp"
-      alt="The home screen of Pretupid Launcher with the last played instance, the instance list and news"
-      width="1592"
-      height="896"
-      class="hero__shot"
-      fetchpriority="high"
-    />
+    <div class="hero__window">
+      <img
+        src="/screenshots/launcher-home.webp"
+        alt="The home screen of Pretupid Launcher with the last played instance, news and the hotbar of instances"
+        width="1600"
+        height="900"
+        class="hero__shot"
+        fetchpriority="high"
+      />
+    </div>
   </section>
 </template>
 
@@ -93,25 +95,32 @@ onBeforeUnmount(() => {
 
 <style scoped lang="scss">
 .hero {
-  --hero-ink: #f4f5ff;
+  --hero-ink: #f6f4ff;
   position: relative;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 29rem) minmax(0, 1fr);
   align-items: center;
-  gap: 3rem;
-  padding: clamp(3rem, 9vh, 6rem) 0 0;
+  gap: 3.5rem;
+  min-height: min(44rem, calc(100vh - 60px));
+  padding: 3rem 0 5rem;
 }
 
 .hero__world {
   position: absolute;
   top: -2rem;
-  bottom: 9rem;
+  bottom: 0;
   left: calc(50% - 50vw);
   z-index: 0;
   width: 100vw;
   overflow: hidden;
-  border-bottom: 1px solid var(--border-color);
   pointer-events: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to right, rgba(20, 15, 38, 0.72), rgba(20, 15, 38, 0.1) 65%);
+  }
 }
 
 .hero__content {
@@ -119,11 +128,8 @@ onBeforeUnmount(() => {
   z-index: 1;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 1.25rem;
-  width: 100%;
-  max-width: 46rem;
-  text-align: center;
+  align-items: flex-start;
+  gap: 1.5rem;
 }
 
 .hero__title {
@@ -133,36 +139,26 @@ onBeforeUnmount(() => {
 }
 
 .hero__logo-image {
-  width: min(100%, 42rem);
+  width: 100%;
   height: auto;
   image-rendering: pixelated;
 }
 
 .hero__subtitle {
-  max-width: 42rem;
   margin: 0;
   font-size: 1.125rem;
-  line-height: 1.55;
+  line-height: 1.6;
   color: var(--hero-ink);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
 }
 
 .hero__actions,
 .hero__platforms {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
 }
 
 .hero__actions {
   gap: 0.75rem;
-  margin-top: 0.5rem;
-}
-
-.hero__download {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
 }
 
 .hero__platforms {
@@ -173,22 +169,45 @@ onBeforeUnmount(() => {
   font-size: 0.95rem;
   color: var(--hero-ink);
   text-decoration: underline;
-  text-decoration-color: rgba(255, 255, 255, 0.45);
+  text-decoration-color: rgba(255, 255, 255, 0.5);
   text-underline-offset: 4px;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
 
   &:hover {
     text-decoration-color: currentColor;
   }
 }
 
-.hero__shot {
+.hero__window {
   position: relative;
   z-index: 1;
+  width: max(100%, min(58rem, calc(50vw + 9rem)));
+  background-color: var(--bg-secondary);
+  border-radius: var(--edge-radius);
+  box-shadow: 10px 10px 0 rgba(10, 6, 24, 0.5);
+}
+
+.hero__shot {
   display: block;
   width: 100%;
   height: auto;
-  border: 1px solid var(--border-strong);
   border-radius: var(--edge-radius);
+}
+
+@media (max-width: 1000px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.5rem;
+    min-height: 0;
+    padding: 2rem 0 4rem;
+  }
+
+  .hero__content {
+    max-width: 38rem;
+  }
+
+  .hero__window {
+    width: 100%;
+    box-shadow: 6px 6px 0 rgba(10, 6, 24, 0.5);
+  }
 }
 </style>

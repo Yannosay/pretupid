@@ -3,7 +3,7 @@
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="site-settings-title">
       <div class="modal__header">
         <h2 id="site-settings-title" class="modal__title">Appearance</h2>
-        <button type="button" class="modal__close" aria-label="Close" @click="$emit('close')">×</button>
+        <button type="button" class="modal__close" aria-label="Close" @click="$emit('close')"><SiteIcon name="close" :size="18" /></button>
       </div>
 
       <div class="modal__section">
@@ -58,10 +58,16 @@
 
       <div class="modal__section">
         <h3 class="modal__section-title">Corners</h3>
-        <label class="corners">
-          <input v-model.number="cornerRadius" type="range" min="0" :max="MAX_RADIUS" class="slider" aria-label="Corner radius" @input="apply" />
-          <output>{{ cornerRadius === 0 ? 'Square' : `${cornerRadius} px` }}</output>
-        </label>
+        <RangeSlider
+          v-model="cornerRadius"
+          :min="0"
+          :max="MAX_RADIUS"
+          :default-value="DEFAULT_RADIUS"
+          :format="(value) => (value === 0 ? 'Square' : `${value} px`)"
+          label="Corner radius"
+          block
+          @update:model-value="apply"
+        />
       </div>
 
       <button type="button" class="btn modal__sync" @click="syncToApp">Send to launcher</button>
@@ -73,6 +79,7 @@
 import { vBackdropClose } from '@ui/backdropClose'
 import { onMounted, ref } from 'vue'
 import ColorPicker from '@ui/ColorPicker.vue'
+import RangeSlider from '@ui/RangeSlider.vue'
 import { useLauncherBridge } from '~/composables/useLauncherBridge'
 
 defineProps<{
@@ -85,22 +92,27 @@ defineEmits<{
 
 const { syncSettings } = useLauncherBridge()
 
+const DEFAULT_PALETTE = 'amethyst'
+const DEFAULT_ACCENT = '#9399f5'
+const FORMER_ACCENT = '#4a9eff'
+const SETTINGS_VERSION = 2
 const THEMES = [
-  { id: 'deepslate', label: 'Deepslate', swatch: ['#15171c', '#1d2026', '#4a515f'] },
-  { id: 'obsidian', label: 'Obsidian', swatch: ['#120f18', '#1a1622', '#4c4160'] },
-  { id: 'black', label: 'Black', swatch: ['#000000', '#0d0d0f', '#3d3d43'] },
-  { id: 'nether', label: 'Nether', swatch: ['#1a1012', '#24171a', '#644047'] },
-  { id: 'warped', label: 'Warped', swatch: ['#0d1817', '#14211f', '#3e5d57'] },
-  { id: 'light', label: 'Quartz', swatch: ['#eceef2', '#ffffff', '#aeb6c4'] }
+  { id: 'amethyst', label: 'Amethyst', swatch: ['#211f2e', '#2b283b', '#5b5478'] },
+  { id: 'deepslate', label: 'Deepslate', swatch: ['#1c1e23', '#26292f', '#565d6b'] },
+  { id: 'obsidian', label: 'Obsidian', swatch: ['#110e17', '#1a1622', '#4c4160'] },
+  { id: 'black', label: 'Black', swatch: ['#000000', '#101012', '#45454c'] },
+  { id: 'nether', label: 'Nether', swatch: ['#211315', '#2e1b1e', '#6f474d'] },
+  { id: 'warped', label: 'Warped', swatch: ['#0f1f1d', '#172b28', '#44695f'] },
+  { id: 'light', label: 'Quartz', swatch: ['#e8e6f0', '#ffffff', '#a9a2c0'] }
 ]
 const MAX_RADIUS = 16
-const DEFAULT_RADIUS = 6
+const DEFAULT_RADIUS = 0
 
-const selectedTheme = ref('deepslate')
-const accent = ref('#4a9eff')
+const selectedTheme = ref(DEFAULT_PALETTE)
+const accent = ref(DEFAULT_ACCENT)
 const customOpen = ref(false)
 const cornerRadius = ref(DEFAULT_RADIUS)
-const presetColors = ['#4a9eff', '#4aff9e', '#ff6b6b', '#f9ca24', '#a29bfe', '#fd79a8']
+const presetColors = [DEFAULT_ACCENT, '#4a9eff', '#45c46b', '#f2b83b', '#ff7a6b', '#f07fb4']
 const STORAGE_KEY = 'pretupid-site-settings'
 
 function apply() {
@@ -120,7 +132,7 @@ function apply() {
 
   localStorage.setItem(
     STORAGE_KEY,
-    JSON.stringify({ palette: selectedTheme.value, accent: accent.value, cornerRadius: cornerRadius.value })
+    JSON.stringify({ palette: selectedTheme.value, accent: accent.value, cornerRadius: cornerRadius.value, version: SETTINGS_VERSION })
   )
 }
 
@@ -156,7 +168,7 @@ function getContrastYIQ(hex: string) {
   const r = parseInt(hex.substring(1, 3), 16)
   const g = parseInt(hex.substring(3, 5), 16)
   const b = parseInt(hex.substring(5, 7), 16)
-  return (r * 299 + g * 587 + b * 114) / 1000 >= 128 ? '#000000' : '#ffffff'
+  return (r * 299 + g * 587 + b * 114) / 1000 >= 128 ? '#15122b' : '#ffffff'
 }
 
 onMounted(() => {
@@ -165,10 +177,14 @@ onMounted(() => {
   if (saved) {
     try {
       const parsed = JSON.parse(saved)
-      const palette = parsed.palette ?? (parsed.theme === 'light' ? 'light' : 'deepslate')
-      if (THEMES.some((option) => option.id === palette)) selectedTheme.value = palette
-      if (/^#[0-9a-f]{6}$/i.test(parsed.accent)) accent.value = parsed.accent
-      const radius = parsed.corner === 'blocky' ? 0 : Number(parsed.cornerRadius)
+      const current = parsed.version === SETTINGS_VERSION
+      const palette = parsed.palette ?? (parsed.theme === 'light' ? 'light' : DEFAULT_PALETTE)
+      const untouched = !current && palette === 'deepslate' && String(parsed.accent).toLowerCase() === FORMER_ACCENT
+      if (!untouched) {
+        if (THEMES.some((option) => option.id === palette)) selectedTheme.value = palette
+        if (/^#[0-9a-f]{6}$/i.test(parsed.accent)) accent.value = parsed.accent
+      }
+      const radius = current ? Number(parsed.cornerRadius) : DEFAULT_RADIUS
       if (Number.isFinite(radius)) cornerRadius.value = Math.min(MAX_RADIUS, Math.max(0, Math.round(radius)))
     } catch {
       void 0
@@ -198,8 +214,8 @@ onMounted(() => {
   max-height: 85vh;
   overflow-y: auto;
   background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
+  box-shadow: 6px 6px 0 var(--shadow-color);
   padding: 1.75rem;
   display: flex;
   flex-direction: column;
@@ -215,7 +231,10 @@ onMounted(() => {
 }
 
 .modal__title {
-  font-size: 1.25rem;
+  font-family: var(--font-pixel);
+  font-size: calc(2.5rem * var(--pixel-scale));
+  font-weight: 400;
+  line-height: 1;
   margin: 0;
 }
 
@@ -325,22 +344,6 @@ onMounted(() => {
   background: var(--bg-tertiary);
   border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
-}
-
-.corners {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-
-  .slider {
-    flex: 1;
-  }
-
-  output {
-    min-width: 4rem;
-    text-align: right;
-    color: var(--text-secondary);
-  }
 }
 
 .modal__sync {

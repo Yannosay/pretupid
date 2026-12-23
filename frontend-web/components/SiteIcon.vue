@@ -51,6 +51,11 @@ export type SiteIconName =
   | 'video'
   | 'image'
   | 'smile'
+  | 'close'
+  | 'plus'
+  | 'minus'
+  | 'arrow-up'
+  | 'sliders'
 
 const props = withDefaults(defineProps<{ name: SiteIconName; size?: number }>(), { size: 24 })
 
@@ -86,7 +91,12 @@ const ICONS: Record<SiteIconName, string[]> = {
   'map-pin': ['M20 10c0 5-8 12-8 12s-8-7-8-12a8 8 0 0 1 16 0z', 'M15 10a3 3 0 1 1-6 0a3 3 0 1 1 6 0'],
   video: ['M3 7h12v10H3z', 'M15 10l6-3v10l-6-3z'],
   image: ['M3 5h18v14H3z', 'M3 16l5-5 4 4 3-3 6 6', 'M17 9a1.5 1.5 0 1 1-3 0a1.5 1.5 0 1 1 3 0'],
-  smile: ['M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0', 'M8 14s1.5 2 4 2 4-2 4-2', 'M9 9.5h.01', 'M15 9.5h.01']
+  smile: ['M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0', 'M8 14s1.5 2 4 2 4-2 4-2', 'M9 9.5h.01', 'M15 9.5h.01'],
+  close: ['M5 5l14 14', 'M19 5L5 19'],
+  plus: ['M12 5v14', 'M5 12h14'],
+  minus: ['M5 12h14'],
+  'arrow-up': ['M12 20V5', 'M5 12l7-7 7 7'],
+  sliders: ['M3 7h9', 'M18 7h3', 'M12 4h6v6h-6z', 'M3 17h3', 'M12 17h9', 'M6 14h6v6H6z']
 }
 
 const paths = computed(() => ICONS[props.name] ?? [])

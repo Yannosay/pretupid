@@ -1,5 +1,5 @@
 <template>
-  <header class="navbar" :class="{ 'navbar--scrolled': scrolled }">
+  <header class="navbar">
     <NuxtLink to="/" class="navbar__brand">
       <img :src="wordmark" alt="Pretupid" width="210" height="19" class="navbar__wordmark brand-wordmark" />
       <img :src="icon" alt="Pretupid" width="34" height="34" class="navbar__icon" />
@@ -17,7 +17,7 @@
     <div class="navbar__actions">
       <button
         type="button"
-        class="btn btn--ghost btn--small navbar__open"
+        class="btn btn--secondary btn--small navbar__open"
         @click="openLauncher"
       >
         Open Launcher
@@ -28,10 +28,7 @@
         aria-label="Open appearance settings"
         @click="$emit('open-settings')"
       >
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">
-          <circle cx="12" cy="12" r="3" />
-          <path d="M12 2v3M12 19v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M2 12h3M19 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12" />
-        </svg>
+        <SiteIcon name="sliders" :size="18" />
       </button>
     </div>
   </header>
@@ -40,7 +37,6 @@
 <script setup lang="ts">
 import wordmark from '@shared/branding/pretupid_logo_full.png'
 import icon from '@shared/branding/pretupid_logo_512x.png'
-import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useLauncherBridge } from '~/composables/useLauncherBridge'
 
 defineEmits<{
@@ -48,49 +44,25 @@ defineEmits<{
 }>()
 
 const { openLauncher } = useLauncherBridge()
-const scrolled = ref(false)
-
-function onScroll() {
-  scrolled.value = window.scrollY > 12
-}
-
-onMounted(() => {
-  onScroll()
-  window.addEventListener('scroll', onScroll, { passive: true })
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('scroll', onScroll)
-})
 </script>
 
 <style scoped lang="scss">
-@use 'design-system/mixins' as *;
-
 .navbar {
   position: sticky;
   top: 0;
   z-index: 500;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.5rem;
-  padding: 0.9rem 2rem;
-  background-color: var(--bg-primary);
-  border-bottom: 1px solid var(--border-color);
-  transition: padding var(--transition-fast), background-color var(--transition-fast);
-}
-
-.navbar--scrolled {
-  padding: 0.65rem 2rem;
+  align-items: stretch;
+  gap: 1.75rem;
+  min-height: 60px;
+  padding: 0 1.5rem;
+  background-color: var(--bg-secondary);
+  box-shadow: 0 3px 0 var(--ledge-color);
 }
 
 .navbar__brand {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  text-decoration: none;
-  color: inherit;
 }
 
 .navbar__wordmark {
@@ -107,97 +79,108 @@ onBeforeUnmount(() => {
 
 .navbar__nav {
   display: flex;
-  gap: 1.5rem;
-  align-items: center;
-  flex-wrap: wrap;
+  flex: 1;
 }
 
 .navbar__link {
-  position: relative;
-  font-family: var(--font-body);
-  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  padding: 3px 1rem 0;
+  font-weight: 600;
   color: var(--text-secondary);
   text-decoration: none;
-  padding: 0.25rem 0;
-  transition: color var(--transition-fast);
-}
+  border-bottom: 3px solid transparent;
 
-.navbar__link::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: -4px;
-  width: 0;
-  height: 2px;
-  background-color: var(--accent);
-  transition: width var(--transition-normal);
-}
+  &:hover {
+    color: var(--text-primary);
+    background-color: var(--bg-tertiary);
+  }
 
-.navbar__link:hover {
-  color: var(--text-primary);
-}
-
-.navbar__link:hover::after,
-.navbar__link.router-link-active::after {
-  width: 100%;
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -3px;
+  }
 }
 
 .navbar__link.router-link-active {
   color: var(--text-primary);
+  background-color: var(--bg-primary);
+  border-bottom-color: var(--accent);
 }
 
 .navbar__actions {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-}
-
-.navbar__open {
-  white-space: nowrap;
+  gap: 0.5rem;
 }
 
 .navbar__settings {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: inline-grid;
+  place-items: center;
   width: 38px;
-  height: 38px;
-  color: var(--text-secondary);
-  background-color: transparent;
-  border: 1px solid var(--border-color);
-  border-radius: var(--edge-radius);
-  cursor: pointer;
-  transition: color var(--transition-fast), border-color var(--transition-fast);
-}
-
-.navbar__settings:hover {
+  height: 36px;
+  padding: 0 0 3px;
   color: var(--text-primary);
-  border-color: var(--accent);
+  background-color: var(--bg-tertiary);
+  border: none;
+  border-radius: var(--edge-radius);
+  box-shadow: var(--slab);
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--surface-hover);
+  }
+
+  &:active {
+    padding: 3px 0 0;
+    box-shadow: var(--slab-pressed);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+  }
 }
 
-@media (max-width: 800px) {
-  .navbar {
-    flex-wrap: wrap;
-    padding: 0.75rem 1rem;
-  }
-
-  .navbar__nav {
-    order: 3;
-    width: 100%;
-    justify-content: space-between;
-    gap: 0.25rem 0.5rem;
-  }
-
-  .navbar__link {
-    font-size: 0.9rem;
-  }
-
+@media (max-width: 1020px) {
   .navbar__wordmark {
     display: none;
   }
 
   .navbar__icon {
     display: block;
+  }
+}
+
+@media (max-width: 800px) {
+  .navbar {
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    padding: 0.6rem 0 0;
+  }
+
+  .navbar__brand {
+    padding-left: 1rem;
+  }
+
+  .navbar__actions {
+    margin-left: auto;
+    padding-right: 1rem;
+  }
+
+  .navbar__nav {
+    order: 3;
+    flex-basis: 100%;
+    margin-top: 0.5rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .navbar__link {
+    flex: 1 0 auto;
+    justify-content: center;
+    padding: 0.4rem 0.5rem;
+    font-size: 0.9rem;
   }
 }
 </style>

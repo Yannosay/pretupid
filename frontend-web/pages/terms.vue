@@ -11,7 +11,7 @@
     <section class="legal-page__section">
       <h2>License</h2>
       <p>
-        Pretupid Launcher is licensed under the GNU General Public License version 2.0.
+        Pretupid Launcher is licensed under the GNU Affero General Public License version 3.0.
         You may use, modify, and distribute the software under the terms of that license.
       </p>
     </section>
@@ -57,15 +57,15 @@
 
 .legal-page__title {
   font-family: var(--font-pixel);
-  font-weight: 700;
-  font-size: 2.5rem;
-  text-align: center;
+  font-size: calc(3.75rem * var(--pixel-scale));
+  font-weight: 400;
+  line-height: 1;
   margin-bottom: 2rem;
 }
 
 .legal-page__section {
   background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
+  box-shadow: var(--ledge);
   border-radius: var(--edge-radius);
   padding: 1.5rem;
   margin-bottom: 1.5rem;

@@ -77,7 +77,7 @@ export const featureGroups: FeatureGroup[] = [
       {
         icon: 'bolt',
         title: 'Play from anywhere',
-        description: 'Start any instance from the home screen, the library, the sidebar or the system tray.',
+        description: 'Start any instance from the home screen, the library, the hotbar or the system tray.',
         highlight: true
       },
       {
@@ -170,7 +170,14 @@ export const featureGroups: FeatureGroup[] = [
       {
         icon: 'palette',
         title: 'Your colours',
-        description: 'Six themes, any accent colour, your own background picture, square to round corners, interface size and a compact sidebar.'
+        description: 'Seven themes, any accent colour, your own background picture, square to round corners, interface size and navigation on top or at the side.',
+        highlight: true
+      },
+      {
+        icon: 'layers',
+        title: 'A hotbar for your instances',
+        description: 'Keep up to nine instances at the bottom of the window. Drag them into order and press 1 to 9 to pick one.',
+        highlight: true
       },
       {
         icon: 'wrench',
@@ -202,7 +209,7 @@ export const featureGroups: FeatureGroup[] = [
   {
     id: 'client',
     title: 'Pretupid Client',
-    subtitle: 'A free Fabric mod for Minecraft 1.21.2 to 26.3 that you add to any instance in one click.',
+    subtitle: 'A free Fabric mod for Minecraft 1.21.2 to 26.4.1 that you add to any instance in one click.',
     features: [
       {
         icon: 'bolt',
@@ -217,7 +224,7 @@ export const featureGroups: FeatureGroup[] = [
       {
         icon: 'palette',
         title: 'Cosmetics',
-        description: 'Capes, hats, animated wings and back items, floating pets, emotes like the Dead Pose, and a nametag you style yourself: colour animation, motion, two colours, speed and bold. Other Pretupid players see all of it.'
+        description: 'Capes, hats, animated wings and back items, floating pets, trails, emotes like the Dead Pose or a back handspring, and a nametag you style yourself: colour animation, motion, two colours, speed and bold. Other Pretupid players see all of it.'
       },
       {
         icon: 'folder',
@@ -283,6 +290,11 @@ export const featureGroups: FeatureGroup[] = [
         icon: 'copy',
         title: 'Skins in game',
         description: 'Keep a skin library, copy skins by username, and switch without leaving the game.'
+      },
+      {
+        icon: 'palette',
+        title: 'Six menu themes',
+        description: 'Amethyst, Deepslate, Obsidian, Black, Nether and Warped, each with the accent colour you choose.'
       },
       {
         icon: 'refresh',

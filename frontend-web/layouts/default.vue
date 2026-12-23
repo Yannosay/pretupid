@@ -15,7 +15,7 @@
         aria-label="Scroll to top"
         @click="scrollToTop"
       >
-        ↑
+        <SiteIcon name="arrow-up" :size="18" />
       </button>
     </Transition>
   </div>
@@ -75,10 +75,10 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.25rem;
   color: var(--accent-text);
   background-color: var(--accent);
-  border: 1px solid var(--border-color);
+  border: none;
+  box-shadow: var(--slab);
   border-radius: var(--edge-radius);
   cursor: pointer;
   transition: background-color var(--transition-fast);
