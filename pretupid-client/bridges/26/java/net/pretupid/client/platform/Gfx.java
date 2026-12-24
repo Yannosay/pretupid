@@ -86,8 +86,8 @@ public final class Gfx {
 		graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, u, v, width, height, regionWidth, regionHeight, textureWidth, textureHeight, color);
 	}
 
-	public void blit(Identifier texture, int x1, int y1, int x2, int y2, float u1, float v1, float u2, float v2) {
-		graphics.blit(texture, x1, y1, x2, y2, u1, v1, u2, v2);
+	public void blit(Identifier texture, int x1, int y1, int x2, int y2, float u1, float u2, float v1, float v2) {
+		graphics.blit(texture, x1, y1, x2, y2, u1, u2, v1, v2);
 	}
 
 	public void blitSprite(Identifier sprite, int x, int y, int width, int height, int color) {

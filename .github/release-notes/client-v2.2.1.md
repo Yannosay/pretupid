@@ -25,6 +25,7 @@ The editor on pretupid.yannosay.com can do the same, and your menus and codes ke
 ### Fixed
 - The Pretupid logo on the main menu is sharp.
 - Chroma works for the background colors of the main menu.
+- Cape previews show the whole cape on Minecraft 1.21.5 and older.
 
 ## Downloads
 - **Client mod:** pick the jar that includes your Minecraft version, for example `pretupid-client-2.2.1+mc26.4-26.4.1.jar` or `pretupid-client-2.2.1+mc26.3.jar`
