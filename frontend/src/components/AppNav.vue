@@ -268,6 +268,27 @@ async function logout() {
   }
 }
 
+@media (max-height: 42rem) {
+  .nav--side {
+    gap: 0.4rem;
+    padding: 0.5rem 0;
+
+    .nav__mark {
+      width: 34px;
+      height: 34px;
+    }
+
+    .nav__link {
+      gap: 0.15rem;
+      padding: 0.4rem 0;
+    }
+
+    .nav__tool {
+      height: 32px;
+    }
+  }
+}
+
 @media (max-width: 1080px) {
   .nav--top {
     gap: 0.9rem;
