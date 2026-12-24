@@ -14,6 +14,7 @@ import java.util.Optional;
 public final class MenuLayout {
 	public static final int MAX_ELEMENTS = 64;
 	private static final String CODE_PREFIX = "PRETUPID-MENU-1:";
+	private static final String ELEMENT_PREFIX = "PRETUPID-PART-1:";
 	private static final int MAX_CODE_LENGTH = 200_000;
 
 	private final MenuBackground background = new MenuBackground();
@@ -92,19 +93,43 @@ public final class MenuLayout {
 	}
 
 	public String toCode() {
-		return CODE_PREFIX + Base64.getUrlEncoder().withoutPadding().encodeToString(toJson().toString().getBytes(StandardCharsets.UTF_8));
+		return encode(CODE_PREFIX, toJson());
 	}
 
 	public static Optional<JsonObject> parseCode(String code) {
+		return decode(CODE_PREFIX, code).filter(json -> json.has("elements") && readable(() -> new MenuLayout().apply(json)));
+	}
+
+	public static String elementCode(MenuElement element) {
+		return encode(ELEMENT_PREFIX, element.toJson());
+	}
+
+	public static Optional<MenuElement> parseElement(String code) {
+		return decode(ELEMENT_PREFIX, code).filter(json -> readable(() -> MenuElement.fromJson(json))).map(MenuElement::fromJson);
+	}
+
+	private static boolean readable(Runnable reader) {
+		try {
+			reader.run();
+			return true;
+		} catch (IllegalArgumentException | IllegalStateException | UnsupportedOperationException exception) {
+			return false;
+		}
+	}
+
+	private static String encode(String prefix, JsonObject json) {
+		return prefix + Base64.getUrlEncoder().withoutPadding().encodeToString(json.toString().getBytes(StandardCharsets.UTF_8));
+	}
+
+	private static Optional<JsonObject> decode(String prefix, String code) {
 		String trimmed = code == null ? "" : code.strip();
-		if (!trimmed.startsWith(CODE_PREFIX) || trimmed.length() > MAX_CODE_LENGTH) {
+		if (!trimmed.startsWith(prefix) || trimmed.length() > MAX_CODE_LENGTH) {
 			return Optional.empty();
 		}
 		try {
-			String json = new String(Base64.getUrlDecoder().decode(trimmed.substring(CODE_PREFIX.length())), StandardCharsets.UTF_8);
-			JsonElement parsed = JsonParser.parseString(json);
-			return parsed.isJsonObject() && parsed.getAsJsonObject().has("elements") ? Optional.of(parsed.getAsJsonObject()) : Optional.empty();
-		} catch (IllegalArgumentException | IllegalStateException | JsonParseException exception) {
+			JsonElement parsed = JsonParser.parseString(new String(Base64.getUrlDecoder().decode(trimmed.substring(prefix.length())), StandardCharsets.UTF_8));
+			return parsed.isJsonObject() ? Optional.of(parsed.getAsJsonObject()) : Optional.empty();
+		} catch (IllegalArgumentException | JsonParseException exception) {
 			return Optional.empty();
 		}
 	}

@@ -20,6 +20,7 @@ public final class Gfx {
 		POINTING_HAND,
 		IBEAM,
 		RESIZE_EW,
+		RESIZE_NS,
 		RESIZE_ALL
 	}
 
@@ -119,6 +120,7 @@ public final class Gfx {
 			case POINTING_HAND -> CursorTypes.POINTING_HAND;
 			case IBEAM -> CursorTypes.IBEAM;
 			case RESIZE_EW -> CursorTypes.RESIZE_EW;
+			case RESIZE_NS -> CursorTypes.RESIZE_NS;
 			case RESIZE_ALL -> CursorTypes.RESIZE_ALL;
 		});
 	}

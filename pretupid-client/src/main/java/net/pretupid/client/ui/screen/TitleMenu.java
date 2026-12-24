@@ -162,6 +162,19 @@ public final class TitleMenu {
 		}
 	}
 
+	static List<MenuPainter.Bounds> occupied(Screen screen) {
+		Font font = Minecraft.getInstance().font;
+		List<MenuPainter.Bounds> areas = new ArrayList<>();
+		for (MenuElement element : layout().elements()) {
+			MenuPainter.Bounds area = MenuPainter.bounds(element, font, screen.width, screen.height, iconCount).envelope(element.turn());
+			boolean backdrop = element.type() == MenuElement.Type.BOX || area.width() > screen.width / 2 && area.height() > screen.height / 2;
+			if (!backdrop && element.type() != MenuElement.Type.BUTTON && element.type() != MenuElement.Type.ICONS) {
+				areas.add(area);
+			}
+		}
+		return areas;
+	}
+
 	static boolean reachable() {
 		MenuLayout layout = layout();
 		return layout.hasAction(MenuAction.EDITOR) || layout.hasAction(MenuAction.PRETUPID)

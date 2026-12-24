@@ -10,6 +10,11 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import net.minecraft.client.gui.screens.options.AccessibilityOptionsScreen;
+import net.minecraft.client.gui.screens.options.LanguageSelectScreen;
+import net.minecraft.client.gui.screens.options.SoundOptionsScreen;
+import net.minecraft.client.gui.screens.options.VideoSettingsScreen;
+import net.minecraft.client.gui.screens.options.controls.ControlsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.pretupid.client.PretupidClient;
@@ -87,6 +92,14 @@ final class MenuActions {
 			case EDITOR -> Platform.setScreen(new MenuEditorScreen(screen));
 			case SCREENSHOTS -> PlatformOpener.openFolder(minecraft.gameDirectory.toPath().resolve("screenshots"));
 			case GAME_FOLDER -> PlatformOpener.openFolder(minecraft.gameDirectory.toPath());
+			case VIDEO -> Platform.setScreen(new VideoSettingsScreen(screen, minecraft, minecraft.options));
+			case SOUNDS -> Platform.setScreen(new SoundOptionsScreen(screen, minecraft.options));
+			case CONTROLS -> Platform.setScreen(new ControlsScreen(screen, minecraft.options));
+			case LANGUAGE -> Platform.setScreen(new LanguageSelectScreen(screen, minecraft.options, minecraft.getLanguageManager()));
+			case ACCESSIBILITY -> Platform.setScreen(new AccessibilityOptionsScreen(screen, minecraft.options));
+			case MODULES -> openTab(screen, ClientMenuScreen.Tab.MODULES);
+			case HUD -> Platform.setScreen(new HudEditorScreen(screen));
+			case MUSIC -> Platform.setScreen(new MusicScreen(screen));
 			default -> {
 			}
 		}

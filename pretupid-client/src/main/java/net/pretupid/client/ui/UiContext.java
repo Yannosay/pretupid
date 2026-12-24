@@ -146,7 +146,16 @@ public final class UiContext {
 	}
 
 	public void hit(int x, int y, int w, int h, Handler handler) {
-		building.add(new Hit(x, y, w, h, clips.peek(), layer, handler));
+		hit(x, y, w, h, null, handler);
+	}
+
+	private void hit(int x, int y, int w, int h, Area area, Handler handler) {
+		building.add(new Hit(x, y, w, h, area, clips.peek(), layer, handler));
+	}
+
+	public boolean interactive(int x, int y, int w, int h, Area area, Handler handler) {
+		hit(x, y, w, h, area, handler);
+		return hovered(x, y, w, h) && area.contains(mouseX + 0.5, mouseY + 0.5);
 	}
 
 	public boolean interactive(int x, int y, int w, int h, Handler handler) {
@@ -242,13 +251,17 @@ public final class UiContext {
 		}
 	}
 
-	public record Hit(int x, int y, int w, int h, Rect clip, int layer, Handler handler) {
+	public record Hit(int x, int y, int w, int h, Area area, Rect clip, int layer, Handler handler) {
 		public boolean contains(double px, double py) {
-			if (px < x || py < y || px >= x + w || py >= y + h) {
+			if (px < x || py < y || px >= x + w || py >= y + h || area != null && !area.contains(px, py)) {
 				return false;
 			}
 			return clip == null || clip.contains(px, py);
 		}
+	}
+
+	public interface Area {
+		boolean contains(double x, double y);
 	}
 
 	public interface Handler {

@@ -219,7 +219,7 @@ export const featureGroups: FeatureGroup[] = [
       {
         icon: 'layers',
         title: 'Main menu editor',
-        description: 'Drag the logo, buttons and panels where you want them, change the background, and add your own buttons, texts, pictures, items and effects. Start from eight presets like Classic, Horror or Cute, and share your menu as a code.',
+        description: 'Drag, stretch and rotate everything, change the background, and add your own buttons, logos, texts, pictures and game textures. Copy and paste elements between menus. Start from eight presets like Classic, Horror or Cute, and share your menu as a code.',
         highlight: true
       },
       {

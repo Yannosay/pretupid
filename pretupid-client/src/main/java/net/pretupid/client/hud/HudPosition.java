@@ -39,26 +39,42 @@ public final class HudPosition {
 	}
 
 	public int resolveX(int screenWidth, int width) {
+		return resolveX(screenWidth, width, 0);
+	}
+
+	public int resolveX(int screenWidth, int width, int margin) {
 		int x = switch (anchorX) {
 			case START -> offsetX;
 			case CENTER -> (screenWidth - width) / 2 + offsetX;
 			case END -> screenWidth - width - offsetX;
 		};
-		return Math.clamp(x, 0, Math.max(0, screenWidth - width));
+		return clamp(x, screenWidth - width, margin);
 	}
 
 	public int resolveY(int screenHeight, int height) {
+		return resolveY(screenHeight, height, 0);
+	}
+
+	public int resolveY(int screenHeight, int height, int margin) {
 		int y = switch (anchorY) {
 			case START -> offsetY;
 			case CENTER -> (screenHeight - height) / 2 + offsetY;
 			case END -> screenHeight - height - offsetY;
 		};
-		return Math.clamp(y, 0, Math.max(0, screenHeight - height));
+		return clamp(y, screenHeight - height, margin);
+	}
+
+	private static int clamp(int start, int room, int margin) {
+		return Math.clamp(start, margin, Math.max(margin, room - margin));
 	}
 
 	public void place(int x, int y, int width, int height, int screenWidth, int screenHeight) {
-		int clampedX = Math.clamp(x, 0, Math.max(0, screenWidth - width));
-		int clampedY = Math.clamp(y, 0, Math.max(0, screenHeight - height));
+		place(x, y, width, height, screenWidth, screenHeight, 0, 0);
+	}
+
+	public void place(int x, int y, int width, int height, int screenWidth, int screenHeight, int marginX, int marginY) {
+		int clampedX = clamp(x, screenWidth - width, marginX);
+		int clampedY = clamp(y, screenHeight - height, marginY);
 		int centerX = clampedX + width / 2;
 		int centerY = clampedY + height / 2;
 		anchorX = centerX < screenWidth / 3 ? Anchor.START : centerX > screenWidth * 2 / 3 ? Anchor.END : Anchor.CENTER;

@@ -1,10 +1,12 @@
 <template>
-  <section class="hero">
+  <section class="hero" :class="{ 'hero--opening': opening }">
     <div ref="worldRef" class="hero__world" aria-hidden="true">
       <ClientOnly>
         <PixelScenery seed="pretupid-website" :parallax="scroll" :time="time" />
       </ClientOnly>
     </div>
+
+    <div v-if="opening" class="hero__bars" aria-hidden="true" @animationend="opening = false" />
 
     <div class="hero__content">
       <h1 class="hero__title">
@@ -58,6 +60,13 @@ const { openLauncher } = useLauncherBridge()
 const { primary, others } = useLauncherDownloads()
 const worldRef = ref<HTMLElement | null>(null)
 const scroll = useParallax(worldRef)
+const opened = useState('hero-opened', () => false)
+const opening = ref(!opened.value)
+
+onMounted(() => {
+  opened.value = true
+  if (window.scrollY > 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) opening.value = false
+})
 
 const TIMES = ['dawn', 'day', 'dusk', 'night'] as const
 const DAWN_HOUR = 5
@@ -104,6 +113,91 @@ function nextTime() {
     position: absolute;
     inset: 0;
     background: linear-gradient(to right, rgba(20, 15, 38, 0.72), rgba(20, 15, 38, 0.1) 65%);
+  }
+}
+
+.hero__bars {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 50vw);
+  z-index: 3;
+  width: 100vw;
+  height: 100svh;
+  overflow: hidden;
+  pointer-events: none;
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    left: 0;
+    height: 24%;
+    background-color: #0b0814;
+  }
+
+  &::before {
+    top: 0;
+  }
+
+  &::after {
+    bottom: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero--opening {
+    .hero__bars {
+      animation: hero-bars 1.8s linear both;
+
+      &::before,
+      &::after {
+        animation: hero-bar 1.5s 0.3s cubic-bezier(0.7, 0, 0.2, 1) both;
+      }
+
+      &::after {
+        --bar-exit: 100%;
+      }
+    }
+
+    .hero__world :deep(.scenery) {
+      transform-origin: 50% 100%;
+      animation: hero-camera 1.8s cubic-bezier(0.2, 0, 0.1, 1) both;
+    }
+
+    .hero__window {
+      animation: hero-window 1.5s 0.3s cubic-bezier(0.2, 0, 0.1, 1) both;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero__bars {
+    display: none;
+  }
+}
+
+@keyframes hero-bars {
+  to {
+    visibility: visible;
+  }
+}
+
+@keyframes hero-bar {
+  to {
+    transform: translateY(var(--bar-exit, -100%));
+  }
+}
+
+@keyframes hero-camera {
+  from {
+    transform: scale(1.35);
+  }
+}
+
+@keyframes hero-window {
+  from {
+    transform: translateY(45svh);
   }
 }
 

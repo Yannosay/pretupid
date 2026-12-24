@@ -26,16 +26,60 @@ public final class MenuPainter {
 		public int bottom() {
 			return y + height;
 		}
+
+		public double centerX() {
+			return x + width / 2.0;
+		}
+
+		public double centerY() {
+			return y + height / 2.0;
+		}
+
+		public boolean contains(double px, double py, float turn) {
+			double radians = Math.toRadians(turn);
+			double dx = px - centerX();
+			double dy = py - centerY();
+			double localX = dx * Math.cos(radians) + dy * Math.sin(radians);
+			double localY = dy * Math.cos(radians) - dx * Math.sin(radians);
+			return localX >= -width / 2.0 && localX < width / 2.0 && localY >= -height / 2.0 && localY < height / 2.0;
+		}
+
+		public Bounds envelope(float turn) {
+			int marginX = marginX(turn);
+			int marginY = marginY(turn);
+			return new Bounds(x - marginX, y - marginY, width + 2 * marginX, height + 2 * marginY);
+		}
+
+		public int marginX(float turn) {
+			return turn == 0f ? 0 : (int) Math.ceil((span(width, height, turn) - width) / 2.0 - 0.01);
+		}
+
+		public int marginY(float turn) {
+			return turn == 0f ? 0 : (int) Math.ceil((span(height, width, turn) - height) / 2.0 - 0.01);
+		}
+
+		private static double span(int along, int across, float turn) {
+			double radians = Math.toRadians(turn);
+			return along * Math.abs(Math.cos(radians)) + across * Math.abs(Math.sin(radians));
+		}
 	}
 
 	private static final Identifier LOGO = Identifier.withDefaultNamespace("textures/gui/title/minecraft.png");
 	private static final Identifier EDITION = Identifier.withDefaultNamespace("textures/gui/title/edition.png");
+	private static final Identifier MINCERAFT = Identifier.withDefaultNamespace("textures/gui/title/minceraft.png");
+	private static final Identifier REALMS = Identifier.withDefaultNamespace("textures/gui/title/realms.png");
 	private static final Identifier SPLASHES = Identifier.withDefaultNamespace("texts/splashes.txt");
 	private static final Identifier BUTTON = Identifier.withDefaultNamespace("widget/button");
 	private static final Identifier BUTTON_HOVER = Identifier.withDefaultNamespace("widget/button_highlighted");
 	private static final Identifier BUTTON_DISABLED = Identifier.withDefaultNamespace("widget/button_disabled");
 	private static final int LOGO_WIDTH = 256;
 	private static final int LOGO_HEIGHT = 51;
+	private static final int WORDMARK_HEIGHT = 44;
+	private static final int EDITION_WIDTH = 128;
+	private static final int EDITION_HEIGHT = 14;
+	private static final int REALMS_HEIGHT = 35;
+	private static final int VERSION_HEIGHT = 20;
+	private static final int SPRITE_SIZE = 16;
 	private static final int PRETUPID_LOGO = 64;
 	private static final int TEXT_LOGO_SCALE = 4;
 	private static final int BLOCK_SIZE = 32;
@@ -64,8 +108,11 @@ public final class MenuPainter {
 				height = Math.round(9 * scale);
 			}
 			case SPRITE -> {
-				width = Math.round(16 * element.scale.floatValue());
-				height = width;
+				MenuSprites.Sprite sprite = MenuSprites.texture(element.sprite.get()).orElse(null);
+				float size = SPRITE_SIZE * element.scale.floatValue();
+				float longest = sprite == null ? 1f : Math.max(sprite.width(), sprite.height());
+				width = Math.round(sprite == null ? size : size * sprite.width() / longest);
+				height = Math.round(sprite == null ? size : size * sprite.height() / longest);
 			}
 			case ICONS -> {
 				int length = Math.max(1, icons) * (ICON_SIZE + ICON_GAP) - ICON_GAP;
@@ -81,22 +128,38 @@ public final class MenuPainter {
 				height = MenuPanels.newsHeight();
 			}
 			case VERSION -> {
-				width = Math.max(font.width(gameVersion()), font.width(clientVersion()));
-				height = 20;
+				float scale = element.scale.floatValue();
+				width = Math.round(versionWidth(font) * scale);
+				height = Math.round(VERSION_HEIGHT * scale);
 			}
 			default -> {
 				width = element.width.intValue();
 				height = element.height.intValue();
 			}
 		}
-		width = Math.max(1, width);
-		height = Math.max(1, height);
-		return new Bounds(element.position().resolveX(screenWidth, width), element.position().resolveY(screenHeight, height), width, height);
+		if (element.stretchX != null) {
+			width = Math.round(width * element.stretchX.floatValue() / 100f);
+			height = Math.round(height * element.stretchY.floatValue() / 100f);
+		}
+		Bounds size = new Bounds(0, 0, Math.max(1, width), Math.max(1, height));
+		float turn = element.turn();
+		return new Bounds(element.position().resolveX(screenWidth, size.width(), size.marginX(turn)),
+			element.position().resolveY(screenHeight, size.height(), size.marginY(turn)), size.width(), size.height());
+	}
+
+	public static void place(MenuElement element, int x, int y, Bounds size, int screenWidth, int screenHeight) {
+		float turn = element.turn();
+		element.position().place(x, y, size.width(), size.height(), screenWidth, screenHeight, size.marginX(turn), size.marginY(turn));
+	}
+
+	private static int versionWidth(Font font) {
+		return Math.max(font.width(gameVersion()), font.width(clientVersion()));
 	}
 
 	private static int logoWidth(MenuElement element, Font font) {
 		return switch (element.logoStyle.get()) {
-			case MINECRAFT -> LOGO_WIDTH;
+			case MINECRAFT, WORDMARK, MINCERAFT -> LOGO_WIDTH;
+			case EDITION, REALMS -> EDITION_WIDTH;
 			case PRETUPID -> PRETUPID_LOGO;
 			case TEXT -> Math.max(8, font.width(logoText(element))) * TEXT_LOGO_SCALE;
 			case IMAGE -> 200;
@@ -106,6 +169,9 @@ public final class MenuPainter {
 	private static int logoHeight(MenuElement element) {
 		return switch (element.logoStyle.get()) {
 			case MINECRAFT -> LOGO_HEIGHT;
+			case WORDMARK, MINCERAFT -> WORDMARK_HEIGHT;
+			case EDITION -> EDITION_HEIGHT;
+			case REALMS -> REALMS_HEIGHT;
 			case PRETUPID -> PRETUPID_LOGO;
 			case TEXT -> 9 * TEXT_LOGO_SCALE;
 			case IMAGE -> {
@@ -122,7 +188,8 @@ public final class MenuPainter {
 
 	private static Component textOf(MenuElement element) {
 		String text = element.text.get();
-		return Component.literal(element.type() == MenuElement.Type.SPLASH && text.isBlank() ? splash() : text);
+		Component shown = Component.literal(element.type() == MenuElement.Type.SPLASH && text.isBlank() ? splash() : text);
+		return element.bold != null && element.bold.enabled() ? shown.copy().withStyle(style -> style.withBold(true)) : shown;
 	}
 
 	private static float textScale(MenuElement element, Font font) {
@@ -168,10 +235,10 @@ public final class MenuPainter {
 			case COLOR -> Draw.verticalGradient(g, 0, 0, width, height, background.top.argb(), background.bottom.argb());
 			case BLOCK -> {
 				Draw.rect(g, 0, 0, width, height, 0xFF000000);
-				MenuSprites.texture(background.block.get()).ifPresent(id -> {
+				MenuSprites.texture(background.block.get()).ifPresent(sprite -> {
 					for (int y = 0; y < height; y += BLOCK_SIZE) {
 						for (int x = 0; x < width; x += BLOCK_SIZE) {
-							g.blit(id, x, y, 0f, 0f, BLOCK_SIZE, BLOCK_SIZE, 16, 16, 16, 16);
+							MenuSprites.draw(g, sprite, x, y, BLOCK_SIZE, BLOCK_SIZE, 0xFFFFFFFF);
 						}
 					}
 				});
@@ -217,19 +284,20 @@ public final class MenuPainter {
 		}
 	}
 
-	public static void element(Gfx g, Font font, MenuElement element, Bounds bounds, long now, float fade, boolean animated) {
+	public static void element(Gfx g, Font font, MenuElement element, Bounds placed, long now, float fade, boolean animated) {
 		float alpha = fade * element.opacityFactor();
 		if (alpha < 0.02f) {
 			return;
 		}
 		g.pose().pushMatrix();
-		transform(g, element, bounds, now, animated);
+		transform(g, element, placed, now, animated);
+		Bounds bounds = stretch(g, element, placed);
 		int white = Colors.withAlpha(0xFFFFFF, Math.round(255 * alpha));
 		switch (element.type()) {
 			case LOGO -> logo(g, font, element, bounds, alpha);
 			case TEXT, SPLASH -> Draw.scaled(g, font, textOf(element), bounds.x(), bounds.y(), textScale(element, font),
 				Colors.multiplyAlpha(element.color.resolve(), alpha), element.type() == MenuElement.Type.SPLASH || element.shadow.enabled());
-			case SPRITE -> MenuSprites.draw(g, element.sprite.get(), bounds.x(), bounds.y(), bounds.width(), white);
+			case SPRITE -> MenuSprites.texture(element.sprite.get()).ifPresent(sprite -> MenuSprites.draw(g, sprite, bounds.x(), bounds.y(), bounds.width(), bounds.height(), white));
 			case IMAGE -> image(g, element.image.get(), bounds, white);
 			case BOX -> {
 				Draw.rect(g, bounds.x(), bounds.y(), bounds.width(), bounds.height(), Colors.multiplyAlpha(element.fill.resolve(), alpha));
@@ -237,9 +305,12 @@ public final class MenuPainter {
 			}
 			case VERSION -> {
 				int tint = Colors.multiplyAlpha(element.color.resolve(), alpha);
-				boolean right = bounds.x() + bounds.width() / 2 > g.guiWidth() / 2;
-				line(g, font, clientVersion(), bounds, bounds.y(), tint, right);
-				line(g, font, gameVersion(), bounds, bounds.y() + 10, tint, right);
+				boolean right = placed.centerX() > g.guiWidth() / 2.0;
+				float scale = element.scale.floatValue();
+				g.pose().translate(bounds.x(), bounds.y());
+				g.pose().scale(scale, scale);
+				versionLine(g, font, clientVersion(), 0, tint, right);
+				versionLine(g, font, gameVersion(), 10, tint, right);
 			}
 			case ACCOUNT -> MenuPanels.account(g, font, bounds.x(), bounds.y(), bounds.width(), Math.round(255 * alpha));
 			case NEWS -> MenuPanels.news(g, font, bounds.x(), bounds.y(), bounds.width(), Math.round(255 * alpha));
@@ -249,12 +320,29 @@ public final class MenuPainter {
 		g.pose().popMatrix();
 	}
 
-	private static void line(Gfx g, Font font, String text, Bounds bounds, int y, int color, boolean right) {
-		Draw.textShadow(g, font, Component.literal(text), right ? bounds.right() - font.width(text) : bounds.x(), y, color);
+	private static void versionLine(Gfx g, Font font, String text, int y, int color, boolean right) {
+		Draw.textShadow(g, font, Component.literal(text), right ? versionWidth(font) - font.width(text) : 0, y, color);
+	}
+
+	private static Bounds stretch(Gfx g, MenuElement element, Bounds bounds) {
+		if (element.stretchX == null || element.stretchX.isDefault() && element.stretchY.isDefault()) {
+			return bounds;
+		}
+		float x = element.stretchX.floatValue() / 100f;
+		float y = element.stretchY.floatValue() / 100f;
+		g.pose().translate(bounds.x(), bounds.y());
+		g.pose().scale(x, y);
+		return new Bounds(0, 0, Math.max(1, Math.round(bounds.width() / x)), Math.max(1, Math.round(bounds.height() / y)));
+	}
+
+	public static void turn(Gfx g, float degrees, double centerX, double centerY) {
+		g.pose().translate((float) centerX, (float) centerY);
+		g.pose().rotate((float) Math.toRadians(degrees));
+		g.pose().translate((float) -centerX, (float) -centerY);
 	}
 
 	private static void transform(Gfx g, MenuElement element, Bounds bounds, long now, boolean animated) {
-		float tilt = element.tilt == null ? 0f : element.tilt.floatValue();
+		float tilt = element.turn();
 		float scale = 1f;
 		float dx = 0f;
 		float dy = 0f;
@@ -297,10 +385,14 @@ public final class MenuPainter {
 				g.pose().pushMatrix();
 				g.pose().translate(bounds.x(), bounds.y());
 				g.pose().scale(scale, scale);
-				g.blit(LOGO, 0, 0, 0f, 0f, 256, 44, 256, 64, tint);
-				g.blit(EDITION, 64, 37, 0f, 0f, 128, 14, 128, 16, tint);
+				g.blit(LOGO, 0, 0, 0f, 0f, LOGO_WIDTH, WORDMARK_HEIGHT, LOGO_WIDTH, 64, tint);
+				g.blit(EDITION, 64, 37, 0f, 0f, EDITION_WIDTH, EDITION_HEIGHT, EDITION_WIDTH, 16, tint);
 				g.pose().popMatrix();
 			}
+			case WORDMARK -> title(g, LOGO, bounds, LOGO_WIDTH, WORDMARK_HEIGHT, 64, tint);
+			case MINCERAFT -> title(g, MINCERAFT, bounds, LOGO_WIDTH, WORDMARK_HEIGHT, 64, tint);
+			case EDITION -> title(g, EDITION, bounds, EDITION_WIDTH, EDITION_HEIGHT, 16, tint);
+			case REALMS -> title(g, REALMS, bounds, EDITION_WIDTH, REALMS_HEIGHT, 64, tint);
 			case PRETUPID -> UiIcon.drawLogo(g, bounds.x(), bounds.y(), bounds.width(), tint);
 			case TEXT -> {
 				Component text = logoText(element);
@@ -313,6 +405,10 @@ public final class MenuPainter {
 			}
 			case IMAGE -> image(g, element.image.get(), bounds, Colors.withAlpha(0xFFFFFF, Math.round(255 * alpha)));
 		}
+	}
+
+	private static void title(Gfx g, Identifier texture, Bounds bounds, int width, int height, int sheetHeight, int tint) {
+		g.blit(texture, bounds.x(), bounds.y(), 0f, 0f, bounds.width(), bounds.height(), width, height, width, sheetHeight, tint);
 	}
 
 	private static void image(Gfx g, String name, Bounds bounds, int tint) {
@@ -328,6 +424,17 @@ public final class MenuPainter {
 		if (alpha < 0.02f) {
 			return;
 		}
+		if (element.turn() == 0f) {
+			drawButton(g, font, element, x, y, w, h, hover, active, alpha);
+			return;
+		}
+		g.pose().pushMatrix();
+		turn(g, element.turn(), x + w / 2.0, y + h / 2.0);
+		drawButton(g, font, element, x, y, w, h, hover, active, alpha);
+		g.pose().popMatrix();
+	}
+
+	private static void drawButton(Gfx g, Font font, MenuElement element, int x, int y, int w, int h, boolean hover, boolean active, float alpha) {
 		int fill = Colors.multiplyAlpha(element.fill.resolve(), alpha);
 		int raised = Colors.multiplyAlpha(Colors.brighten(element.fill.resolve(), 0.16f), alpha);
 		int color = active ? element.color.resolve() : 0xFFA0A0A0;
@@ -357,6 +464,14 @@ public final class MenuPainter {
 				Draw.rect(g, x + 1, y + h - 3, w - 2, 2, dark);
 				Draw.rect(g, x + w - 2, y + 1, 1, h - 2, dark);
 			}
+			case IMAGE -> {
+				float light = !active ? 0.5f : hover ? 1f : 0.82f;
+				int shade = Math.round(255 * light);
+				image(g, element.image.get(), new Bounds(x, y, w, h), Colors.withAlpha(shade << 16 | shade << 8 | shade, Math.round(255 * alpha)));
+				if (hover) {
+					Draw.border(g, x, y, w, h, Colors.withAlpha(0xFFFFFF, Math.round(255 * alpha)));
+				}
+			}
 			case PLAIN -> {
 			}
 		}
@@ -376,7 +491,7 @@ public final class MenuPainter {
 		}
 		if (!iconOnly) {
 			int tone = plain && hover ? Theme.accentText() : color;
-			if (vanilla || plain || element.buttonStyle.get() == MenuElement.MenuButtonStyle.CLASSIC) {
+			if (vanilla || plain || element.buttonStyle.get() == MenuElement.MenuButtonStyle.IMAGE || element.buttonStyle.get() == MenuElement.MenuButtonStyle.CLASSIC) {
 				Draw.textShadow(g, font, shown, left, y + (h - 8) / 2, Colors.multiplyAlpha(tone, alpha));
 			} else {
 				Draw.text(g, font, shown, left, y + (h - 8) / 2, Colors.multiplyAlpha(tone, alpha));

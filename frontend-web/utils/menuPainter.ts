@@ -1,6 +1,6 @@
 import { glyphAdvance, textWidth, type Glyph, type MenuAssets } from '~/utils/menuAssets'
 import { drawMenuEffect } from '~/utils/menuEffects'
-import { elementBox, elementText, ICON_COUNT, STAGE_HEIGHT, STAGE_WIDTH, textScale, VERSION_LINES, type MenuBox, type MenuItem, type MenuPreset, type MenuScene } from '~/utils/menuStudio'
+import { elementBox, elementText, elementTurn, ICON_COUNT, LOGO_STYLES, STAGE_HEIGHT, STAGE_WIDTH, textScale, VERSION_LINES, type MenuBox, type MenuItem, type MenuPreset, type MenuScene } from '~/utils/menuStudio'
 
 type Rgba = [number, number, number, number]
 type Context = CanvasRenderingContext2D
@@ -48,7 +48,11 @@ export class MenuPainter {
     context.scale(scale, scale)
     context.imageSmoothingEnabled = false
     this.background(menu.background, seconds)
-    for (const item of menu.elements) this.element(item, seconds, item === hovered)
+    for (const buttons of [false, true]) {
+      for (const item of menu.elements) {
+        if ((item.type === 'BUTTON') === buttons) this.element(item, seconds, item === hovered)
+      }
+    }
   }
 
   private rect(x: number, y: number, width: number, height: number, color: Rgba) {
@@ -74,7 +78,7 @@ export class MenuPainter {
 
   private background(scene: MenuScene, seconds: number) {
     const { context } = this
-    if (scene.backdrop === 'COLOR') {
+    if (scene.backdrop === 'COLOR' || scene.backdrop === 'IMAGE') {
       this.gradient(0, 0, STAGE_WIDTH, STAGE_HEIGHT, parse(scene.top, [33, 31, 46, 1]), parse(scene.bottom, [21, 19, 30, 1]))
     } else if (scene.backdrop === 'BLOCK') {
       const texture = this.assets.sprites[scene.block ?? 'block/dirt'] ?? this.assets.sprites['block/dirt']!
@@ -200,23 +204,24 @@ export class MenuPainter {
 
   private element(item: MenuItem, seconds: number, hovered: boolean) {
     const { context } = this
-    const box = elementBox(item, this.assets)
+    const placed = elementBox(item, this.assets)
     context.save()
     context.globalAlpha = (item.opacity ?? 100) / 100
-    this.motion(item, box, seconds)
+    this.motion(item, placed, seconds)
+    const box = this.stretch(item, placed)
     switch (item.type) {
       case 'LOGO':
         this.logo(item, box)
         break
       case 'SPLASH':
       case 'TEXT':
-        this.text(elementText(item), box.x, box.y, parse(item.color, item.type === 'SPLASH' ? [255, 255, 0, 1] : WHITE), { scale: textScale(item, this.assets), shadow: true })
+        this.text(elementText(item), box.x, box.y, parse(item.color, item.type === 'SPLASH' ? [255, 255, 0, 1] : WHITE), { scale: textScale(item, this.assets), shadow: item.type === 'SPLASH' || item.shadow !== false, bold: item.bold })
         break
       case 'BUTTON':
         this.button(item, box, hovered)
         break
       case 'SPRITE':
-        this.sprite(item.sprite, box.x, box.y, box.width)
+        this.sprite(item.sprite, box.x, box.y, box.width, box.height)
         break
       case 'ICONS':
         this.icons(item, box)
@@ -228,14 +233,37 @@ export class MenuPainter {
         this.news(box)
         break
       case 'VERSION':
-        this.version(item, box)
+        this.version(item, box, placed)
+        break
+      case 'BOX':
+        this.rect(box.x, box.y, box.width, box.height, parse(item.fill, [0, 0, 0, 0x90 / 255]))
+        this.border(box.x, box.y, box.width, box.height, parse(item.color, [255, 255, 255, 0x30 / 255]))
+        break
+      case 'IMAGE':
+        this.picture(box)
         break
     }
     context.restore()
   }
 
+  private stretch(item: MenuItem, box: MenuBox): MenuBox {
+    const x = (item.stretch_x ?? 100) / 100
+    const y = (item.stretch_y ?? 100) / 100
+    if (x === 1 && y === 1) return box
+    this.context.translate(box.x, box.y)
+    this.context.scale(x, y)
+    return { x: 0, y: 0, width: box.width / x, height: box.height / y }
+  }
+
+  private picture(box: MenuBox) {
+    this.rect(box.x, box.y, box.width, box.height, [0, 0, 0, 0.38])
+    this.border(box.x, box.y, box.width, box.height, [255, 255, 255, 0.5])
+    const label = this.shorten('Your image', box.width - 6)
+    this.text(label, Math.floor(box.x + (box.width - textWidth(this.assets, label)) / 2), Math.floor(box.y + (box.height - 8) / 2), WHITE, { shadow: true })
+  }
+
   private motion(item: MenuItem, box: MenuBox, seconds: number) {
-    let tilt = item.tilt ?? (item.type === 'SPLASH' ? -20 : 0)
+    let tilt = elementTurn(item)
     let scale = item.type === 'SPLASH' ? 1 - 0.06 * Math.abs(Math.sin(seconds * Math.PI * 2)) : 1
     let dx = 0
     let dy = 0
@@ -259,11 +287,20 @@ export class MenuPainter {
     const { context } = this
     const scale = item.scale ?? 1
     const color = parse(item.color, WHITE)
-    if (item.logo_style === 'PRETUPID') {
+    const style = item.logo_style ?? 'MINECRAFT'
+    if (style === 'IMAGE') {
+      this.picture(box)
+    } else if (style === 'WORDMARK' || style === 'MINCERAFT' || style === 'EDITION' || style === 'REALMS') {
+      const image = this.logoImage(style === 'WORDMARK' ? 'minecraft' : (style.toLowerCase() as 'minceraft' | 'edition' | 'realms'), color)
+      const { width, height } = LOGO_STYLES[style]!
+      context.imageSmoothingEnabled = true
+      context.drawImage(image, 0, 0, image.width, (image.width * height) / width, box.x, box.y, box.width, box.height)
+      context.imageSmoothingEnabled = false
+    } else if (style === 'PRETUPID') {
       context.imageSmoothingEnabled = true
       context.drawImage(this.assets.gui.pretupid, box.x, box.y, box.width, box.height)
       context.imageSmoothingEnabled = false
-    } else if (item.logo_style === 'TEXT') {
+    } else if (style === 'TEXT') {
       const size = TEXT_LOGO_SCALE * scale
       const dark = darken(color, 0.62)
       for (let depth = 3; depth > 0; depth--) this.text(elementText(item), box.x, box.y + depth * size * 0.22, dark, { scale: size, bold: true })
@@ -278,7 +315,7 @@ export class MenuPainter {
     }
   }
 
-  private logoImage(name: 'minecraft' | 'edition', color: Rgba): HTMLCanvasElement {
+  private logoImage(name: 'minecraft' | 'edition' | 'minceraft' | 'realms', color: Rgba): HTMLCanvasElement {
     const key = `${name} ${color[0]} ${color[1]} ${color[2]}`
     let image = this.tinted.get(key)
     if (!image) {
@@ -306,6 +343,9 @@ export class MenuPainter {
       if (hovered) this.rect(x, y, width, height, fade(fill, 0.45))
       this.border(x, y, width, height, hovered ? raised : fill)
       this.border(x + 1, y + 1, width - 2, height - 2, hovered ? raised : fill)
+    } else if (style === 'IMAGE') {
+      this.rect(x, y, width, height, [0, 0, 0, 0.38])
+      this.border(x, y, width, height, [255, 255, 255, hovered ? 1 : 0.5])
     } else if (style === 'CLASSIC') {
       const base = hovered ? mix(fill, [126, 136, 191, 1], 0.55) : fill
       this.rect(x, y, width, height, [0, 0, 0, 1])
@@ -324,12 +364,16 @@ export class MenuPainter {
       this.sprite(item.sprite, left, y + Math.floor((height - icon) / 2), icon)
       left += icon + 4
     }
-    this.text(label, left, y + Math.floor((height - 8) / 2), plain && hovered ? ACCENT : color, { shadow: style === 'VANILLA' || plain || style === 'CLASSIC' })
+    this.text(label, left, y + Math.floor((height - 8) / 2), plain && hovered ? ACCENT : color, { shadow: ['VANILLA', 'PLAIN', 'CLASSIC', 'IMAGE'].includes(style) })
   }
 
-  private sprite(name: string | undefined, x: number, y: number, size: number) {
+  private sprite(name: string | undefined, x: number, y: number, width: number, height = width) {
     const image = this.assets.sprites[name ?? 'item/diamond']
-    if (image) this.context.drawImage(image, x, y, size, size)
+    if (!image) return
+    const scale = Math.min(width / image.width, height / image.height)
+    const drawnWidth = image.width * scale
+    const drawnHeight = image.height * scale
+    this.context.drawImage(image, x + (width - drawnWidth) / 2, y + (height - drawnHeight) / 2, drawnWidth, drawnHeight)
   }
 
   private icons(item: MenuItem, box: MenuBox) {
@@ -380,11 +424,12 @@ export class MenuPainter {
     this.text(label, Math.floor(x + (width - textWidth(this.assets, label)) / 2), box.y + NEWS_BODY + 6, WHITE, { shadow: true })
   }
 
-  private version(item: MenuItem, box: MenuBox) {
+  private version(item: MenuItem, box: MenuBox, placed: MenuBox) {
     const color = parse(item.color, WHITE)
-    const right = box.x + box.width / 2 > STAGE_WIDTH / 2
+    const right = placed.x + placed.width / 2 > STAGE_WIDTH / 2
+    const scale = item.scale ?? 1
     VERSION_LINES.forEach((line, index) => {
-      this.text(line, right ? box.x + box.width - textWidth(this.assets, line) : box.x, box.y + index * 10, color, { shadow: true })
+      this.text(line, right ? box.x + box.width - textWidth(this.assets, line) * scale : box.x, box.y + index * 10 * scale, color, { shadow: true, scale })
     })
   }
 }

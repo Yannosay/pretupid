@@ -18,6 +18,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
 import net.pretupid.client.PretupidClient;
 import net.pretupid.client.PretupidInfo;
+import net.pretupid.client.menu.MenuPainter;
 import net.pretupid.client.mixin.TitleScreenAccess;
 import net.pretupid.client.network.AuthSession;
 import net.pretupid.client.ui.Draw;
@@ -120,20 +121,35 @@ public final class TitleScreenEnhancer {
 		if (!PretupidClient.get().settings().menuEditButton.enabled() && (!custom || TitleMenu.reachable())) {
 			return;
 		}
-		Component label = TitleMenu.editLabel();
-		editButton = new EditMenuButton(label, button -> Platform.setScreen(new MenuEditorScreen(screen)));
-		int x = screen.width - EDIT_MARGIN - editButton.getWidth();
-		int y = screen.height - EDIT_BOTTOM - editButton.getHeight();
-		List<AbstractWidget> widgets = Platform.widgets(screen).stream().filter(widget -> widget.visible).sorted(Comparator.comparingInt(AbstractWidget::getY).reversed()).toList();
-		for (AbstractWidget widget : widgets) {
-			boolean clashes = widget.getX() < x + editButton.getWidth() && widget.getX() + widget.getWidth() > x
-				&& widget.getY() < y + editButton.getHeight() && widget.getY() + widget.getHeight() > y;
-			if (clashes) {
-				y = widget.getY() - editButton.getHeight() - 4;
+		editButton = new EditMenuButton(Minecraft.getInstance().font, TitleMenu.editLabel(), button -> Platform.setScreen(new MenuEditorScreen(screen)));
+		placeEditButton(screen, custom ? TitleMenu.occupied(screen) : List.of());
+		Platform.widgets(screen).add(editButton);
+	}
+
+	private void placeEditButton(Screen screen, List<MenuPainter.Bounds> occupied) {
+		List<MenuPainter.Bounds> taken = new ArrayList<>(occupied);
+		Platform.widgets(screen).stream().filter(widget -> widget.visible)
+			.forEach(widget -> taken.add(new MenuPainter.Bounds(widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight())));
+		int right = screen.width - EDIT_MARGIN - editButton.getWidth();
+		int bottom = screen.height - EDIT_BOTTOM - editButton.getHeight();
+		for (int[] corner : new int[][] {{EDIT_MARGIN, EDIT_MARGIN}, {right, EDIT_MARGIN}, {right, bottom}, {EDIT_MARGIN, bottom}}) {
+			if (taken.stream().noneMatch(area -> clashes(area, corner[0], corner[1]))) {
+				editButton.setPosition(corner[0], corner[1]);
+				return;
 			}
 		}
-		editButton.setPosition(x, Math.max(4, y));
-		Platform.widgets(screen).add(editButton);
+		int y = EDIT_MARGIN;
+		taken.sort(Comparator.comparingInt(MenuPainter.Bounds::y));
+		for (MenuPainter.Bounds area : taken) {
+			if (clashes(area, EDIT_MARGIN, y)) {
+				y = area.bottom() + 4;
+			}
+		}
+		editButton.setPosition(EDIT_MARGIN, Math.min(y, Math.max(0, screen.height - editButton.getHeight())));
+	}
+
+	private boolean clashes(MenuPainter.Bounds area, int x, int y) {
+		return area.x() < x + editButton.getWidth() && area.right() > x && area.y() < y + editButton.getHeight() && area.bottom() > y;
 	}
 
 	private static Component newsLabel() {

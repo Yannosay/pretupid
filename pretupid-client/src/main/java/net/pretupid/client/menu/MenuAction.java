@@ -21,7 +21,15 @@ public enum MenuAction {
 	NEWS(null),
 	EDITOR(null),
 	SCREENSHOTS(null),
-	GAME_FOLDER(null);
+	GAME_FOLDER(null),
+	VIDEO(null),
+	SOUNDS(null),
+	CONTROLS(null),
+	LANGUAGE(null),
+	ACCESSIBILITY(null),
+	MODULES(null),
+	HUD(null),
+	MUSIC(null);
 
 	private final String vanillaKey;
 
