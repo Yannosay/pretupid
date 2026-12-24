@@ -120,6 +120,11 @@ export interface WorldBackup {
   automatic: boolean
 }
 
+export interface StorageEntry {
+  label: string
+  size_bytes: number
+}
+
 export interface WorldOverview {
   worlds: World[]
   backups: WorldBackup[]

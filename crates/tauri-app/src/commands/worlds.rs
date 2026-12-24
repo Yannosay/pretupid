@@ -7,6 +7,7 @@ use serde::Serialize;
 use tauri::State;
 
 use super::content::{ensure_idle, load_instance};
+use super::util::dir_size;
 use super::{nbt, util};
 use crate::state::AppState;
 
@@ -47,21 +48,6 @@ fn saves_dir(state: &AppState, instance: &Instance) -> PathBuf {
 
 fn backups_dir(state: &AppState, instance: &Instance) -> PathBuf {
     state.data_dir("backups").join(instance.id.to_string())
-}
-
-fn dir_size(path: &Path) -> u64 {
-    let entries = match std::fs::read_dir(path) {
-        Ok(entries) => entries,
-        Err(_) => return 0,
-    };
-    entries
-        .flatten()
-        .map(|entry| match entry.file_type() {
-            Ok(kind) if kind.is_dir() => dir_size(&entry.path()),
-            Ok(kind) if kind.is_file() => entry.metadata().map(|m| m.len()).unwrap_or(0),
-            _ => 0,
-        })
-        .sum()
 }
 
 fn timestamp(time: SystemTime) -> String {

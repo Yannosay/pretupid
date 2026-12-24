@@ -364,6 +364,16 @@ async function handle(cmd: string, args: Args): Promise<unknown> {
     case 'open_instance_folder':
     case 'open_external_link':
       return null
+    case 'get_instance_storage':
+    case 'clear_instance_logs':
+      return [
+        { label: 'Worlds', size_bytes: 500_000_000 },
+        { label: 'Mods', size_bytes: 214_000_000 },
+        { label: 'Resource packs', size_bytes: 96_000_000 },
+        { label: 'Screenshots', size_bytes: 31_000_000 },
+        ...(cmd === 'get_instance_storage' ? [{ label: 'Logs', size_bytes: 12_000_000 }] : []),
+        { label: 'Other', size_bytes: 2_400_000 }
+      ]
     case 'list_worlds':
       return {
         worlds: [
