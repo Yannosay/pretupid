@@ -1,0 +1,89 @@
+.page-blur-enter-active,
+.page-slide-enter-active {
+  transition:
+    opacity 0.34s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.42s cubic-bezier(0.16, 1, 0.3, 1),
+    filter 0.36s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.page-blur-leave-active,
+.page-slide-leave-active {
+  pointer-events: none;
+  transition:
+    opacity 0.16s ease-in,
+    transform 0.16s ease-in,
+    filter 0.16s ease-in;
+}
+
+.page-blur-enter-from,
+.page-blur-leave-to {
+  opacity: 0;
+  filter: blur(14px);
+}
+
+.page-slide-enter-from,
+.page-slide-leave-to {
+  opacity: 0;
+}
+
+.page-blur-enter-from,
+.page-slide-enter-from {
+  transform: translate3d(calc(var(--page-direction, 1) * 56px), 0, 0);
+}
+
+.page-blur-leave-to,
+.page-slide-leave-to {
+  transform: translate3d(calc(var(--page-direction, 1) * -36px), 0, 0);
+}
+
+.page-fade-enter-active {
+  transition: opacity 0.22s ease-out;
+}
+
+.page-fade-leave-active {
+  pointer-events: none;
+  transition: opacity 0.12s ease-in;
+}
+
+.page-fade-enter-from,
+.page-fade-leave-to {
+  opacity: 0;
+}
+
+:root[data-transition='blur'] .modal {
+  animation: pretupid-blur-in 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root[data-transition='slide'] .modal {
+  animation: pretupid-slide-in 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root[data-transition='fade'] .modal {
+  animation: pretupid-fade-in 0.18s ease-out;
+}
+
+:root[data-transition='none'] .modal,
+:root[data-transition='none'] .modal-overlay {
+  animation: none;
+}
+
+@keyframes pretupid-blur-in {
+  from {
+    opacity: 0;
+    filter: blur(12px);
+    transform: translateY(22px);
+  }
+}
+
+@keyframes pretupid-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root .modal {
+    animation: none !important;
+  }
+}

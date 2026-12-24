@@ -198,26 +198,35 @@ const tabs: { id: TabId; label: string; icon: IconName }[] = [
   { id: 'settings', label: 'Settings', icon: 'sliders' }
 ]
 
+const instanceId = String(route.params.id)
+
+function isCurrentView(): boolean {
+  return route.params.id === instanceId
+}
+
 function readTab(): TabId {
   return tabs.find((tab) => tab.id === route.query.tab)?.id ?? 'content'
 }
 
 const activeTab = ref<TabId>(readTab())
 
-launchStore.ensureState(String(route.params.id))
-const state = computed(() => launchStore.getState(String(route.params.id)))
+launchStore.ensureState(instanceId)
+const state = computed(() => launchStore.getState(instanceId))
 const installState = computed(() => (instance.value ? installs.getState(instance.value.id) : null))
 const installing = computed(() => (instance.value ? installs.isInstalling(instance.value.id) : false))
 const locked = computed(() => working.value || installing.value || state.value.busy)
 
 function setTab(tab: TabId) {
   activeTab.value = tab
+  if (!isCurrentView()) return
   router.replace({ query: { ...route.query, tab } }).catch(() => void 0)
 }
 
 watch(
   () => route.query.tab,
-  () => (activeTab.value = readTab())
+  () => {
+    if (isCurrentView()) activeTab.value = readTab()
+  }
 )
 
 watch(
@@ -240,8 +249,7 @@ function applyRestored(restored: Instance) {
 }
 
 async function refresh() {
-  const id = String(route.params.id)
-  const loaded = await getInstance(id)
+  const loaded = await getInstance(instanceId)
   if (!loaded) {
     loadError.value = 'This instance no longer exists.'
     instance.value = null
@@ -332,18 +340,6 @@ async function handleDelete() {
     confirmDelete.value = false
   }
 }
-
-watch(
-  () => route.params.id,
-  (id, previous) => {
-    if (!id || id === previous) return
-    launchStore.ensureState(String(id))
-    loadError.value = null
-    contentCount.value = null
-    repairReport.value = null
-    refresh().catch((e) => (loadError.value = String(e)))
-  }
-)
 
 onMounted(async () => {
   await launchStore.initListeners()

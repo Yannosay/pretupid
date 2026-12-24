@@ -4,6 +4,7 @@ import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import { invoke } from '@tauri-apps/api/core'
 import AppLayout from '@/components/AppLayout.vue'
 import SplashOverlay from '@/components/SplashOverlay.vue'
+import WelcomeOverlay from '@/components/WelcomeOverlay.vue'
 import WhatsNewOverlay from '@/components/WhatsNewOverlay.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useInstanceStore } from '@/stores/instances'
@@ -261,6 +262,7 @@ onBeforeUnmount(() => {
 
 <template>
   <AppLayout />
+  <WelcomeOverlay />
   <SplashOverlay />
   <WhatsNewOverlay />
 </template>

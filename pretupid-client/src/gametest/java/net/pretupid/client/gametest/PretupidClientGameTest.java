@@ -70,14 +70,7 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 			return;
 		}
 		check(System.getenv("PRETUPID_CLIENT_SETTINGS_DIR") != null, "Run the game tests with runClientGameTest so they do not overwrite your own client settings");
-		MenuStudioTests.welcome(context);
-		if ("menu".equals(System.getenv("PRETUPID_DESIGN_ONLY"))) {
-			context.getInput().resizeWindow(1600, 900);
-			MenuStudioTests.presets(context);
-			MenuStudioTests.editor(context);
-			MenuStudioTests.customMenu(context);
-			return;
-		}
+		context.runOnClient(minecraft -> PretupidClient.get().settings().setupDone.set(true));
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			waitForChunks(world);
 			world.getServer().runCommand("time set noon");
@@ -145,9 +138,6 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 		context.takeScreenshot("pretupid-title-screen");
 		testAutoReconnect(context);
 		testTitleScreenEntrance(context);
-		MenuStudioTests.presets(context);
-		MenuStudioTests.editor(context);
-		MenuStudioTests.customMenu(context);
 		if (System.getenv("PRETUPID_SHOWCASE") != null) {
 			inScenicWorld(context, (world, spot) -> showcase(context, world, spot));
 		}

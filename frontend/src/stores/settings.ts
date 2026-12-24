@@ -4,6 +4,7 @@ import { emit } from '@tauri-apps/api/event'
 import { invoke } from '@tauri-apps/api/core'
 import { getGlobalSettings, saveGlobalSettings } from '@/api'
 import type { GlobalSettings } from '@/types'
+import { DEFAULT_PAGE_TRANSITION, isPageTransition, type PageTransition } from '@ui/pageTransition'
 
 export type Theme = 'dark' | 'light'
 export type Palette = 'amethyst' | 'deepslate' | 'obsidian' | 'black' | 'nether' | 'warped'
@@ -21,6 +22,11 @@ export const PALETTES: { value: Palette; label: string; swatch: [string, string,
   { value: 'warped', label: 'Warped', swatch: ['#0f1f1d', '#223c38', '#44695f'] }
 ]
 
+export const NAVIGATIONS: { value: Navigation; label: string }[] = [
+  { value: 'top', label: 'Top bar' },
+  { value: 'side', label: 'Side bar' }
+]
+
 export const UI_SCALE = { min: 80, max: 130, step: 5 }
 export const MAX_EDGE_RADIUS = 16
 export const DEFAULT_EDGE_RADIUS = 0
@@ -36,12 +42,14 @@ interface SettingsState {
   edgeRadius: number
   sceneryMotion: boolean
   motion: Motion
+  transition: PageTransition
   uiScale: number
   background: Background
   backgroundImage: string | null
   backgroundDim: number
   navigation: Navigation
   hotbar: boolean
+  setupDone: boolean
   globalSettings: GlobalSettings
 }
 
@@ -95,6 +103,7 @@ function applySettings(state: SettingsState) {
   if (state.theme === 'dark') root.dataset.palette = state.palette
   else delete root.dataset.palette
   root.dataset.motion = state.motion
+  root.dataset.transition = state.motion === 'reduced' ? 'none' : state.transition
   root.style.fontSize = `${(16 * state.uiScale) / 100}px`
   root.dataset.font = state.font === 'custom' && !customFontReady ? 'pretupid' : state.font
   if (state.font === 'custom' && state.customFontPath && state.customFontPath !== loadedFontPath) {
@@ -154,12 +163,14 @@ function defaultSettings(): SettingsState {
     edgeRadius: DEFAULT_EDGE_RADIUS,
     sceneryMotion: true,
     motion: 'full',
+    transition: DEFAULT_PAGE_TRANSITION,
     uiScale: 100,
     background: 'scenery',
     backgroundImage: null,
     backgroundDim: DEFAULT_BACKGROUND_DIM,
     navigation: 'top',
     hotbar: true,
+    setupDone: false,
     globalSettings: defaultGlobalSettings()
   }
 }
@@ -203,12 +214,14 @@ function normalize(value: unknown): SettingsState {
     edgeRadius: within(input.edgeRadius, 0, MAX_EDGE_RADIUS, base.edgeRadius),
     sceneryMotion: flag(input.sceneryMotion, base.sceneryMotion),
     motion: pick<Motion>(input.motion, ['full', 'reduced'], base.motion),
+    transition: isPageTransition(input.transition) ? input.transition : base.transition,
     uiScale: within(input.uiScale, UI_SCALE.min, UI_SCALE.max, base.uiScale),
     background: background === 'image' && !backgroundImage ? 'scenery' : background,
     backgroundImage,
     backgroundDim: within(input.backgroundDim, 0, 85, base.backgroundDim),
     navigation: pick<Navigation>(input.navigation, ['top', 'side'], base.navigation),
     hotbar: flag(input.hotbar, base.hotbar),
+    setupDone: flag(input.setupDone, true),
     globalSettings: { ...base.globalSettings, ...(input.globalSettings as Partial<GlobalSettings> | undefined) }
   }
 }
@@ -289,7 +302,7 @@ export const useSettingsStore = defineStore('settings', () => {
   }
 
   async function resetToDefaults() {
-    settings.value = { ...defaultSettings(), globalSettings: settings.value.globalSettings }
+    settings.value = { ...defaultSettings(), setupDone: true, globalSettings: settings.value.globalSettings }
     await updateGlobalSettings(defaultGlobalSettings())
   }
 
