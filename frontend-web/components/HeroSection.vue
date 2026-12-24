@@ -146,13 +146,17 @@ function nextTime() {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .hero__world :deep(.scenery) {
+    animation: hero-appear 0.7s ease-out both;
+  }
+
   .hero--opening {
     .hero__bars {
-      animation: hero-bars 1.8s linear both;
+      animation: hero-bars 2.2s linear both;
 
       &::before,
       &::after {
-        animation: hero-bar 1.5s 0.3s cubic-bezier(0.7, 0, 0.2, 1) both;
+        animation: hero-bar 1.5s 0.7s cubic-bezier(0.7, 0, 0.2, 1) both;
       }
 
       &::after {
@@ -162,11 +166,13 @@ function nextTime() {
 
     .hero__world :deep(.scenery) {
       transform-origin: 50% 100%;
-      animation: hero-camera 1.8s cubic-bezier(0.2, 0, 0.1, 1) both;
+      animation:
+        hero-appear 0.7s ease-out both,
+        hero-camera 1.8s cubic-bezier(0.2, 0, 0.1, 1) both;
     }
 
     .hero__window {
-      animation: hero-window 1.5s 0.3s cubic-bezier(0.2, 0, 0.1, 1) both;
+      animation: hero-window 1.5s 0.7s cubic-bezier(0.2, 0, 0.1, 1) both;
     }
   }
 }
@@ -186,6 +192,12 @@ function nextTime() {
 @keyframes hero-bar {
   to {
     transform: translateY(var(--bar-exit, -100%));
+  }
+}
+
+@keyframes hero-appear {
+  from {
+    opacity: 0;
   }
 }
 
