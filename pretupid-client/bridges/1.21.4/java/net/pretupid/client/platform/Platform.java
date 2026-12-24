@@ -228,4 +228,8 @@ public final class Platform {
 	public static net.minecraft.world.phys.Vec3 cameraPosition() {
 		return camera().getPosition();
 	}
+
+	static void clearDepth() {
+		com.mojang.blaze3d.systems.RenderSystem.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT);
+	}
 }

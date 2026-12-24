@@ -111,6 +111,7 @@ public final class Gfx {
 
 	public void nextStratum() {
 		graphics.flush();
+		Platform.clearDepth();
 	}
 
 	public void cursor(Cursor cursor) {

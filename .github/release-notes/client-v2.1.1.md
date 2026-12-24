@@ -16,6 +16,9 @@ Open it with the brush button on the main menu, or in the Pretupid settings.
 ### First-time setup
 - Pick your colors, main menu, HUD and online features the first time you start the game with Pretupid Client. You can skip it.
 
+### Fixed
+- On Minecraft 1.21.5 and older, Pretupid menus show their background and blur again, and text no longer shines through open windows.
+
 ## Downloads
 - **Client mod:** pick the jar that includes your Minecraft version, for example `pretupid-client-2.1.1+mc26.4-26.4.1.jar` or `pretupid-client-2.1.1+mc26.3.jar`
 - **Source:** the source code archives below
