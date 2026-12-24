@@ -19,6 +19,7 @@ public final class Gfx {
 		POINTING_HAND,
 		IBEAM,
 		RESIZE_EW,
+		RESIZE_NS,
 		RESIZE_ALL
 	}
 

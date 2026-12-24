@@ -6,13 +6,16 @@ import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
 import net.pretupid.client.PretupidClient;
+import net.pretupid.client.menu.MenuAction;
 import net.pretupid.client.menu.MenuBackground;
 import net.pretupid.client.menu.MenuElement;
 import net.pretupid.client.menu.MenuImages;
@@ -21,6 +24,7 @@ import net.pretupid.client.menu.MenuPainter;
 import net.pretupid.client.menu.MenuPresets;
 import net.pretupid.client.menu.MenuSprites;
 import net.pretupid.client.platform.Gfx;
+import net.pretupid.client.setting.EnumSetting;
 import net.pretupid.client.setting.TextSetting;
 import net.pretupid.client.ui.Draw;
 import net.pretupid.client.ui.Popup;
@@ -35,6 +39,7 @@ import net.pretupid.client.util.PlatformOpener;
 final class MenuPickers {
 	private static final int VIRTUAL_WIDTH = 480;
 	private static final int VIRTUAL_HEIGHT = 270;
+	private static final int ROW = 16;
 	static final int CARD_WIDTH = 96;
 	static final int CARD_HEIGHT = 54;
 
@@ -152,42 +157,158 @@ final class MenuPickers {
 		Draw.centered(ui.g(), ui.font(), entry.preset().label(), x + CARD_WIDTH / 2, y + CARD_HEIGHT + 4, active || hover ? Theme.text() : Theme.textMuted());
 	}
 
+	record Entry(String id, String keys, Runnable action) {
+		Component label() {
+			return Component.translatable("pretupid.menu_editor." + id);
+		}
+	}
+
+	private static boolean row(UiContext ui, int x, int y, int w, Component label, boolean active, Runnable action) {
+		boolean hover = ui.interactive(x, y, w, ROW, UiContext.Handler.onClick(action));
+		if (hover || active) {
+			Draw.rect(ui.g(), x, y, w, ROW, hover ? Theme.surfaceHover() : Theme.surface());
+		}
+		Draw.text(ui.g(), ui.font(), Draw.ellipsize(ui.font(), label, w - 10), x + 5, y + 4, hover || active ? Theme.text() : Theme.textMuted());
+		return hover;
+	}
+
+	static final class Context implements Popup {
+		private static final int WIDTH = 142;
+		private final MenuEditorScreen editor;
+		private final List<Entry> entries;
+		private final int anchorX;
+		private final int anchorY;
+
+		Context(MenuEditorScreen editor, List<Entry> entries, int anchorX, int anchorY) {
+			this.editor = editor;
+			this.entries = entries;
+			this.anchorX = anchorX;
+			this.anchorY = anchorY;
+		}
+
+		@Override
+		public void draw(UiContext ui, int screenWidth, int screenHeight) {
+			int h = entries.size() * ROW + 8;
+			int x = Math.clamp(anchorX, 4, Math.max(4, screenWidth - WIDTH - 4));
+			int y = Math.clamp(anchorY, 4, Math.max(4, screenHeight - h - 4));
+			frame(ui, x, y, WIDTH, h, null);
+			for (int i = 0; i < entries.size(); i++) {
+				Entry entry = entries.get(i);
+				int rowY = y + 4 + i * ROW;
+				row(ui, x + 4, rowY, WIDTH - 8, entry.label(), false, () -> {
+					editor.closePopup();
+					entry.action().run();
+				});
+				Draw.text(ui.g(), ui.font(), entry.keys(), x + WIDTH - 9 - ui.font().width(entry.keys()), rowY + 4, Theme.textDim());
+			}
+		}
+	}
+
 	static final class Elements implements Popup {
-		private static final int WIDTH = 124;
-		private static final int ROW = 16;
+		private static final int COLUMN = 104;
 		private final MenuEditorScreen editor;
 		private final int anchorX;
 		private final int anchorY;
 		private final boolean below;
+		private final List<Column> columns = new ArrayList<>();
+
+		private record Item(Component label, MenuElement element) {
+		}
+
+		private record Column(Component title, List<Item> items) {
+		}
 
 		Elements(MenuEditorScreen editor, int anchorX, int anchorY, boolean below) {
 			this.editor = editor;
 			this.anchorX = anchorX;
 			this.anchorY = anchorY;
 			this.below = below;
+			List<Item> logos = new ArrayList<>();
+			for (MenuElement.MenuLogoStyle style : MenuElement.MenuLogoStyle.values()) {
+				MenuElement element = new MenuElement(MenuElement.Type.LOGO);
+				element.logoStyle.set(style);
+				logos.add(new Item(Component.translatable("pretupid.enum.menulogostyle." + style.name().toLowerCase(Locale.ROOT)), element));
+			}
+			column("elements", items(MenuElement.Type.BUTTON, MenuElement.Type.TEXT, MenuElement.Type.IMAGE, MenuElement.Type.SPRITE, MenuElement.Type.BOX));
+			column("logos", logos);
+			column("extras", items(MenuElement.Type.SPLASH, MenuElement.Type.VERSION, MenuElement.Type.ICONS, MenuElement.Type.ACCOUNT, MenuElement.Type.NEWS));
+		}
+
+		private List<Item> items(MenuElement.Type... types) {
+			List<Item> items = new ArrayList<>();
+			for (MenuElement.Type type : types) {
+				if (!type.unique() || !editor.layout().has(type)) {
+					items.add(new Item(type.label(), new MenuElement(type)));
+				}
+			}
+			return items;
+		}
+
+		private void column(String id, List<Item> items) {
+			columns.add(new Column(Component.translatable("pretupid.menu_editor.add_" + id), items));
 		}
 
 		@Override
 		public void draw(UiContext ui, int screenWidth, int screenHeight) {
-			List<MenuElement.Type> types = new ArrayList<>();
-			for (MenuElement.Type type : MenuElement.Type.values()) {
-				if (!type.unique() || !editor.layout().has(type)) {
-					types.add(type);
-				}
-			}
-			int h = types.size() * ROW + 8;
-			int x = Math.clamp(anchorX, 4, Math.max(4, screenWidth - WIDTH - 4));
+			int rows = columns.stream().mapToInt(column -> column.items().size()).max().orElse(0);
+			int columnWidth = Math.min(COLUMN, (screenWidth - 16) / columns.size());
+			int w = columns.size() * columnWidth + 8;
+			int h = rows * ROW + 24;
+			int x = Math.clamp(anchorX, 4, Math.max(4, screenWidth - w - 4));
 			int y = below ? anchorY : Math.max(4, anchorY - h);
-			frame(ui, x, y, WIDTH, h, null);
-			for (int i = 0; i < types.size(); i++) {
-				MenuElement.Type type = types.get(i);
-				int rowY = y + 4 + i * ROW;
-				boolean hover = ui.interactive(x + 4, rowY, WIDTH - 8, ROW, UiContext.Handler.onClick(() -> editor.add(type)));
-				if (hover) {
-					Draw.rect(ui.g(), x + 4, rowY, WIDTH - 8, ROW, Theme.surfaceHover());
+			frame(ui, x, y, w, h, null);
+			for (int i = 0; i < columns.size(); i++) {
+				Column column = columns.get(i);
+				int columnX = x + 4 + i * columnWidth;
+				Draw.text(ui.g(), ui.font(), column.title(), columnX + 5, y + 7, Theme.accentText());
+				for (int j = 0; j < column.items().size(); j++) {
+					Item item = column.items().get(j);
+					row(ui, columnX, y + 20 + j * ROW, columnWidth, item.label(), false, () -> editor.add(item.element()));
 				}
-				Draw.text(ui.g(), ui.font(), type.label(), x + 9, rowY + 4, hover ? Theme.text() : Theme.textMuted());
 			}
+		}
+	}
+
+	static final class Actions implements Popup {
+		private static final int COLUMN = 128;
+		private final MenuEditorScreen editor;
+		private final EnumSetting<MenuAction> setting;
+		private final ScrollState scroll = new ScrollState();
+
+		Actions(MenuEditorScreen editor, EnumSetting<MenuAction> setting) {
+			this.editor = editor;
+			this.setting = setting;
+		}
+
+		static Component label(MenuAction action) {
+			return Component.translatable("pretupid.enum.menuaction." + action.name().toLowerCase(Locale.ROOT));
+		}
+
+		@Override
+		public void draw(UiContext ui, int screenWidth, int screenHeight) {
+			MenuAction[] actions = MenuAction.values();
+			int columns = Math.clamp((screenWidth - 24) / COLUMN, 1, 3);
+			int rows = (actions.length + columns - 1) / columns;
+			int w = columns * COLUMN + 14;
+			int listHeight = Math.min(rows * ROW, screenHeight - 50);
+			int h = listHeight + 30;
+			int x = (screenWidth - w) / 2;
+			int y = (screenHeight - h) / 2;
+			frame(ui, x, y, w, h, Component.translatable("pretupid.menu_setting.action"));
+			int listY = y + 22;
+			scroll.begin(ui, "menu_actions", x + 4, listY, w - 8, listHeight, rows * ROW);
+			for (int i = 0; i < actions.length; i++) {
+				MenuAction action = actions[i];
+				int rowY = listY + i % rows * ROW - scroll.offset();
+				if (rowY + ROW > listY && rowY < listY + listHeight) {
+					row(ui, x + 5 + i / rows * COLUMN, rowY, COLUMN - 2, label(action), action == setting.get(), () -> {
+						setting.set(action);
+						editor.track();
+						editor.closePopup();
+					});
+				}
+			}
+			scroll.end(ui, x + 4, listY, w - 8, listHeight);
 		}
 	}
 
@@ -196,26 +317,50 @@ final class MenuPickers {
 		private final MenuEditorScreen editor;
 		private final TextSetting setting;
 		private final boolean optional;
-		private final List<String> names = new ArrayList<>();
+		private final Map<String, List<String>> folders = new LinkedHashMap<>();
 		private final List<String> shown = new ArrayList<>();
 		private final TextInput search = new TextInput(40);
+		private String folder;
 		private final ScrollState scroll = new ScrollState();
 
 		Sprites(MenuEditorScreen editor, TextSetting setting, boolean optional, boolean blocksOnly) {
 			this.editor = editor;
 			this.setting = setting;
 			this.optional = optional;
-			if (!blocksOnly) {
-				names.addAll(MenuSprites.all("item"));
+			for (String name : blocksOnly ? List.of("block") : MenuSprites.FOLDERS) {
+				List<String> names = MenuSprites.all(name);
+				if (!names.isEmpty()) {
+					folders.put(name, names);
+				}
 			}
-			names.addAll(MenuSprites.all("block"));
-			shown.addAll(names);
-			search.onChange(text -> {
-				String query = text.strip().toLowerCase(Locale.ROOT).replace(' ', '_');
-				shown.clear();
-				names.stream().filter(name -> name.substring(name.indexOf('/') + 1).contains(query)).forEach(shown::add);
-				scroll.reset();
-			});
+			folder = folders.keySet().stream().filter(name -> setting.get().startsWith(name + "/")).findFirst().orElse(blocksOnly ? "block" : "item");
+			filter("");
+			search.onChange(this::filter);
+		}
+
+		private void filter(String text) {
+			String query = text.strip().toLowerCase(Locale.ROOT).replace(' ', '_');
+			shown.clear();
+			if (query.isEmpty()) {
+				shown.addAll(folders.getOrDefault(folder, List.of()));
+			} else {
+				folders.forEach((name, names) -> names.stream().filter(entry -> entry.substring(name.length() + 1).contains(query)).forEach(shown::add));
+			}
+			scroll.reset();
+		}
+
+		private void tabs(UiContext ui, int x, int y, int w) {
+			int width = w / folders.size();
+			int index = 0;
+			for (String name : folders.keySet()) {
+				boolean active = search.value().isBlank() && name.equals(folder);
+				Component label = Component.translatable("pretupid.menu_editor.folder." + name.substring(name.lastIndexOf('/') + 1));
+				Widgets.button(ui, "menu_sprites." + name, x + index++ * width, y, width - 2, 15, label, active ? Widgets.ButtonStyle.PRIMARY : Widgets.ButtonStyle.SECONDARY, () -> {
+					folder = name;
+					search.setValueSilently("");
+					filter("");
+				});
+			}
 		}
 
 		private void choose(String name) {
@@ -238,8 +383,12 @@ final class MenuPickers {
 				Widgets.button(ui, "menu_sprites.none", x + w - 8 - clearWidth, y + 8, clearWidth, 16, Component.translatable("pretupid.menu_editor.none"), Widgets.ButtonStyle.SECONDARY,
 					() -> choose(""));
 			}
-			int listY = y + 30;
-			int listHeight = h - 38;
+			boolean tabbed = folders.size() > 1;
+			if (tabbed) {
+				tabs(ui, x + 8, y + 28, w - 14);
+			}
+			int listY = y + (tabbed ? 48 : 30);
+			int listHeight = h - (tabbed ? 56 : 38);
 			int rows = (shown.size() + columns - 1) / columns;
 			scroll.begin(ui, "menu_sprites", x + 8, listY, w - 12, listHeight, rows * CELL);
 			int first = Math.max(0, scroll.offset() / CELL);
@@ -254,7 +403,7 @@ final class MenuPickers {
 				}
 				MenuSprites.draw(ui.g(), name, cx + 2, cy + 2, 16, -1);
 				if (hover) {
-					ui.tooltip(Component.literal(name.substring(name.indexOf('/') + 1).replace('_', ' ')));
+					ui.tooltip(Component.literal(MenuSprites.title(name)));
 				}
 			}
 			scroll.end(ui, x + 8, listY, w - 12, listHeight);
@@ -311,6 +460,7 @@ final class MenuPickers {
 			int h = CELL_HEIGHT - 6;
 			boolean hover = ui.interactive(x, y, w, h, UiContext.Handler.onClick(() -> {
 				setting.set(name);
+				editor.imageChosen(setting);
 				editor.track();
 				editor.closePopup();
 			}));
