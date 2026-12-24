@@ -10,9 +10,12 @@
           {{ group.title }}
         </a>
       </nav>
+      <input v-model="search" type="search" class="input features-page__search" placeholder="Search features" aria-label="Search features" @keydown.esc="search = ''" />
     </header>
 
-    <section v-for="group in featureGroups" :id="group.id" :key="group.id" class="features-page__group">
+    <p v-if="!groups.length" class="features-page__group-subtitle" role="status">Nothing found for "{{ search.trim() }}"</p>
+
+    <section v-for="group in groups" :id="group.id" :key="group.id" class="features-page__group">
       <div class="features-page__group-header">
         <h2 class="features-page__group-title">{{ group.title }}</h2>
         <p class="features-page__group-subtitle">{{ group.subtitle }}</p>
@@ -41,6 +44,21 @@
 
 <script setup lang="ts">
 import { featureGroups } from '~/composables/features'
+
+const search = ref('')
+const groups = computed(() => {
+  const words = search.value.toLowerCase().split(/\s+/).filter(Boolean)
+  if (!words.length) return featureGroups
+  return featureGroups
+    .map((group) => ({
+      ...group,
+      features: group.features.filter((feature) => {
+        const text = `${group.title} ${feature.title} ${feature.description}`.toLowerCase()
+        return words.every((word) => text.includes(word))
+      })
+    }))
+    .filter((group) => group.features.length)
+})
 
 useSeoMeta({
   title: 'Features — Pretupid Launcher',
@@ -84,6 +102,10 @@ useSeoMeta({
   flex-wrap: wrap;
   gap: 0.4rem;
   margin-top: 0.75rem;
+}
+
+.features-page__search {
+  width: min(100%, 24rem);
 }
 
 .features-page__jump-link {

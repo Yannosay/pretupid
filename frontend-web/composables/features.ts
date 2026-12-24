@@ -180,6 +180,11 @@ export const featureGroups: FeatureGroup[] = [
         highlight: true
       },
       {
+        icon: 'folder',
+        title: 'Storage at a glance',
+        description: 'See how much space the worlds, mods, screenshots and logs of an instance take up, and delete old logs and crash reports in one click.'
+      },
+      {
         icon: 'wrench',
         title: 'Repair in one click',
         description: 'Re-verify and re-download broken game files, loaders and mods without starting over.'
@@ -219,13 +224,13 @@ export const featureGroups: FeatureGroup[] = [
       {
         icon: 'layers',
         title: 'Main menu editor',
-        description: 'Drag, stretch and rotate everything, change the background, and add your own buttons, logos, texts, pictures and game textures. Copy and paste elements between menus. Start from eight presets like Classic, Horror or Cute, and share your menu as a code.',
+        description: 'Drag, stretch and rotate everything, change the background, and add your own buttons, logos, texts, pictures and game textures. Select or group several at once, pick motion and hover effects, let almost any element open something on click, and show the time or your name. Start from eight presets like Classic, Horror or Cute, and share your menu as a code.',
         highlight: true
       },
       {
         icon: 'layers',
         title: 'Movable HUD',
-        description: 'FPS, CPS, ping, keystrokes, armor, potions, coordinates, biome, day and time, the block you look at, saturation, inventory, item cooldowns, target health, server TPS, elytra flight, experience, a stopwatch and more, placed exactly where you want.'
+        description: 'FPS, CPS, ping, keystrokes, armor, potions, coordinates, biome, day and time, players online, the block you look at, saturation, inventory, item cooldowns, target health, server TPS, elytra flight, experience, a stopwatch and more, placed exactly where you want.'
       },
       {
         icon: 'palette',

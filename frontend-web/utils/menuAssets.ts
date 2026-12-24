@@ -1,3 +1,4 @@
+import logoFile from '@client-menu/logos.json'
 import accessibility from '@shared/minecraft/gui/accessibility.png'
 import button from '@shared/minecraft/gui/button.png'
 import buttonHighlighted from '@shared/minecraft/gui/button_highlighted.png'
@@ -11,6 +12,7 @@ import accented from '@shared/minecraft/font/accented.png'
 import ascii from '@shared/minecraft/font/ascii.png'
 import glyphs from '@shared/minecraft/font/glyphs.json'
 import apple from '@shared/minecraft/item/apple.png'
+import brush from '@shared/minecraft/item/brush.png'
 import cake from '@shared/minecraft/item/cake.png'
 import cookie from '@shared/minecraft/item/cookie.png'
 import diamond from '@shared/minecraft/item/diamond.png'
@@ -37,6 +39,7 @@ import { loadImage } from '@ui/blockTextures'
 const GUI = { accessibility, button, buttonHighlighted, edition, friends, language, minceraft, minecraft, pretupid, realms }
 const SPRITES: Record<string, string> = {
   'item/diamond': diamond,
+  'item/brush': brush,
   'item/cake': cake,
   'item/cookie': cookie,
   'item/apple': apple,
@@ -59,6 +62,7 @@ const SPRITES: Record<string, string> = {
   'mob_effect/speed': speed
 }
 const SPACE_WIDTH = 4
+const LOGO_WIDTH = 1280
 
 export const SPRITE_CHOICES = Object.keys(SPRITES)
 
@@ -73,6 +77,7 @@ export interface Glyph {
 
 export interface MenuAssets {
   gui: Record<keyof typeof GUI, HTMLImageElement>
+  logos: Record<keyof typeof logoFile, HTMLCanvasElement>
   sprites: Record<string, HTMLImageElement>
   sheets: Record<Glyph['sheet'], HTMLImageElement>
   glyphs: Map<string, Glyph>
@@ -108,12 +113,27 @@ function readGlyphs(sheet: Glyph['sheet'], image: HTMLImageElement, target: Map<
   })
 }
 
+function drawLogo(name: keyof typeof logoFile): HTMLCanvasElement {
+  const { width, height, parts } = logoFile[name]
+  const cell = Math.ceil(LOGO_WIDTH / width)
+  const canvas = document.createElement('canvas')
+  canvas.width = width * cell
+  canvas.height = height * cell
+  const context = canvas.getContext('2d')
+  if (!context) return canvas
+  for (const [x, y, columns, rows, color] of parts as [number, number, number, number, string][]) {
+    context.fillStyle = `#${color.slice(3)}${color.slice(1, 3)}`
+    context.fillRect(x * cell, y * cell, columns * cell, rows * cell)
+  }
+  return canvas
+}
+
 export async function loadMenuAssets(): Promise<MenuAssets> {
   const [gui, sprites, sheets] = await Promise.all([loadAll(GUI), loadAll(SPRITES), loadAll({ ascii, accented })])
   const known = new Map<string, Glyph>()
   readGlyphs('ascii', sheets.ascii, known)
   readGlyphs('accented', sheets.accented, known)
-  return { gui, sprites, sheets, glyphs: known }
+  return { gui, logos: { pretupid: drawLogo('pretupid'), pretupid_text: drawLogo('pretupid_text') }, sprites, sheets, glyphs: known }
 }
 
 export function glyphAdvance(assets: MenuAssets, character: string, bold = false): number {

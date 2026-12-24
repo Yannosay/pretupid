@@ -86,7 +86,7 @@ public final class Gfx {
 		graphics.blit(RenderType::guiTextured, texture, x, y, u, v, width, height, regionWidth, regionHeight, textureWidth, textureHeight, color);
 	}
 
-	public void blit(Identifier texture, int x1, int y1, int x2, int y2, float u1, float v1, float u2, float v2) {
+	public void blit(Identifier texture, int x1, int y1, int x2, int y2, float u1, float u2, float v1, float v2) {
 		((GuiGraphicsInvoker) graphics).pretupid$innerBlit(RenderType::guiTextured, texture, x1, x2, y1, y2, u1, u2, v1, v2, -1);
 	}
 

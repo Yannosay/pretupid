@@ -4,6 +4,7 @@ import java.util.Locale;
 import net.minecraft.network.chat.Component;
 
 public enum MenuAction {
+	NONE(null),
 	SINGLEPLAYER("menu.singleplayer"),
 	MULTIPLAYER("menu.multiplayer"),
 	REALMS("menu.online"),
@@ -13,6 +14,7 @@ public enum MenuAction {
 	REJOIN(null),
 	SERVER(null),
 	WORLD(null),
+	LAST_WORLD(null),
 	LINK(null),
 	PRETUPID(null),
 	COSMETICS(null),

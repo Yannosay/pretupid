@@ -12,6 +12,7 @@ import type {
   PretupidClientStatus,
   ModUpdate,
   SystemInfo,
+  StorageEntry,
   WorldOverview,
   SnapshotSummary,
   HealthReport,
@@ -260,6 +261,14 @@ export interface NewsArticle {
 
 export async function fetchNewsPost(id: string): Promise<NewsArticle> {
   return invoke('fetch_news_post', { id })
+}
+
+export async function getInstanceStorage(instanceId: string): Promise<StorageEntry[]> {
+  return invoke('get_instance_storage', { instanceId })
+}
+
+export async function clearInstanceLogs(instanceId: string): Promise<StorageEntry[]> {
+  return invoke('clear_instance_logs', { instanceId })
 }
 
 export async function listWorlds(instanceId: string): Promise<WorldOverview> {

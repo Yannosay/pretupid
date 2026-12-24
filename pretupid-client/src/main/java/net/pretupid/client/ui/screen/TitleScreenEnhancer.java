@@ -18,7 +18,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
 import net.pretupid.client.PretupidClient;
 import net.pretupid.client.PretupidInfo;
-import net.pretupid.client.menu.MenuPainter;
+import net.pretupid.client.menu.MenuLayout;
 import net.pretupid.client.mixin.TitleScreenAccess;
 import net.pretupid.client.network.AuthSession;
 import net.pretupid.client.ui.Draw;
@@ -31,14 +31,12 @@ public final class TitleScreenEnhancer {
 	private static final long STAGGER_MS = 45L;
 	private static final long ENTER_MS = 420L;
 	private static final int SLIDE = 24;
-	private static final int EDIT_MARGIN = 6;
-	private static final int EDIT_BOTTOM = 14;
+	private static final int ROW = 24;
 
 	private final List<Entry> entries = new ArrayList<>();
 	private final TitleScreenPanels panels = new TitleScreenPanels();
 	private final TitleMenu menu = new TitleMenu();
 	private boolean custom;
-	private Button editButton;
 	private long animationStart;
 	private long lastInit;
 	private Button newsButton;
@@ -55,16 +53,18 @@ public final class TitleScreenEnhancer {
 				return;
 			}
 			PretupidClient client = PretupidClient.get();
-			custom = client.menuLayout().custom();
+			MenuLayout layout = client.menuLayout();
+			FreeCorner.settle(layout, minecraft.font, screen.width, screen.height);
+			custom = layout.custom();
 			if (custom) {
 				panels.hide();
 				menu.init(screen);
 			} else {
 				TitleMenu.countIcons(screen);
 				panels.init(screen, Platform.widgets(screen));
+				TitleMenu.addEditButtons(screen);
 			}
 			addTopRightButtons(screen, width);
-			addEditButton(screen);
 			entries.clear();
 			if ((custom || client.settings().enhancedTitleScreen.enabled()) && client.settings().animations.enabled()) {
 				((TitleScreenAccess) screen).pretupid$setFading(false);
@@ -72,7 +72,7 @@ public final class TitleScreenEnhancer {
 				widgets.sort(Comparator.comparingInt(AbstractWidget::getY).thenComparingInt(AbstractWidget::getX));
 				for (int i = 0; i < widgets.size(); i++) {
 					AbstractWidget widget = widgets.get(i);
-					if (widget.visible && widget != newsButton && widget != updateButton && widget != editButton) {
+					if (widget.visible && widget != newsButton && widget != updateButton) {
 						entries.add(new Entry(widget, widget.getY(), i));
 					}
 				}
@@ -82,6 +82,7 @@ public final class TitleScreenEnhancer {
 				}
 				lastInit = now;
 			}
+			PlatformHud.beforeScreen(screen, client.keybinds()::watchMenuKey);
 			PlatformHud.beforeScreen(screen, this::animate);
 			PlatformHud.afterScreenBackground(screen, this::drawBackdrop);
 			PlatformHud.afterScreen(screen, this::drawOverlay);
@@ -102,12 +103,14 @@ public final class TitleScreenEnhancer {
 		newsButton = null;
 		updateButton = null;
 		if (client.settings().newsButton.enabled() && !panels.visible() && !custom) {
+			y = clearRow(widgets, width - 76, y, 70, 20);
 			newsButton = Button.builder(newsLabel(), button -> NewsPage.openMenu()).bounds(width - 76, y, 70, 20).build();
 			newsButton.setTooltip(Tooltip.create(Component.translatable("pretupid.news.tooltip")));
 			widgets.add(newsButton);
 			y += 24;
 		}
 		if (client.updates().updateVisible()) {
+			y = clearRow(widgets, width - 106, y, 100, 20);
 			updateButton = Button.builder(Component.translatable("pretupid.update.button"), button -> Platform.setScreen(new UpdateScreen(screen)))
 				.bounds(width - 106, y, 100, 20)
 				.build();
@@ -116,40 +119,17 @@ public final class TitleScreenEnhancer {
 		}
 	}
 
-	private void addEditButton(Screen screen) {
-		editButton = null;
-		if (!PretupidClient.get().settings().menuEditButton.enabled() && (!custom || TitleMenu.reachable())) {
-			return;
-		}
-		editButton = new EditMenuButton(Minecraft.getInstance().font, TitleMenu.editLabel(), button -> Platform.setScreen(new MenuEditorScreen(screen)));
-		placeEditButton(screen, custom ? TitleMenu.occupied(screen) : List.of());
-		Platform.widgets(screen).add(editButton);
-	}
-
-	private void placeEditButton(Screen screen, List<MenuPainter.Bounds> occupied) {
-		List<MenuPainter.Bounds> taken = new ArrayList<>(occupied);
-		Platform.widgets(screen).stream().filter(widget -> widget.visible)
-			.forEach(widget -> taken.add(new MenuPainter.Bounds(widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight())));
-		int right = screen.width - EDIT_MARGIN - editButton.getWidth();
-		int bottom = screen.height - EDIT_BOTTOM - editButton.getHeight();
-		for (int[] corner : new int[][] {{EDIT_MARGIN, EDIT_MARGIN}, {right, EDIT_MARGIN}, {right, bottom}, {EDIT_MARGIN, bottom}}) {
-			if (taken.stream().noneMatch(area -> clashes(area, corner[0], corner[1]))) {
-				editButton.setPosition(corner[0], corner[1]);
-				return;
+	private static int clearRow(List<AbstractWidget> widgets, int x, int y, int width, int height) {
+		int row = y;
+		for (int i = 0; i < widgets.size(); i++) {
+			int top = row;
+			if (widgets.stream().noneMatch(widget -> widget.visible && widget.getX() < x + width && widget.getX() + widget.getWidth() > x
+				&& widget.getY() < top + height && widget.getY() + widget.getHeight() > top)) {
+				return row;
 			}
+			row += ROW;
 		}
-		int y = EDIT_MARGIN;
-		taken.sort(Comparator.comparingInt(MenuPainter.Bounds::y));
-		for (MenuPainter.Bounds area : taken) {
-			if (clashes(area, EDIT_MARGIN, y)) {
-				y = area.bottom() + 4;
-			}
-		}
-		editButton.setPosition(EDIT_MARGIN, Math.min(y, Math.max(0, screen.height - editButton.getHeight())));
-	}
-
-	private boolean clashes(MenuPainter.Bounds area, int x, int y) {
-		return area.x() < x + editButton.getWidth() && area.right() > x && area.y() < y + editButton.getHeight() && area.bottom() > y;
+		return y;
 	}
 
 	private static Component newsLabel() {

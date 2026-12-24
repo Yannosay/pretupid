@@ -123,6 +123,19 @@
 					"offsetX": 2,
 					"offsetY": 2
 				}
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "START",
+					"anchorY": "START",
+					"offsetX": 6,
+					"offsetY": 6
+				},
+				"action": "EDITOR",
+				"width": 108,
+				"height": 20,
+				"sprite": "item/brush"
 			}
 		]
 	},
@@ -245,6 +258,22 @@
 					"offsetY": 2
 				},
 				"color": "#FF8A8A8A"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "END",
+					"anchorY": "START",
+					"offsetX": 6,
+					"offsetY": 6
+				},
+				"action": "EDITOR",
+				"width": 108,
+				"height": 20,
+				"sprite": "item/brush",
+				"button_style": "CLASSIC",
+				"fill": "#FF6F6F6F",
+				"color": "#FFE0E0E0"
 			}
 		]
 	},
@@ -365,6 +394,22 @@
 					"offsetX": 2,
 					"offsetY": 2
 				}
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "START",
+					"anchorY": "START",
+					"offsetX": 4,
+					"offsetY": 2
+				},
+				"action": "EDITOR",
+				"width": 108,
+				"height": 16,
+				"sprite": "item/brush",
+				"button_style": "CLASSIC",
+				"fill": "#FF8E8E8E",
+				"color": "#FFFFFFFF"
 			}
 		]
 	},
@@ -492,6 +537,22 @@
 					"offsetY": 2
 				},
 				"color": "#FF7E5A5A"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "START",
+					"anchorY": "START",
+					"offsetX": 6,
+					"offsetY": 6
+				},
+				"action": "EDITOR",
+				"width": 108,
+				"height": 20,
+				"sprite": "item/brush",
+				"button_style": "GLASS",
+				"fill": "#FF5A1414",
+				"color": "#FFD2BDBD"
 			}
 		]
 	},
@@ -664,6 +725,22 @@
 					"offsetY": 2
 				},
 				"color": "#FFFFFFFF"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "START",
+					"anchorY": "START",
+					"offsetX": 6,
+					"offsetY": 6
+				},
+				"action": "EDITOR",
+				"width": 108,
+				"height": 20,
+				"sprite": "item/brush",
+				"button_style": "SLAB",
+				"fill": "#FFFF9CC4",
+				"color": "#FF5B1F3F"
 			}
 		]
 	},
@@ -777,6 +854,22 @@
 					"offsetY": 2
 				},
 				"color": "#FF6E6A80"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "START",
+					"anchorY": "START",
+					"offsetX": 6,
+					"offsetY": 6
+				},
+				"action": "EDITOR",
+				"width": 108,
+				"height": 20,
+				"sprite": "item/brush",
+				"button_style": "GLASS",
+				"fill": "#FF3A3652",
+				"color": "#FFE4E1F0"
 			}
 		]
 	},
@@ -904,6 +997,22 @@
 					"offsetX": 2,
 					"offsetY": 2
 				}
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "START",
+					"anchorY": "START",
+					"offsetX": 6,
+					"offsetY": 6
+				},
+				"action": "EDITOR",
+				"width": 108,
+				"height": 20,
+				"sprite": "item/brush",
+				"button_style": "GLASS",
+				"fill": "#FF4F86B4",
+				"color": "#FFFFFFFF"
 			}
 		]
 	},
@@ -1022,6 +1131,22 @@
 					"offsetY": 2
 				},
 				"color": "#FFC99A7D"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "START",
+					"anchorY": "START",
+					"offsetX": 6,
+					"offsetY": 6
+				},
+				"action": "EDITOR",
+				"width": 108,
+				"height": 20,
+				"sprite": "item/brush",
+				"button_style": "OUTLINE",
+				"fill": "#FFE0762A",
+				"color": "#FFFFE7CF"
 			}
 		]
 	}

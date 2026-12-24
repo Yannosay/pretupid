@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
+import java.io.DataInputStream;
 import java.io.IOException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
@@ -14,6 +15,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
@@ -36,6 +38,9 @@ public final class MenuImages {
 	private static final int MAX_STORED_EDGE = 3840;
 	private static final long SETTLE_MS = 300L;
 	private static final int SIZE_STEP = 128;
+
+	public record Size(int width, int height) {
+	}
 
 	private static final class Entry {
 		private Texture texture;
@@ -101,6 +106,24 @@ public final class MenuImages {
 			worker.execute(() -> load(name, entry, edge));
 		}
 		return entry.texture;
+	}
+
+	public Optional<Size> storedSize(String name) {
+		Path file = directory.resolve(name);
+		if (!FILE_NAME.matcher(name).matches() || !Files.isRegularFile(file)) {
+			return Optional.empty();
+		}
+		try (DataInputStream data = new DataInputStream(Files.newInputStream(file))) {
+			if (data.readLong() != MenuSprites.PNG_SIGNATURE) {
+				return Optional.empty();
+			}
+			data.readLong();
+			Size size = new Size(data.readInt(), data.readInt());
+			return size.width() > 0 && size.height() > 0 ? Optional.of(size) : Optional.empty();
+		} catch (IOException exception) {
+			PretupidClient.LOGGER.debug("Could not read the size of {}", name, exception);
+			return Optional.empty();
+		}
 	}
 
 	public boolean failed(String name) {

@@ -18,11 +18,13 @@ import net.pretupid.client.ui.Theme;
 import net.pretupid.client.ui.UiContext;
 import net.pretupid.client.ui.Widgets;
 import net.pretupid.client.ui.screen.ClientMenuScreen;
-import net.pretupid.client.ui.screen.MenuEditorScreen;
 import net.pretupid.client.ui.screen.MenuPage;
 import net.pretupid.client.util.PlatformOpener;
 
 public final class ClientSettingsPage implements MenuPage {
+	private static final String MAIN_MENU = "main_menu";
+	private static final int EDIT_ROW = 24;
+
 	private final ClientMenuScreen screen;
 	private final ScrollState scroll = new ScrollState();
 	private long resetArmedAt;
@@ -37,8 +39,9 @@ public final class ClientSettingsPage implements MenuPage {
 	private List<Section> sections(ClientSettings settings) {
 		return List.of(
 			new Section("interface", List.of(settings.menuTheme, settings.accent, settings.moduleText, settings.animations, settings.animationSpeed, settings.uiSounds, settings.menuBlur, settings.toggleToasts)),
+			new Section(MAIN_MENU, List.of(settings.enhancedTitleScreen, settings.titleScreenPanels, settings.newsButton, settings.titleScreenButton)),
 			new Section("hud_editor", List.of(settings.hudEditorKey, settings.hudEditorToolbar)),
-			new Section("integration", List.of(settings.enhancedTitleScreen, settings.titleScreenPanels, settings.serverCompatibility, settings.newsButton, settings.menuEditButton, settings.titleScreenButton, settings.pauseScreenButton, settings.hideHudInDebug)),
+			new Section("integration", List.of(settings.serverCompatibility, settings.pauseScreenButton, settings.hideHudInDebug)),
 			new Section("social", List.of(settings.sharePresence, settings.chatEmojis, settings.showOtherBadges, settings.tabListBadges, settings.showCosmetics, settings.allowFriendRequests,
 				settings.shareServerWithFriends, settings.friendNotifications)),
 			new Section("updates", List.of(settings.updateChecks)),
@@ -56,13 +59,17 @@ public final class ClientSettingsPage implements MenuPage {
 		for (Section section : sections) {
 			contentHeight += 14 + section.settings().size() * Widgets.ROW_HEIGHT + 8;
 		}
-		contentHeight += 26 + 14 + 22 + 22 + 8 + 14 + 40;
+		contentHeight += EDIT_ROW + 26 + 14 + 22 + 8 + 14 + 40;
 		scroll.begin(ui, "client_settings", x, y, w, h, contentHeight);
 		int rowY = y - scroll.offset();
 		int rowWidth = w - 6;
 		for (Section section : sections) {
 			Widgets.sectionHeader(ui, Component.translatable("pretupid.settings.section." + section.key()), x, rowY + 2, rowWidth);
 			rowY += 14;
+			if (section.key().equals(MAIN_MENU)) {
+				Widgets.button(ui, "settings.edit_menu", x + 4, rowY, rowWidth - 8, 18, Component.translatable("pretupid.menu_editor.open"), Widgets.ButtonStyle.PRIMARY, screen::openMenuEditor);
+				rowY += EDIT_ROW;
+			}
 			for (Setting<?> setting : section.settings()) {
 				Widgets.settingRow(ui, screen, setting, x, rowY, rowWidth);
 				rowY += Widgets.ROW_HEIGHT;
@@ -105,9 +112,6 @@ public final class ClientSettingsPage implements MenuPage {
 					resetArmedAt = System.currentTimeMillis();
 				}
 			});
-		rowY += 22;
-		Widgets.button(ui, "settings.edit_menu", x + 4, rowY, buttonWidth, 18, Component.translatable("pretupid.settings.edit_menu"), Widgets.ButtonStyle.SECONDARY,
-			() -> Platform.setScreen(new MenuEditorScreen(screen)));
 		rowY += 30;
 		Widgets.sectionHeader(ui, Component.translatable("pretupid.settings.section.about"), x, rowY + 2, rowWidth);
 		rowY += 14;

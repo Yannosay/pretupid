@@ -32,6 +32,7 @@ import ErrorView from '@/views/ErrorView.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useInstanceStore } from '@/stores/instances'
 import { useSettingsStore } from '@/stores/settings'
+import { useTransition } from '@/composables/useTransition'
 import { applyPageDirection } from '@ui/pageTransition'
 
 const settingsStore = useSettingsStore()
@@ -59,7 +60,7 @@ const route = useRoute()
 const viewRef = ref<HTMLElement | null>(null)
 const bleed = ref(false)
 const crash = ref<string | null>(null)
-const transition = computed(() => (settingsStore.settings.motion === 'reduced' ? 'none' : settingsStore.settings.transition))
+const transition = useTransition()
 
 function onViewShown() {
   bleed.value = !crash.value && route.meta.bleed === true

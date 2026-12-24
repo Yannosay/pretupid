@@ -17,6 +17,7 @@ pub mod servers;
 pub mod settings;
 pub mod snapshots;
 pub mod stats;
+pub mod storage;
 pub mod textures;
 pub mod tray;
 pub mod util;

@@ -184,6 +184,11 @@
           </div>
         </div>
       </div>
+
+      <div class="panel settings-tab__card settings-tab__card--wide">
+        <h3 class="panel__title">Storage</h3>
+        <InstanceStorage :instance-id="instance.id" />
+      </div>
     </div>
 
     <div class="settings-tab__savebar" :class="{ 'settings-tab__savebar--visible': dirty }">
@@ -199,6 +204,7 @@ import RangeSlider from '@ui/RangeSlider.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { open } from '@tauri-apps/plugin-dialog'
 import InstanceIconPicker from '@/components/instance/InstanceIconPicker.vue'
+import InstanceStorage from '@/components/instance/InstanceStorage.vue'
 import ToggleRow from '@/components/ToggleRow.vue'
 import { isWindows } from '@/utils/platform'
 import { copyGameOptions, fetchVersions, getInstanceSettings, getLoaderVersions, getSystemInfo, saveInstanceSettings } from '@/api'

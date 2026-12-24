@@ -15,12 +15,20 @@ public final class CosmeticModels {
 	public record Entry(CosmeticModel model, Identifier texture) {
 	}
 
-	private record Cached(Catalog.WearableEntry source, boolean textured, Entry entry) {
+	private record Cached(Catalog.WearableEntry source, boolean textured, Entry entry, Shape shape, ShapeBaker.Baked baked) {
+	}
+
+	private record Thumbnail(Cached source, Identifier texture) {
 	}
 
 	private static final Map<String, Cached> BAKED = new HashMap<>();
 	private static final Map<String, Catalog.WearableEntry> BROKEN = new HashMap<>();
+	private static final Map<String, Thumbnail> THUMBNAILS = new HashMap<>();
+	private static final long THUMBNAIL_PAUSE_NANOS = 8_000_000L;
+	private static final int MAX_THUMBNAIL = 320;
+	private static final int MAX_THUMBNAILS = 160;
 	private static int generation;
+	private static long thumbnailAt;
 
 	private CosmeticModels() {
 	}
@@ -59,7 +67,7 @@ public final class CosmeticModels {
 			Identifier location = Identifier.fromNamespaceAndPath(PretupidClient.MOD_ID, "cosmetic/" + key.toLowerCase(Locale.ROOT) + "_" + (++generation));
 			Minecraft.getInstance().getTextureManager().register(location, new DynamicTexture(() -> "pretupid cosmetic " + key, baked.texture()));
 			Entry entry = new Entry(new CosmeticModel(baked.root(), shape), location);
-			BAKED.put(key, new Cached(definition, texture != null, entry));
+			BAKED.put(key, new Cached(definition, texture != null, entry, shape, baked));
 			BROKEN.remove(key);
 			return entry;
 		} catch (RuntimeException exception) {
@@ -69,7 +77,44 @@ public final class CosmeticModels {
 		}
 	}
 
+	public static Identifier thumbnail(Catalog.WearableKind kind, String id, int wantedSize) {
+		int size = Math.clamp(wantedSize, 16, MAX_THUMBNAIL);
+		String key = kind.id() + "/" + id;
+		String cacheKey = key + "@" + size;
+		Thumbnail current = THUMBNAILS.get(cacheKey);
+		if (current != null && current.source() == BAKED.get(key)) {
+			get(kind, id);
+			return current.texture();
+		}
+		if (System.nanoTime() - thumbnailAt < THUMBNAIL_PAUSE_NANOS) {
+			return current == null ? null : current.texture();
+		}
+		if (get(kind, id) == null) {
+			return null;
+		}
+		if (THUMBNAILS.size() >= MAX_THUMBNAILS) {
+			clearThumbnails();
+			current = null;
+		}
+		Cached source = BAKED.get(key);
+		NativeImage image = ShapeThumbnail.draw(source.shape(), source.baked(), kind == Catalog.WearableKind.BACK ? 150f : 30f, size);
+		Identifier location = Identifier.fromNamespaceAndPath(PretupidClient.MOD_ID, "thumbnail/" + key.toLowerCase(Locale.ROOT) + "_" + (++generation));
+		Minecraft.getInstance().getTextureManager().register(location, new DynamicTexture(() -> "pretupid thumbnail " + key, image));
+		THUMBNAILS.put(cacheKey, new Thumbnail(source, location));
+		if (current != null) {
+			Minecraft.getInstance().getTextureManager().release(current.texture());
+		}
+		thumbnailAt = System.nanoTime();
+		return location;
+	}
+
+	private static void clearThumbnails() {
+		THUMBNAILS.values().forEach(thumbnail -> Minecraft.getInstance().getTextureManager().release(thumbnail.texture()));
+		THUMBNAILS.clear();
+	}
+
 	public static void clear() {
+		clearThumbnails();
 		for (Cached cached : BAKED.values()) {
 			Minecraft.getInstance().getTextureManager().release(cached.entry().texture());
 		}

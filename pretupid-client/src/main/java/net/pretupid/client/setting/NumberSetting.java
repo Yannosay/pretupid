@@ -9,6 +9,7 @@ public final class NumberSetting extends Setting<Double> {
 	private final double max;
 	private final double step;
 	private final String unit;
+	private double curve = 1.0;
 
 	public NumberSetting(String id, double defaultValue, double min, double max, double step, String unit) {
 		super(id, defaultValue);
@@ -23,6 +24,11 @@ public final class NumberSetting extends Setting<Double> {
 
 	public NumberSetting(String id, double defaultValue, double min, double max, double step) {
 		this(id, defaultValue, min, max, step, "");
+	}
+
+	public NumberSetting curved(double exponent) {
+		curve = exponent;
+		return this;
 	}
 
 	public double min() {
@@ -50,11 +56,11 @@ public final class NumberSetting extends Setting<Double> {
 	}
 
 	public double progress() {
-		return (get() - min) / (max - min);
+		return Math.pow((get() - min) / (max - min), 1.0 / curve);
 	}
 
 	public void setProgress(double progress) {
-		set(min + Math.clamp(progress, 0.0, 1.0) * (max - min));
+		set(min + Math.pow(Math.clamp(progress, 0.0, 1.0), curve) * (max - min));
 	}
 
 	public void nudge(int direction) {

@@ -101,6 +101,7 @@
 import { computed, nextTick, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { PAGE_TRANSITIONS } from '@ui/pageTransition'
+import { useTransition } from '@/composables/useTransition'
 import AppIcon from '@/components/AppIcon.vue'
 import CreateInstanceModal from '@/components/CreateInstanceModal.vue'
 import HeroBackdrop from '@/components/HeroBackdrop.vue'
@@ -125,7 +126,7 @@ const authStore = useAuthStore()
 const instanceStore = useInstanceStore()
 const settingsStore = useSettingsStore()
 const settings = computed(() => settingsStore.settings)
-const transition = computed(() => (settings.value.motion === 'reduced' ? 'none' : settings.value.transition))
+const transition = useTransition()
 const visible = computed(() => !settings.value.setupDone)
 const steps = computed<Step[]>(() => (authStore.authenticated ? ['look', 'layout', 'account', 'instance'] : ['look', 'layout', 'account']))
 const step = ref<Step>('look')

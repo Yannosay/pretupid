@@ -181,7 +181,7 @@ public final class WelcomeScreen extends PretupidScreen {
 			}
 			MenuPickers.presetCard(ui, entry, left + i % columns * (MenuPickers.CARD_WIDTH + gap), cy, preset.equals(entry.preset().id()), () -> {
 				preset = entry.preset().id();
-				layout.apply(entry.preset().layout());
+				layout.applyPreset(entry.preset());
 				layout.refreshCustom();
 			});
 		}

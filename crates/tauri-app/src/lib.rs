@@ -181,6 +181,8 @@ pub fn run() {
             commands::snapshots::delete_snapshot,
             commands::snapshots::restore_snapshot,
             commands::stats::list_play_sessions,
+            commands::storage::get_instance_storage,
+            commands::storage::clear_instance_logs,
             commands::worlds::list_worlds,
             commands::worlds::backup_world,
             commands::worlds::restore_world_backup,

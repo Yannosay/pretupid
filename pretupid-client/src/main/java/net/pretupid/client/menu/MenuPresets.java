@@ -36,13 +36,19 @@ public final class MenuPresets {
 		return all().getFirst();
 	}
 
-	public static JsonObject standardJson() {
+	static JsonObject standardJson() {
 		if (standardJson == null) {
 			MenuLayout layout = new MenuLayout();
 			layout.apply(standard().layout());
-			standardJson = layout.toJson();
+			standardJson = layout.toJsonWithoutEditButtons();
 		}
 		return standardJson;
+	}
+
+	static MenuElement editButton() {
+		MenuLayout layout = new MenuLayout();
+		layout.apply(standard().layout());
+		return layout.editButtons().getFirst();
 	}
 
 	private static List<Preset> load() {

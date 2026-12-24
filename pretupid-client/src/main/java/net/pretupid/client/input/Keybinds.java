@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.resources.Identifier;
 import net.pretupid.client.PretupidClient;
 import net.pretupid.client.module.Module;
@@ -25,6 +26,8 @@ public final class Keybinds {
 	private final Map<Module, Boolean> held = new HashMap<>();
 	private KeyMapping openMenu;
 	private KeyMapping openHudEditor;
+	private boolean openMenuHeld;
+	private boolean menuRequested;
 	private boolean syncingHudEditorKey;
 	private KeyMapping zoom;
 	private KeyMapping emoteWheel;
@@ -105,7 +108,23 @@ public final class Keybinds {
 		}
 	}
 
+	public void watchMenuKey() {
+		InputConstants.Key bound = Platform.boundKey(openMenu);
+		boolean down = bound.getType() == Platform.keyboard() && bound != InputConstants.UNKNOWN && Platform.isKeyDown(bound.getValue());
+		menuRequested |= down && !openMenuHeld && Platform.screen() instanceof TitleScreen;
+		openMenuHeld = down;
+	}
+
+	private void openMenuFromTitle() {
+		watchMenuKey();
+		if (menuRequested && Platform.screen() instanceof TitleScreen title) {
+			Platform.setScreen(new ClientMenuScreen(title));
+		}
+		menuRequested = false;
+	}
+
 	public void tick(Minecraft minecraft) {
+		openMenuFromTitle();
 		while (openMenu.consumeClick()) {
 			if (Platform.screen() == null) {
 				Platform.setScreen(new ClientMenuScreen(null));
