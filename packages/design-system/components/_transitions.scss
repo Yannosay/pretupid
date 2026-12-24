@@ -28,12 +28,12 @@
 
 .page-blur-enter-from,
 .page-slide-enter-from {
-  transform: translate3d(calc(var(--page-direction, 1) * 56px), 0, 0);
+  transform: translate3d(calc(var(--page-direction, 1) * var(--page-travel, 56px)), 0, 0);
 }
 
 .page-blur-leave-to,
 .page-slide-leave-to {
-  transform: translate3d(calc(var(--page-direction, 1) * -36px), 0, 0);
+  transform: translate3d(calc(var(--page-direction, 1) * var(--page-travel, 56px) * -0.64), 0, 0);
 }
 
 .page-fade-enter-active {
@@ -65,6 +65,15 @@
 :root[data-transition='none'] .modal,
 :root[data-transition='none'] .modal-overlay {
   animation: none;
+}
+
+:root[data-transition] .modal-overlay--leaving,
+:root[data-transition] .modal-overlay--leaving .modal {
+  pointer-events: none;
+  animation-duration: 0.16s;
+  animation-timing-function: ease-in;
+  animation-direction: reverse;
+  animation-fill-mode: forwards;
 }
 
 @keyframes pretupid-blur-in {

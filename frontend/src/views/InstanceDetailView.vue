@@ -116,17 +116,19 @@
         </button>
       </nav>
 
-      <InstanceContentTab
-        v-if="activeTab === 'content'"
-        :instance="instance"
-        :locked="locked"
-        @count="contentCount = $event"
-      />
-      <InstanceSettingsTab v-else-if="activeTab === 'settings'" :instance="instance" @updated="instance = $event" />
-      <InstanceWorldsTab v-else-if="activeTab === 'worlds'" :instance-id="instance.id" :locked="locked || state.running" />
-      <InstanceSnapshotsTab v-else-if="activeTab === 'snapshots'" :instance-id="instance.id" :locked="locked || state.running" @updated="applyRestored" />
-      <InstanceDiagnoseTab v-else-if="activeTab === 'diagnose'" :instance-id="instance.id" :locked="locked || state.running" />
-      <InstanceConsoleTab v-else :instance-id="instance.id" />
+      <SectionTransition :index="tabs.findIndex((tab) => tab.id === activeTab)">
+        <InstanceContentTab
+          v-if="activeTab === 'content'"
+          :instance="instance"
+          :locked="locked"
+          @count="contentCount = $event"
+        />
+        <InstanceSettingsTab v-else-if="activeTab === 'settings'" :instance="instance" @updated="instance = $event" />
+        <InstanceWorldsTab v-else-if="activeTab === 'worlds'" :instance-id="instance.id" :locked="locked || state.running" />
+        <InstanceSnapshotsTab v-else-if="activeTab === 'snapshots'" :instance-id="instance.id" :locked="locked || state.running" @updated="applyRestored" />
+        <InstanceDiagnoseTab v-else-if="activeTab === 'diagnose'" :instance-id="instance.id" :locked="locked || state.running" />
+        <InstanceConsoleTab v-else :instance-id="instance.id" />
+      </SectionTransition>
     </template>
 
     <div v-else-if="!loadError" class="pixel-loader">
@@ -156,6 +158,7 @@ import PlayButton from '@/components/PlayButton.vue'
 import HeroBackdrop from '@/components/HeroBackdrop.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import DropdownMenu from '@/components/DropdownMenu.vue'
+import SectionTransition from '@/components/SectionTransition.vue'
 import InstanceContentTab from '@/components/instance/InstanceContentTab.vue'
 import InstanceSettingsTab from '@/components/instance/InstanceSettingsTab.vue'
 import InstanceWorldsTab from '@/components/instance/InstanceWorldsTab.vue'

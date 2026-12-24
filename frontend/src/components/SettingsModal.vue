@@ -20,186 +20,190 @@
       <div class="settings__content">
         <button class="modal__close settings__close" aria-label="Close" @click="close"><AppIcon name="x" :size="18" /></button>
 
-        <template v-if="section === 'appearance'">
-          <h3 class="settings__heading">Appearance</h3>
-          <ThemePicker />
+        <SectionTransition :index="sections.findIndex((entry) => entry.id === section)">
+          <div :key="section">
+            <template v-if="section === 'appearance'">
+              <h3 class="settings__heading">Appearance</h3>
+              <ThemePicker />
 
-          <div class="setting-row">
-            <label class="setting-row__label" for="setting-corners">Corner radius</label>
-            <RangeSlider
-              id="setting-corners"
-              :model-value="settings.edgeRadius"
-              :max="MAX_EDGE_RADIUS"
-              :default-value="DEFAULT_EDGE_RADIUS"
-              :format="cornerLabel"
-              @update:model-value="settingsStore.setEdgeRadius"
-            />
-          </div>
+              <div class="setting-row">
+                <label class="setting-row__label" for="setting-corners">Corner radius</label>
+                <RangeSlider
+                  id="setting-corners"
+                  :model-value="settings.edgeRadius"
+                  :max="MAX_EDGE_RADIUS"
+                  :default-value="DEFAULT_EDGE_RADIUS"
+                  :format="cornerLabel"
+                  @update:model-value="settingsStore.setEdgeRadius"
+                />
+              </div>
 
-          <div class="setting-row">
-            <label class="setting-row__label" for="setting-scale">Interface size</label>
-            <RangeSlider
-              id="setting-scale"
-              lazy
-              :model-value="settings.uiScale"
-              :min="UI_SCALE.min"
-              :max="UI_SCALE.max"
-              :step="UI_SCALE.step"
-              :default-value="100"
-              :format="percentLabel"
-              @update:model-value="settingsStore.set('uiScale', $event)"
-            />
-          </div>
+              <div class="setting-row">
+                <label class="setting-row__label" for="setting-scale">Interface size</label>
+                <RangeSlider
+                  id="setting-scale"
+                  lazy
+                  :model-value="settings.uiScale"
+                  :min="UI_SCALE.min"
+                  :max="UI_SCALE.max"
+                  :step="UI_SCALE.step"
+                  :default-value="100"
+                  :format="percentLabel"
+                  @update:model-value="settingsStore.set('uiScale', $event)"
+                />
+              </div>
 
-          <div class="setting-block">
-            <span class="setting-block__label">Font</span>
-            <div class="segmented">
-              <button
-                v-for="option in fonts"
-                :key="option.value"
-                class="segmented__option"
-                :class="{ 'segmented__option--active': settings.font === option.value }"
-                @click="chooseFont(option.value)"
-              >
-                {{ option.label }}
-              </button>
-            </div>
-            <span v-if="settings.font === 'custom' && settings.customFontPath" class="setting-row__note">{{ fileName(settings.customFontPath) }}</span>
-          </div>
+              <div class="setting-block">
+                <span class="setting-block__label">Font</span>
+                <div class="segmented">
+                  <button
+                    v-for="option in fonts"
+                    :key="option.value"
+                    class="segmented__option"
+                    :class="{ 'segmented__option--active': settings.font === option.value }"
+                    @click="chooseFont(option.value)"
+                  >
+                    {{ option.label }}
+                  </button>
+                </div>
+                <span v-if="settings.font === 'custom' && settings.customFontPath" class="setting-row__note">{{ fileName(settings.customFontPath) }}</span>
+              </div>
 
-          <ToggleRow
-            label="Interface animations"
-            :model-value="settings.motion === 'full'"
-            @update:model-value="settingsStore.set('motion', $event ? 'full' : 'reduced')"
-          />
-          <div v-if="settings.motion === 'full'" class="setting-row">
-            <span class="setting-row__label">Page transitions</span>
-            <div class="segmented">
-              <button
-                v-for="option in PAGE_TRANSITIONS"
-                :key="option.value"
-                class="segmented__option"
-                :class="{ 'segmented__option--active': settings.transition === option.value }"
-                :aria-pressed="settings.transition === option.value"
-                @click="settingsStore.set('transition', option.value)"
-              >
-                {{ option.label }}
-              </button>
-            </div>
-          </div>
-        </template>
-
-        <template v-else-if="section === 'layout'">
-          <h3 class="settings__heading">Layout</h3>
-          <div class="setting-block">
-            <span class="setting-block__label">Header background</span>
-            <div class="segmented">
-              <button
-                v-for="option in backgrounds"
-                :key="option.value"
-                class="segmented__option"
-                :class="{ 'segmented__option--active': settings.background === option.value }"
-                @click="chooseBackground(option.value)"
-              >
-                {{ option.label }}
-              </button>
-            </div>
-          </div>
-          <template v-if="settings.background === 'image' && settings.backgroundImage">
-            <div class="setting-row">
-              <span class="setting-row__label">{{ fileName(settings.backgroundImage) }}</span>
-              <button class="btn btn--secondary btn--small" @click="pickBackground">Change image</button>
-            </div>
-            <div class="setting-row">
-              <label class="setting-row__label" for="setting-dim">Darken image</label>
-              <RangeSlider
-                id="setting-dim"
-                :model-value="settings.backgroundDim"
-                :max="85"
-                :step="5"
-                :default-value="DEFAULT_BACKGROUND_DIM"
-                :format="percentLabel"
-                @update:model-value="settingsStore.set('backgroundDim', $event)"
+              <ToggleRow
+                label="Interface animations"
+                :model-value="settings.motion === 'full'"
+                @update:model-value="settingsStore.set('motion', $event ? 'full' : 'reduced')"
               />
-            </div>
-          </template>
-          <ToggleRow
-            v-if="settings.background === 'scenery'"
-            label="Moving landscape"
-            :model-value="settings.sceneryMotion"
-            :disabled="settings.motion === 'reduced'"
-            @update:model-value="settingsStore.set('sceneryMotion', $event)"
-          />
-          <div class="setting-row">
-            <span class="setting-row__label">Navigation</span>
-            <div class="segmented">
-              <button
-                v-for="option in NAVIGATIONS"
-                :key="option.value"
-                class="segmented__option"
-                :class="{ 'segmented__option--active': settings.navigation === option.value }"
-                :aria-pressed="settings.navigation === option.value"
-                @click="settingsStore.set('navigation', option.value)"
-              >
-                {{ option.label }}
-              </button>
-            </div>
-          </div>
-          <ToggleRow label="Hotbar" :model-value="settings.hotbar" @update:model-value="settingsStore.set('hotbar', $event)" />
-        </template>
+              <div v-if="settings.motion === 'full'" class="setting-row">
+                <span class="setting-row__label">Page transitions</span>
+                <div class="segmented">
+                  <button
+                    v-for="option in PAGE_TRANSITIONS"
+                    :key="option.value"
+                    class="segmented__option"
+                    :class="{ 'segmented__option--active': settings.transition === option.value }"
+                    :aria-pressed="settings.transition === option.value"
+                    @click="settingsStore.set('transition', option.value)"
+                  >
+                    {{ option.label }}
+                  </button>
+                </div>
+              </div>
+            </template>
 
-        <template v-else-if="section === 'game'">
-          <h3 class="settings__heading">Game</h3>
-          <ToggleRow label="Back up worlds before playing" :model-value="global.backup_worlds" @update:model-value="saveGlobal({ backup_worlds: $event })" />
-          <ToggleRow label="Hide the launcher while playing" :model-value="global.hide_while_playing" @update:model-value="saveGlobal({ hide_while_playing: $event })" />
-          <ToggleRow label="Show snapshots and other pre-releases" :model-value="global.show_snapshots" @update:model-value="saveGlobal({ show_snapshots: $event })" />
-          <ToggleRow
-            v-if="sandboxSupported"
-            label="Turn on Sandbox Mode for new instances (Beta)"
-            :model-value="global.sandbox_new_instances"
-            @update:model-value="saveGlobal({ sandbox_new_instances: $event })"
-          />
-          <h3 class="settings__heading">Java</h3>
-          <ToggleRow label="Install the required Java automatically" :model-value="global.auto_install_java" @update:model-value="saveGlobal({ auto_install_java: $event })" />
-          <div class="setting-block">
-            <label class="setting-block__label" for="setting-java">Java executable</label>
-            <div class="settings__path">
-              <input id="setting-java" v-model="javaPath" class="input" placeholder="Automatic" spellcheck="false" @change="saveJava" />
-              <button class="btn btn--secondary" @click="pickJava">Browse</button>
-              <button v-if="javaPath" class="btn btn--ghost" @click="clearJava">Reset</button>
-            </div>
-          </div>
-        </template>
+            <template v-else-if="section === 'layout'">
+              <h3 class="settings__heading">Layout</h3>
+              <div class="setting-block">
+                <span class="setting-block__label">Header background</span>
+                <div class="segmented">
+                  <button
+                    v-for="option in backgrounds"
+                    :key="option.value"
+                    class="segmented__option"
+                    :class="{ 'segmented__option--active': settings.background === option.value }"
+                    @click="chooseBackground(option.value)"
+                  >
+                    {{ option.label }}
+                  </button>
+                </div>
+              </div>
+              <template v-if="settings.background === 'image' && settings.backgroundImage">
+                <div class="setting-row">
+                  <span class="setting-row__label">{{ fileName(settings.backgroundImage) }}</span>
+                  <button class="btn btn--secondary btn--small" @click="pickBackground">Change image</button>
+                </div>
+                <div class="setting-row">
+                  <label class="setting-row__label" for="setting-dim">Darken image</label>
+                  <RangeSlider
+                    id="setting-dim"
+                    :model-value="settings.backgroundDim"
+                    :max="85"
+                    :step="5"
+                    :default-value="DEFAULT_BACKGROUND_DIM"
+                    :format="percentLabel"
+                    @update:model-value="settingsStore.set('backgroundDim', $event)"
+                  />
+                </div>
+              </template>
+              <ToggleRow
+                v-if="settings.background === 'scenery'"
+                label="Moving landscape"
+                :model-value="settings.sceneryMotion"
+                :disabled="settings.motion === 'reduced'"
+                @update:model-value="settingsStore.set('sceneryMotion', $event)"
+              />
+              <div class="setting-row">
+                <span class="setting-row__label">Navigation</span>
+                <div class="segmented">
+                  <button
+                    v-for="option in NAVIGATIONS"
+                    :key="option.value"
+                    class="segmented__option"
+                    :class="{ 'segmented__option--active': settings.navigation === option.value }"
+                    :aria-pressed="settings.navigation === option.value"
+                    @click="settingsStore.set('navigation', option.value)"
+                  >
+                    {{ option.label }}
+                  </button>
+                </div>
+              </div>
+              <ToggleRow label="Hotbar" :model-value="settings.hotbar" @update:model-value="settingsStore.set('hotbar', $event)" />
+            </template>
 
-        <template v-else>
-          <h3 class="settings__heading">Updates</h3>
-          <ToggleRow label="Check for updates automatically" :model-value="global.auto_update_enabled" @update:model-value="saveGlobal({ auto_update_enabled: $event })" />
-          <div class="setting-row">
-            <span class="setting-row__label">
-              {{ updaterStore.updateAvailable && updaterStore.updateInfo ? `Version ${updaterStore.updateInfo.version} is ready to install` : `Pretupid Launcher ${appInfo?.version ?? ''}` }}
-            </span>
-            <button
-              v-if="updaterStore.updateAvailable"
-              class="btn btn--small"
-              :disabled="updaterStore.installing"
-              @click="updaterStore.installPending()"
-            >
-              {{ updaterStore.installing ? `Installing ${updaterStore.downloadProgress}%` : 'Install update' }}
-            </button>
-            <button v-else class="btn btn--secondary btn--small" :disabled="updaterStore.checking" @click="updaterStore.checkForUpdates(true)">
-              {{ updaterStore.checking ? 'Checking' : 'Check for updates' }}
-            </button>
+            <template v-else-if="section === 'game'">
+              <h3 class="settings__heading">Game</h3>
+              <ToggleRow label="Back up worlds before playing" :model-value="global.backup_worlds" @update:model-value="saveGlobal({ backup_worlds: $event })" />
+              <ToggleRow label="Hide the launcher while playing" :model-value="global.hide_while_playing" @update:model-value="saveGlobal({ hide_while_playing: $event })" />
+              <ToggleRow label="Show snapshots and other pre-releases" :model-value="global.show_snapshots" @update:model-value="saveGlobal({ show_snapshots: $event })" />
+              <ToggleRow
+                v-if="sandboxSupported"
+                label="Turn on Sandbox Mode for new instances (Beta)"
+                :model-value="global.sandbox_new_instances"
+                @update:model-value="saveGlobal({ sandbox_new_instances: $event })"
+              />
+              <h3 class="settings__heading">Java</h3>
+              <ToggleRow label="Install the required Java automatically" :model-value="global.auto_install_java" @update:model-value="saveGlobal({ auto_install_java: $event })" />
+              <div class="setting-block">
+                <label class="setting-block__label" for="setting-java">Java executable</label>
+                <div class="settings__path">
+                  <input id="setting-java" v-model="javaPath" class="input" placeholder="Automatic" spellcheck="false" @change="saveJava" />
+                  <button class="btn btn--secondary" @click="pickJava">Browse</button>
+                  <button v-if="javaPath" class="btn btn--ghost" @click="clearJava">Reset</button>
+                </div>
+              </div>
+            </template>
+
+            <template v-else>
+              <h3 class="settings__heading">Updates</h3>
+              <ToggleRow label="Check for updates automatically" :model-value="global.auto_update_enabled" @update:model-value="saveGlobal({ auto_update_enabled: $event })" />
+              <div class="setting-row">
+                <span class="setting-row__label">
+                  {{ updaterStore.updateAvailable && updaterStore.updateInfo ? `Version ${updaterStore.updateInfo.version} is ready to install` : `Pretupid Launcher ${appInfo?.version ?? ''}` }}
+                </span>
+                <button
+                  v-if="updaterStore.updateAvailable"
+                  class="btn btn--small"
+                  :disabled="updaterStore.installing"
+                  @click="updaterStore.installPending()"
+                >
+                  {{ updaterStore.installing ? `Installing ${updaterStore.downloadProgress}%` : 'Install update' }}
+                </button>
+                <button v-else class="btn btn--secondary btn--small" :disabled="updaterStore.checking" @click="updaterStore.checkForUpdates(true)">
+                  {{ updaterStore.checking ? 'Checking' : 'Check for updates' }}
+                </button>
+              </div>
+              <h3 class="settings__heading">Legal</h3>
+              <div class="settings__links">
+                <button v-for="link in LEGAL_LINKS" :key="link.url" class="btn btn--ghost btn--small" @click="openLink(link.url)">{{ link.label }}</button>
+              </div>
+              <h3 class="settings__heading">Reset</h3>
+              <div class="setting-row">
+                <span class="setting-row__label">Restore every launcher setting to its default</span>
+                <button class="btn btn--danger btn--small" @click="confirmReset = true">Reset settings</button>
+              </div>
+            </template>
           </div>
-          <h3 class="settings__heading">Legal</h3>
-          <div class="settings__links">
-            <button v-for="link in LEGAL_LINKS" :key="link.url" class="btn btn--ghost btn--small" @click="openLink(link.url)">{{ link.label }}</button>
-          </div>
-          <h3 class="settings__heading">Reset</h3>
-          <div class="setting-row">
-            <span class="setting-row__label">Restore every launcher setting to its default</span>
-            <button class="btn btn--danger btn--small" @click="confirmReset = true">Reset settings</button>
-          </div>
-        </template>
+        </SectionTransition>
       </div>
     </div>
 
@@ -224,6 +228,7 @@ import RangeSlider from '@ui/RangeSlider.vue'
 import { PAGE_TRANSITIONS } from '@ui/pageTransition'
 import AppIcon, { type IconName } from '@/components/AppIcon.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import SectionTransition from '@/components/SectionTransition.vue'
 import ThemePicker from '@/components/ThemePicker.vue'
 import ToggleRow from '@/components/ToggleRow.vue'
 import { getAppInfo, openExternalLink, type AppInfo } from '@/api'
@@ -459,7 +464,9 @@ watch(
   flex: 1;
   min-width: 0;
   padding: 1.25rem 1.5rem 1.75rem;
+  overflow-x: hidden;
   overflow-y: auto;
+  --page-travel: 24px;
 }
 
 .settings__close {
