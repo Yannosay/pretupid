@@ -7,7 +7,7 @@ export const CLIENT_MODULE_IDS = [
   'crosshair', 'toggle_sprint', 'death_coordinates', 'durability_alert', 'chat_timestamps', 'chat_macros',
   'low_health_warning', 'tab_ping', 'own_nametag', 'biome', 'day', 'look_at', 'waypoints', 'compact_chat', 'nick_hider',
   'block_outline', 'speedrun', 'now_playing', 'minimap', 'tps', 'experience', 'inventory',
-  'cooldowns', 'target', 'tnt_timer', 'elytra', 'stopwatch', 'held_item', 'mention_alert', 'auto_reconnect'
+  'cooldowns', 'target', 'tnt_timer', 'elytra', 'stopwatch', 'held_item', 'players', 'mention_alert', 'auto_reconnect'
 ] as const
 
 const PATTERN = /^(\*\.)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/

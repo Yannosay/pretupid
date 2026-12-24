@@ -16,7 +16,7 @@
       </button>
     </div>
 
-    <div ref="stage" class="studio__stage" tabindex="-1" @pointerdown.self="selected = null">
+    <div ref="stage" class="studio__stage" tabindex="-1" @keydown="nudge" @pointerdown.self="startMarquee" @pointermove.self="dragMarquee" @pointerup.self="endMarquee" @pointercancel.self="endMarquee">
       <MenuPanorama v-if="(menu.background.backdrop ?? 'PANORAMA') === 'PANORAMA'" class="studio__layer" />
       <canvas ref="canvas" class="studio__layer" aria-hidden="true" />
 
@@ -26,21 +26,22 @@
           :key="`${revision}-${index}`"
           type="button"
           class="studio__item"
-          :class="{ 'studio__item--selected': selected === item, 'studio__item--button': item.type === 'BUTTON' }"
+          :class="{ 'studio__item--selected': chosen.includes(item), 'studio__item--button': item.type === 'BUTTON' }"
           :style="frameStyle(item)"
           :aria-label="label(item)"
-          :aria-pressed="selected === item"
+          :aria-pressed="chosen.includes(item)"
           @pointerenter="hovered = item"
           @pointerleave="hovered = null"
           @pointerdown="grab($event, item)"
-          @pointermove="drag($event, item)"
-          @pointerup="drop"
+          @pointermove="drag"
+          @pointerup="release(item)"
           @pointercancel="drop"
-          @keydown="nudge($event, item)"
-          @focus="selected = item"
+          @focus="focused(item)"
         />
+        <div v-for="(item, index) in several" :key="`frame-${index}`" class="studio__frame studio__frame--several" :style="frameStyle(item)" aria-hidden="true" />
+        <span v-if="marquee" class="studio__marquee" :style="boxStyle(marquee)" aria-hidden="true" />
         <div v-if="selected" class="studio__frame" :style="frameStyle(selected)" aria-hidden="true">
-          <div class="studio__grips">
+          <div v-if="!selected.locked" class="studio__grips">
             <span
               v-if="turns(selected)"
               class="studio__turn"
@@ -83,8 +84,11 @@
           <option v-for="(logo, id) in LOGO_STYLES" :key="id" :value="`LOGO ${id}`">{{ logo.label }}</option>
         </optgroup>
         <optgroup label="Menu parts">
+          <option value="EDITOR">{{ ACTION_LABELS.EDITOR }}</option>
           <option value="SPLASH">Splash text</option>
           <option value="VERSION">Version text</option>
+          <option value="TEXT {time}">Clock</option>
+          <option value="TEXT {greeting},{player}!">Greeting</option>
           <option v-for="type in missing" :key="type" :value="type">{{ TYPE_LABELS[type] }}</option>
         </optgroup>
       </select>
@@ -103,11 +107,25 @@
 
     <div class="studio__tools studio__tools--element">
       <template v-if="selected">
-        <label v-if="selected.type === 'BUTTON'" class="studio__field">
+        <label v-if="!UNIQUE.includes(selected.type)" class="studio__field">
           Action
-          <select v-model="selected.action" class="input" @change="commit">
+          <select class="input" :value="clickAction(selected)" @change="set('action', ($event.target as HTMLSelectElement).value)">
             <option v-for="(name, id) in ACTION_LABELS" :key="id" :value="id">{{ name }}</option>
           </select>
+        </label>
+        <label v-if="NEEDS_TARGET.includes(clickAction(selected))" class="studio__field">
+          Target
+          <input class="input" :value="selected.target ?? ''" maxlength="253" @input="selected.target = ($event.target as HTMLInputElement).value" @change="commit" />
+        </label>
+        <label v-if="!UNIQUE.includes(selected.type)" class="studio__field">
+          Hover
+          <select class="input" :value="selected.hover ?? 'STANDARD'" @change="set('hover', ($event.target as HTMLSelectElement).value)">
+            <option v-for="(name, id) in HOVER_LABELS" :key="id" :value="id">{{ name }}</option>
+          </select>
+        </label>
+        <label v-if="['OUTLINE', 'COLOR'].includes(selected.hover ?? '')" class="studio__field">
+          Hover color
+          <input type="color" class="studio__color" :value="tint(selected.hover_color, '#9499F6')" @input="setTint('hover_color', $event)" @change="commit" />
         </label>
         <label v-if="selected.type === 'LOGO' && selected.logo_style !== 'IMAGE'" class="studio__field">
           Logo
@@ -152,8 +170,46 @@
           Rotation
           <input type="number" class="input studio__number" min="-180" max="180" :value="elementTurn(selected)" @change="setTurn($event.target as HTMLInputElement)" />
         </label>
+        <label v-if="moves(selected)" class="studio__field">
+          Motion
+          <select class="input" :value="selected.motion ?? 'NONE'" @change="set('motion', ($event.target as HTMLSelectElement).value)">
+            <option v-for="(name, id) in MOTION_LABELS" :key="id" :value="id">{{ name }}</option>
+          </select>
+        </label>
+        <label v-for="knob in motionKnobs(selected)" :key="knob.key" class="studio__field">
+          {{ knob.label }}
+          <input type="number" class="input studio__number" :min="knob.min" :max="knob.max" :value="selected[knob.key] ?? knob.fallback" @change="setMotion(knob, $event.target as HTMLInputElement)" />
+        </label>
+        <button v-if="selected.motion === 'SPIN'" type="button" class="btn btn--secondary btn--small" :aria-pressed="selected.motion_reverse === true" @click="reverseSpin">Reverse</button>
+        <template v-if="assets">
+          <label v-for="axis in AXES" :key="axis" class="studio__field">
+            {{ axis.toUpperCase() }}
+            <input type="number" class="input studio__number" :value="elementBox(selected, assets)[axis]" @change="setPosition(axis, $event.target as HTMLInputElement)" />
+          </label>
+          <label v-for="key in sizeKeys(selected)" :key="key" class="studio__field">
+            {{ SIZE_LABELS[key] }}
+            <input type="number" class="input studio__number" :step="key === 'scale' ? 0.25 : 1" :value="sizeValue(selected, key, assets)" @change="resizeTo(key, $event.target as HTMLInputElement)" />
+          </label>
+          <button v-if="sizeKeys(selected).length" type="button" class="btn btn--secondary btn--small" @click="restoreSize">Reset size</button>
+        </template>
         <button type="button" class="btn btn--secondary btn--small" @click="copyClicked">Copy</button>
         <button v-if="!UNIQUE.includes(selected.type)" type="button" class="btn btn--secondary btn--small" :disabled="full" @click="duplicate">Duplicate</button>
+        <button type="button" class="btn btn--secondary btn--small" :aria-pressed="selected.locked === true" @click="toggleLock">{{ selected.locked ? 'Unlock' : 'Lock' }}</button>
+        <button type="button" class="btn btn--secondary btn--small" @click="reorder(1)">Front</button>
+        <button type="button" class="btn btn--secondary btn--small" @click="reorder(-1)">Back</button>
+        <button v-if="selected.group" type="button" class="btn btn--secondary btn--small" @click="ungroup">Ungroup</button>
+        <button type="button" class="btn btn--secondary btn--small" @click="remove">Delete</button>
+      </template>
+      <template v-else-if="several.length">
+        <span>{{ several.length }} selected</span>
+        <button v-for="edge in EDGES" :key="edge.label" type="button" class="btn btn--secondary btn--small" @click="align(edge.axis, edge.at)">{{ edge.label }}</button>
+        <template v-if="several.length > 2">
+          <button type="button" class="btn btn--secondary btn--small" @click="space('x')">Even columns</button>
+          <button type="button" class="btn btn--secondary btn--small" @click="space('y')">Even rows</button>
+        </template>
+        <button type="button" class="btn btn--secondary btn--small" @click="oneGroup ? ungroup() : group()">{{ oneGroup ? 'Ungroup' : 'Group' }}</button>
+        <button type="button" class="btn btn--secondary btn--small" @click="copyClicked">Copy</button>
+        <button type="button" class="btn btn--secondary btn--small" @click="duplicate">Duplicate</button>
         <button type="button" class="btn btn--secondary btn--small" @click="reorder(1)">Front</button>
         <button type="button" class="btn btn--secondary btn--small" @click="reorder(-1)">Back</button>
         <button type="button" class="btn btn--secondary btn--small" @click="remove">Delete</button>
@@ -168,36 +224,71 @@ import { MENU_EFFECTS } from '~/utils/menuEffects'
 import { MenuPainter } from '~/utils/menuPainter'
 import {
   ACTION_LABELS,
+  addCopies,
+  alignElements,
+  clickAction,
+  colorCode,
   copyPreset,
+  editButton,
   elementBox,
-  elementCode,
+  elementsCode,
   elementText,
   elementTurn,
   envelope,
   gripPoint,
   gripsFor,
+  groupItems,
+  groupMembers,
+  HOVER_LABELS,
   LOGO_STYLES,
   MAX_ELEMENTS,
   menuCode,
   menuPresets,
-  parseElement,
+  MOTION_LABELS,
+  motionKnobs,
+  moves,
+  NEEDS_TARGET,
+  parseElements,
   parseMenu,
   placeElement,
+  pruneGroups,
+  resetSize,
   resizeElement,
+  setSize,
+  shiftElements,
+  sizeKeys,
+  sizeValue,
   snap,
   snapTurn,
+  spaceElements,
   STAGE_HEIGHT,
   STAGE_WIDTH,
+  startsOf,
   turns,
   TYPE_LABELS,
+  union,
   UNIQUE,
   type Grip,
   type MenuBox,
+  type MenuColor,
   type MenuElementType,
   type MenuItem,
-  type MenuPreset
+  type MenuPreset,
+  type MenuStarts,
+  type MotionKnob,
+  type SizeKey
 } from '~/utils/menuStudio'
 
+const AXES = ['x', 'y'] as const
+const EDGES = [
+  { label: 'Left', axis: 'x', at: 0 },
+  { label: 'Center', axis: 'x', at: 0.5 },
+  { label: 'Right', axis: 'x', at: 1 },
+  { label: 'Top', axis: 'y', at: 0 },
+  { label: 'Middle', axis: 'y', at: 0.5 },
+  { label: 'Bottom', axis: 'y', at: 1 }
+] as const
+const SIZE_LABELS: Record<SizeKey, string> = { width: 'Width', height: 'Height', scale: 'Size' }
 const STYLES = ['VANILLA', 'SLAB', 'GLASS', 'OUTLINE', 'CLASSIC', 'PLAIN']
 const EFFECT_COLORS: Record<string, string> = {
   FIREFLIES: '#FFFFF2D6',
@@ -213,7 +304,14 @@ const EFFECT_COLORS: Record<string, string> = {
 
 const menu = ref<MenuPreset>(copyPreset(menuPresets[0]!))
 const revision = ref(0)
-const selected = ref<MenuItem | null>(null)
+const chosen = ref<MenuItem[]>([])
+const selected = computed({
+  get: () => (chosen.value.length === 1 ? chosen.value[0]! : null),
+  set: (item: MenuItem | null) => (chosen.value = item ? [item] : [])
+})
+const several = computed(() => (chosen.value.length > 1 ? chosen.value : []))
+const oneGroup = computed(() => several.value.length > 0 && !!several.value[0]!.group && groupMembers(menu.value.elements, several.value[0]!).length === several.value.length && several.value.every((item) => item.group === several.value[0]!.group))
+const marquee = ref<MenuBox | null>(null)
 const hovered = shallowRef<MenuItem | null>(null)
 const assets = shallowRef<MenuAssets | null>(null)
 const guides = reactive<{ x: number | null; y: number | null }>({ x: null, y: null })
@@ -223,7 +321,7 @@ const copied = ref(false)
 const full = computed(() => menu.value.elements.length >= MAX_ELEMENTS)
 const hasText = computed(() => ['BUTTON', 'TEXT', 'SPLASH'].includes(selected.value?.type ?? '') || selected.value?.logo_style === 'TEXT')
 const hasFill = computed(() => selected.value?.type === 'BOX' || (selected.value?.type === 'BUTTON' && !['VANILLA', 'PLAIN'].includes(selected.value.button_style ?? 'VANILLA')))
-const hasColor = computed(() => ['BUTTON', 'TEXT', 'SPLASH', 'VERSION', 'BOX', 'LOGO'].includes(selected.value?.type ?? '') && !['PRETUPID', 'IMAGE'].includes(selected.value?.logo_style ?? ''))
+const hasColor = computed(() => ['BUTTON', 'TEXT', 'SPLASH', 'VERSION', 'BOX', 'LOGO'].includes(selected.value?.type ?? '') && selected.value?.logo_style !== 'IMAGE')
 const missing = computed(() => UNIQUE.filter((type) => !menu.value.elements.some((item) => item.type === type)))
 const undone = ref<string[]>([])
 const redone = ref<string[]>([])
@@ -243,7 +341,9 @@ const TURN_REACH = 40
 let recorded = JSON.stringify(menu.value)
 let clipboard = ''
 let noteTimer: ReturnType<typeof setTimeout> | null = null
-let held: { x: number; y: number } | null = null
+let held: { x: number; y: number; area: MenuBox; starts: MenuStarts } | null = null
+let pressed: { chosenBefore: boolean; moved: boolean } | null = null
+let corner: { x: number; y: number; base: MenuItem[] } | null = null
 let shaping: { box: MenuBox; grip: Grip; x: number; y: number } | null = null
 let turning: { box: MenuBox; offset: number } | null = null
 let request = 0
@@ -263,9 +363,9 @@ function commit() {
   recorded = current
 }
 
-function show(next: MenuPreset, index = -1) {
+function show(next: MenuPreset, indexes: number[] = []) {
   menu.value = next
-  selected.value = menu.value.elements[index] ?? null
+  chosen.value = menu.value.elements.filter((_, index) => indexes.includes(index))
   hovered.value = null
   revision.value++
 }
@@ -275,7 +375,7 @@ function restore(from: string[], to: string[]) {
   if (previous === undefined) return
   to.push(recorded)
   recorded = previous
-  show(JSON.parse(previous) as MenuPreset, menu.value.elements.indexOf(selected.value as MenuItem))
+  show(JSON.parse(previous) as MenuPreset, chosen.value.map((item) => menu.value.elements.indexOf(item)))
 }
 
 function choose(preset: MenuPreset) {
@@ -328,26 +428,115 @@ function pointer(event: PointerEvent) {
   return { x: ((event.clientX - box.left) / box.width) * STAGE_WIDTH, y: ((event.clientY - box.top) / box.height) * STAGE_HEIGHT }
 }
 
-function grab(event: PointerEvent, item: MenuItem) {
-  if (event.button !== 0) return
-  const at = pointer(event)
-  const box = envelope(item, assets.value!)
-  held = { x: at.x - box.x, y: at.y - box.y }
-  selected.value = item
-  ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+function boxStyle(box: MenuBox) {
+  return {
+    left: `${(box.x / STAGE_WIDTH) * 100}%`,
+    top: `${(box.y / STAGE_HEIGHT) * 100}%`,
+    width: `${(box.width / STAGE_WIDTH) * 100}%`,
+    height: `${(box.height / STAGE_HEIGHT) * 100}%`
+  }
 }
 
-function drag(event: PointerEvent, item: MenuItem) {
-  if (!held || selected.value !== item) return
+function pick(items: MenuItem[]) {
+  chosen.value = menu.value.elements.filter((item) => items.includes(item))
+}
+
+function focused(item: MenuItem) {
+  if (!pressed && !chosen.value.includes(item)) pick(groupMembers(menu.value.elements, item))
+}
+
+function grab(event: PointerEvent, item: MenuItem) {
+  if (event.button !== 0) return
+  const members = groupMembers(menu.value.elements, item)
+  const chosenBefore = chosen.value.includes(item)
+  pressed = { chosenBefore, moved: event.shiftKey }
+  if (event.shiftKey) {
+    pick(chosenBefore ? chosen.value.filter((other) => !members.includes(other)) : [...chosen.value, ...members])
+    return
+  }
+  if (!chosenBefore) pick(members)
+  ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+  const movable = chosen.value.filter((other) => !other.locked)
+  if (item.locked) {
+    corner = { ...pointer(event), base: [] }
+    return
+  }
   const at = pointer(event)
-  const box = envelope(item, assets.value!)
-  const inner = elementBox(item, assets.value!)
-  const others = menu.value.elements.filter((other) => other !== item).map((other) => envelope(other, assets.value!))
-  const x = snap(at.x - held.x, box.width, STAGE_WIDTH, others.flatMap((other) => [other.x, other.x + other.width / 2, other.x + other.width]))
-  const y = snap(at.y - held.y, box.height, STAGE_HEIGHT, others.flatMap((other) => [other.y, other.y + other.height]))
+  const area = union(movable, assets.value!)
+  held = { x: at.x - area.x, y: at.y - area.y, area, starts: startsOf(movable, assets.value!) }
+}
+
+function drag(event: PointerEvent) {
+  if (corner) dragMarquee(event)
+  if (!held) return
+  const at = pointer(event)
+  const { area, starts } = held
+  const left = at.x - held.x
+  const top = at.y - held.y
+  if (pressed && !pressed.moved && Math.abs(left - area.x) < 0.5 && Math.abs(top - area.y) < 0.5) return
+  if (pressed) pressed.moved = true
+  const others = menu.value.elements.filter((other) => !starts.some(({ item }) => item === other)).map((other) => envelope(other, assets.value!))
+  const x = snap(left, area.width, STAGE_WIDTH, others.flatMap((other) => [other.x, other.x + other.width / 2, other.x + other.width]))
+  const y = snap(top, area.height, STAGE_HEIGHT, others.flatMap((other) => [other.y, other.y + other.height]))
   guides.x = x.guide
   guides.y = y.guide
-  placeElement(item, x.value + inner.x - box.x, y.value + inner.y - box.y, assets.value!)
+  shiftElements(starts, Math.round(x.value - area.x), Math.round(y.value - area.y), assets.value!)
+}
+
+function release(item: MenuItem) {
+  if (pressed?.chosenBefore && !pressed.moved && several.value.length) {
+    const members = groupMembers(menu.value.elements, item)
+    pick(oneGroup.value ? [item] : members)
+  }
+  drop()
+}
+
+function startMarquee(event: PointerEvent) {
+  if (event.button !== 0 || !assets.value) return
+  if (!event.shiftKey) chosen.value = []
+  ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+  corner = { ...pointer(event), base: [...chosen.value] }
+}
+
+function dragMarquee(event: PointerEvent) {
+  if (!corner) return
+  const at = pointer(event)
+  if (!marquee.value && Math.abs(at.x - corner.x) < 3 && Math.abs(at.y - corner.y) < 3) return
+  const area = { x: Math.min(at.x, corner.x), y: Math.min(at.y, corner.y), width: Math.abs(at.x - corner.x), height: Math.abs(at.y - corner.y) }
+  marquee.value = area
+  const { elements } = menu.value
+  const found = elements.filter((item) => {
+    const box = envelope(item, assets.value!)
+    return !item.locked && box.x < area.x + area.width && box.x + box.width > area.x && box.y < area.y + area.height && box.y + box.height > area.y
+  })
+  pick([...corner.base, ...found.flatMap((item) => groupMembers(elements, item))])
+}
+
+function endMarquee() {
+  corner = null
+  marquee.value = null
+}
+
+function align(axis: 'x' | 'y', at: number) {
+  alignElements(chosen.value, axis, at, assets.value!)
+  commit()
+}
+
+function space(axis: 'x' | 'y') {
+  spaceElements(chosen.value, axis, assets.value!)
+  commit()
+}
+
+function group() {
+  if (several.value.length) groupItems(menu.value.elements, several.value)
+  commit()
+}
+
+function ungroup() {
+  const members = chosen.value.flatMap((item) => groupMembers(menu.value.elements, item))
+  for (const member of members) delete member.group
+  pick(members)
+  commit()
 }
 
 function take(event: PointerEvent) {
@@ -401,8 +590,42 @@ function setTurn(input: HTMLInputElement) {
   input.value = String(elementTurn(selected.value))
 }
 
+function typed(input: HTMLInputElement): number | null {
+  const wanted = Number(input.value)
+  return input.value.trim() && Number.isFinite(wanted) ? wanted : null
+}
+
+function setPosition(axis: 'x' | 'y', input: HTMLInputElement) {
+  if (!selected.value) return
+  const wanted = typed(input)
+  if (wanted !== null) {
+    const box = { ...elementBox(selected.value, assets.value!), [axis]: Math.round(wanted) }
+    placeElement(selected.value, box.x, box.y, assets.value!)
+    commit()
+  }
+  input.value = String(elementBox(selected.value, assets.value!)[axis])
+}
+
+function resizeTo(key: SizeKey, input: HTMLInputElement) {
+  if (!selected.value) return
+  const wanted = typed(input)
+  if (wanted !== null) {
+    setSize(selected.value, key, wanted)
+    commit()
+  }
+  input.value = String(sizeValue(selected.value, key, assets.value!))
+}
+
+function restoreSize() {
+  if (!selected.value) return
+  resetSize(selected.value, assets.value!)
+  commit()
+}
+
 function drop() {
   held = null
+  pressed = null
+  endMarquee()
   shaping = null
   turning = null
   commit()
@@ -410,48 +633,62 @@ function drop() {
   guides.y = null
 }
 
-function nudge(event: KeyboardEvent, item: MenuItem) {
+function nudge(event: KeyboardEvent) {
   if (event.key === 'Delete' || event.key === 'Backspace') {
     event.preventDefault()
     remove()
     return
   }
-  const moves: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
-  const move = moves[event.key]
+  if (event.key === 'Escape') {
+    chosen.value = []
+    return
+  }
+  const steps: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
+  const move = steps[event.key]
   if (!move) return
   event.preventDefault()
   const step = event.shiftKey ? 5 : 1
-  const box = elementBox(item, assets.value!)
-  placeElement(item, box.x + move[0] * step, box.y + move[1] * step, assets.value!)
+  shiftElements(startsOf(chosen.value.filter((item) => !item.locked), assets.value!), move[0] * step, move[1] * step, assets.value!)
   commit()
 }
 
 function focusSelected() {
-  const index = menu.value.elements.indexOf(selected.value as MenuItem)
+  const index = menu.value.elements.indexOf(chosen.value[0] as MenuItem)
   const target = index >= 0 ? stage.value?.querySelectorAll<HTMLElement>('.studio__item')[index] : stage.value
   target?.focus({ preventScroll: true })
 }
 
-async function insert(item: MenuItem): Promise<boolean> {
-  if (full.value) {
+async function insert(items: MenuItem[]): Promise<boolean> {
+  const taken = new Set(menu.value.elements.filter((item) => UNIQUE.includes(item.type)).map((item) => item.type))
+  const wanted = items.filter((item) => {
+    if (!UNIQUE.includes(item.type)) return true
+    if (taken.has(item.type)) return false
+    taken.add(item.type)
+    return true
+  })
+  if (!wanted.length) {
+    if (items[0]) say(`The menu can only have one: ${TYPE_LABELS[items[0].type]}`)
+    return false
+  }
+  if (menu.value.elements.length + wanted.length > MAX_ELEMENTS) {
     say('The menu is full')
     return false
   }
-  menu.value.elements.push(item)
-  const added = menu.value.elements[menu.value.elements.length - 1]!
+  const added = addCopies(menu.value.elements, wanted)
+  const first = added[0]!
   for (let step = 0; step < MAX_ELEMENTS; step++) {
-    const box = elementBox(added, assets.value!)
+    const box = elementBox(first, assets.value!)
     const covered = menu.value.elements.some((other) => {
-      if (other === added || other.type !== added.type) return false
+      if (added.includes(other) || other.type !== first.type) return false
       const area = elementBox(other, assets.value!)
       return area.x === box.x && area.y === box.y
     })
     if (!covered) break
-    placeElement(added, box.x + 8, box.y + 8, assets.value!)
-    const moved = elementBox(added, assets.value!)
-    if (moved.x === box.x && moved.y === box.y) placeElement(added, step * 8, step * 8, assets.value!)
+    shiftElements(startsOf(added, assets.value!), 8, 8, assets.value!)
+    const moved = elementBox(first, assets.value!)
+    if (moved.x === box.x && moved.y === box.y) shiftElements(startsOf(added, assets.value!), step * 8 - box.x, step * 8 - box.y, assets.value!)
   }
-  selected.value = added
+  pick(added)
   commit()
   await nextTick()
   focusSelected()
@@ -459,24 +696,29 @@ async function insert(item: MenuItem): Promise<boolean> {
 }
 
 function addChosen(field: HTMLSelectElement) {
-  const [type, logo] = field.value.split(' ') as [MenuElementType, string | undefined]
+  const [chosen, variant] = field.value.split(' ') as [MenuElementType | 'EDITOR', string | undefined]
   field.value = ''
-  if (!type) return
+  if (!chosen) return
+  if (chosen === 'EDITOR') {
+    void insert([editButton(menu.value)])
+    return
+  }
+  const type = chosen
   const reference = menu.value.elements.find((item) => item.type === 'BUTTON')
   const position = { anchorX: 'CENTER' as const, anchorY: 'CENTER' as const, offsetX: 0, offsetY: 0 }
   const starts: Partial<Record<MenuElementType, Partial<MenuItem>>> = {
     BUTTON: { action: 'SCREENSHOTS', width: 120, height: 20, button_style: reference?.button_style, fill: reference?.fill, color: reference?.color },
-    TEXT: { text: 'Hello!', scale: 2 },
+    TEXT: { text: variant?.replace(',', ', ') ?? 'Hello!', scale: 2 },
     SPRITE: { sprite: SPRITE_CHOICES[0], scale: 3 },
-    LOGO: { logo_style: logo, scale: 0.6, text: logo === 'TEXT' ? 'Your text' : undefined }
+    LOGO: { logo_style: variant, scale: 0.6, text: variant === 'TEXT' ? 'Your text' : undefined }
   }
-  void insert(JSON.parse(JSON.stringify({ type, position, ...starts[type] })) as MenuItem)
+  void insert([JSON.parse(JSON.stringify({ type, position, ...starts[type] })) as MenuItem])
 }
 
 function remove() {
-  const index = menu.value.elements.indexOf(selected.value as MenuItem)
-  if (index >= 0) menu.value.elements.splice(index, 1)
-  selected.value = null
+  menu.value.elements = menu.value.elements.filter((item) => !chosen.value.includes(item))
+  pruneGroups(menu.value.elements)
+  chosen.value = []
   hovered.value = null
   revision.value++
   commit()
@@ -484,38 +726,64 @@ function remove() {
 }
 
 function duplicate() {
-  if (selected.value && !UNIQUE.includes(selected.value.type)) void insert(JSON.parse(JSON.stringify(selected.value)) as MenuItem)
+  const items = chosen.value.filter((item) => !UNIQUE.includes(item.type))
+  if (items.length) void insert(JSON.parse(JSON.stringify(items)) as MenuItem[])
 }
 
 async function reorder(direction: number) {
   const { elements } = menu.value
-  const item = selected.value as MenuItem
-  const from = elements.indexOf(item)
-  let to = from + direction
-  while (elements[to] && (elements[to]!.type === 'BUTTON') !== (item.type === 'BUTTON')) to += direction
-  if (from < 0 || !elements[to]) return
-  elements.splice(from, 1)
-  elements.splice(to, 0, item)
+  const picked = [...chosen.value]
+  for (const item of direction > 0 ? [...picked].reverse() : picked) {
+    const from = elements.indexOf(item)
+    let to = from + direction
+    while (elements[to] && (elements[to]!.type === 'BUTTON') !== (item.type === 'BUTTON')) to += direction
+    if (from < 0 || !elements[to] || picked.includes(elements[to]!)) continue
+    elements.splice(from, 1)
+    elements.splice(to, 0, item)
+  }
   revision.value++
-  selected.value = elements[to]!
+  pick(picked)
   commit()
   await nextTick()
   focusSelected()
 }
 
-function set(key: 'logo_style' | 'button_style' | 'sprite', value: string) {
+function setMotion(knob: MotionKnob, input: HTMLInputElement) {
+  if (!selected.value) return
+  const wanted = typed(input)
+  if (wanted !== null) {
+    selected.value[knob.key] = Math.round(Math.min(knob.max, Math.max(knob.min, wanted)))
+    commit()
+  }
+  input.value = String(selected.value[knob.key] ?? knob.fallback)
+}
+
+function reverseSpin() {
+  if (!selected.value) return
+  selected.value.motion_reverse = !selected.value.motion_reverse || undefined
+  commit()
+}
+
+function set(key: 'action' | 'hover' | 'motion' | 'logo_style' | 'button_style' | 'sprite', value: string) {
   if (!selected.value) return
   selected.value[key] = value
   commit()
 }
 
-function tint(value: string | undefined, fallback: string): string {
+function toggleLock() {
+  if (!selected.value) return
+  selected.value.locked = !selected.value.locked || undefined
+  commit()
+}
+
+function tint(color: MenuColor | undefined, fallback: string): string {
+  const value = colorCode(color)
   return value && value.length === 9 ? `#${value.slice(3)}` : fallback
 }
 
-function setTint(key: 'fill' | 'color', event: Event) {
+function setTint(key: 'fill' | 'color' | 'hover_color', event: Event) {
   if (!selected.value) return
-  const alpha = selected.value[key]?.slice(1, 3) ?? (selected.value.type === 'BOX' ? (key === 'fill' ? '90' : '30') : 'FF')
+  const alpha = colorCode(selected.value[key])?.slice(1, 3) ?? (selected.value.type === 'BOX' ? (key === 'fill' ? '90' : '30') : 'FF')
   selected.value[key] = `#${alpha}${(event.target as HTMLInputElement).value.slice(1).toUpperCase()}`
 }
 
@@ -541,24 +809,27 @@ function shortcut(event: KeyboardEvent) {
   const key = event.key.toLowerCase()
   if (key === 'z') event.shiftKey ? restore(redone.value, undone.value) : restore(undone.value, redone.value)
   else if (key === 'y') restore(redone.value, undone.value)
-  else if (key === 'd' && selected.value) duplicate()
+  else if (key === 'd' && chosen.value.length) duplicate()
+  else if (key === 'a') chosen.value = menu.value.elements.filter((item) => !item.locked)
+  else if (key === 'g') event.shiftKey ? ungroup() : group()
   else return
   event.preventDefault()
 }
 
 function onCopy(event: ClipboardEvent, cut: boolean) {
-  if (inField(event) || !selected.value) return
-  clipboard = elementCode(selected.value)
+  if (inField(event) || !chosen.value.length) return
+  clipboard = elementsCode(chosen.value)
   event.clipboardData?.setData('text/plain', clipboard)
   event.preventDefault()
   if (cut) remove()
 }
 
 function copyClicked() {
-  if (!selected.value) return
-  clipboard = elementCode(selected.value)
+  const [first] = chosen.value
+  if (!first) return
+  clipboard = elementsCode(chosen.value)
   navigator.clipboard?.writeText(clipboard).catch(() => undefined)
-  say(`${TYPE_LABELS[selected.value.type]} copied`)
+  say(chosen.value.length > 1 ? `${chosen.value.length} elements copied` : `${TYPE_LABELS[first.type]} copied`)
 }
 
 function onPaste(event: ClipboardEvent) {
@@ -573,10 +844,9 @@ async function pasteClicked() {
 }
 
 async function paste(text: string) {
-  const item = parseElement(text)
-  if (item) {
-    if (UNIQUE.includes(item.type) && !missing.value.includes(item.type)) say(`The menu can only have one: ${TYPE_LABELS[item.type]}`)
-    else await insert(item)
+  const items = parseElements(text)
+  if (items.length) {
+    await insert(items)
     return
   }
   const pasted = parseMenu(text)
@@ -630,7 +900,7 @@ function light(now: number) {
 function frame(now: number) {
   request = 0
   if (!painter || !canvas.value) return
-  painter.paint(menu.value, canvas.value.width / STAGE_WIDTH, reduced ? 0 : now / 1000, hovered.value)
+  painter.paint(menu.value, canvas.value.width / STAGE_WIDTH, reduced ? 0 : now / 1000, hovered.value, !reduced)
   light(now)
   if (onScreen && !reduced) wake()
 }
@@ -775,6 +1045,19 @@ onBeforeUnmount(() => {
 .studio__frame {
   position: absolute;
   z-index: 2;
+  pointer-events: none;
+}
+
+.studio__frame--several {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.studio__marquee {
+  position: absolute;
+  z-index: 3;
+  background-color: color-mix(in srgb, var(--accent) 22%, transparent);
+  border: 1px solid var(--accent);
   pointer-events: none;
 }
 
