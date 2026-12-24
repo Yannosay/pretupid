@@ -14,7 +14,6 @@ import net.pretupid.client.PretupidInfo;
 import net.pretupid.client.platform.Gfx;
 import net.pretupid.client.ui.Draw;
 import net.pretupid.client.ui.Theme;
-import net.pretupid.client.ui.UiIcon;
 import net.pretupid.client.util.Colors;
 
 public final class MenuPainter {
@@ -79,9 +78,11 @@ public final class MenuPainter {
 	private static final int EDITION_HEIGHT = 14;
 	private static final int REALMS_HEIGHT = 35;
 	private static final int VERSION_HEIGHT = 20;
-	private static final int SPRITE_SIZE = 16;
+	public static final int SPRITE_SIZE = 16;
 	private static final int PRETUPID_LOGO = 64;
+	private static final int PRETUPID_TEXT_SCALE = 4;
 	private static final int TEXT_LOGO_SCALE = 4;
+	private static final float CHROMA_SPREAD = 0.25f;
 	private static final int BLOCK_SIZE = 32;
 	private static final int MIN_PANEL_WIDTH = 90;
 	private static final int PANEL_CLEARANCE = 116;
@@ -161,6 +162,7 @@ public final class MenuPainter {
 			case MINECRAFT, WORDMARK, MINCERAFT -> LOGO_WIDTH;
 			case EDITION, REALMS -> EDITION_WIDTH;
 			case PRETUPID -> PRETUPID_LOGO;
+			case PRETUPID_TEXT -> MenuLogo.PRETUPID_TEXT.width() * PRETUPID_TEXT_SCALE;
 			case TEXT -> Math.max(8, font.width(logoText(element))) * TEXT_LOGO_SCALE;
 			case IMAGE -> 200;
 		};
@@ -173,6 +175,7 @@ public final class MenuPainter {
 			case EDITION -> EDITION_HEIGHT;
 			case REALMS -> REALMS_HEIGHT;
 			case PRETUPID -> PRETUPID_LOGO;
+			case PRETUPID_TEXT -> MenuLogo.PRETUPID_TEXT.height() * PRETUPID_TEXT_SCALE;
 			case TEXT -> 9 * TEXT_LOGO_SCALE;
 			case IMAGE -> {
 				MenuImages.Texture texture = images().get(element.image.get(), Math.round(200 * element.scale.floatValue()), 0);
@@ -183,12 +186,12 @@ public final class MenuPainter {
 
 	private static Component logoText(MenuElement element) {
 		String text = element.text.get().strip();
-		return Component.literal(text.isEmpty() ? "Minecraft" : text).withStyle(style -> style.withBold(true));
+		return Component.literal(text.isEmpty() ? "Minecraft" : MenuText.fill(text)).withStyle(style -> style.withBold(true));
 	}
 
 	private static Component textOf(MenuElement element) {
 		String text = element.text.get();
-		Component shown = Component.literal(element.type() == MenuElement.Type.SPLASH && text.isBlank() ? splash() : text);
+		Component shown = Component.literal(element.type() == MenuElement.Type.SPLASH && text.isBlank() ? splash() : MenuText.fill(text));
 		return element.bold != null && element.bold.enabled() ? shown.copy().withStyle(style -> style.withBold(true)) : shown;
 	}
 
@@ -232,7 +235,7 @@ public final class MenuPainter {
 		switch (background.backdrop.get()) {
 			case PANORAMA -> {
 			}
-			case COLOR -> Draw.verticalGradient(g, 0, 0, width, height, background.top.argb(), background.bottom.argb());
+			case COLOR -> Draw.verticalGradient(g, 0, 0, width, height, background.top.resolve(), background.bottom.resolve(CHROMA_SPREAD));
 			case BLOCK -> {
 				Draw.rect(g, 0, 0, width, height, 0xFF000000);
 				MenuSprites.texture(background.block.get()).ifPresent(sprite -> {
@@ -245,7 +248,7 @@ public final class MenuPainter {
 			}
 			case IMAGE -> cover(g, background, width, height);
 		}
-		Draw.rect(g, 0, 0, width, height, background.tint.argb());
+		Draw.rect(g, 0, 0, width, height, background.tint.resolve());
 		if (background.flicker.enabled() && animated) {
 			double seconds = (now % 3_600_000L) / 1000.0;
 			double wave = Math.sin(seconds * 7.3) * Math.sin(seconds * 3.1) * Math.sin(seconds * 13.7);
@@ -256,7 +259,7 @@ public final class MenuPainter {
 	}
 
 	private static void cover(Gfx g, MenuBackground background, int width, int height) {
-		Draw.verticalGradient(g, 0, 0, width, height, background.top.argb(), background.bottom.argb());
+		Draw.verticalGradient(g, 0, 0, width, height, background.top.resolve(), background.bottom.resolve(CHROMA_SPREAD));
 		MenuImages.Texture texture = images().get(background.image.get(), width, height);
 		if (texture == null) {
 			return;
@@ -291,20 +294,21 @@ public final class MenuPainter {
 		}
 		g.pose().pushMatrix();
 		transform(g, element, placed, now, animated);
+		hover(g, element, placed, now, alpha, animated);
 		Bounds bounds = stretch(g, element, placed);
-		int white = Colors.withAlpha(0xFFFFFF, Math.round(255 * alpha));
+		int white = Colors.multiplyAlpha(tone(element, 0xFFFFFFFF), alpha);
 		switch (element.type()) {
 			case LOGO -> logo(g, font, element, bounds, alpha);
 			case TEXT, SPLASH -> Draw.scaled(g, font, textOf(element), bounds.x(), bounds.y(), textScale(element, font),
-				Colors.multiplyAlpha(element.color.resolve(), alpha), element.type() == MenuElement.Type.SPLASH || element.shadow.enabled());
+				Colors.multiplyAlpha(tone(element, element.color.resolve()), alpha), element.type() == MenuElement.Type.SPLASH || element.shadow.enabled());
 			case SPRITE -> MenuSprites.texture(element.sprite.get()).ifPresent(sprite -> MenuSprites.draw(g, sprite, bounds.x(), bounds.y(), bounds.width(), bounds.height(), white));
 			case IMAGE -> image(g, element.image.get(), bounds, white);
 			case BOX -> {
-				Draw.rect(g, bounds.x(), bounds.y(), bounds.width(), bounds.height(), Colors.multiplyAlpha(element.fill.resolve(), alpha));
+				Draw.rect(g, bounds.x(), bounds.y(), bounds.width(), bounds.height(), Colors.multiplyAlpha(tone(element, element.fill.resolve()), alpha));
 				Draw.border(g, bounds.x(), bounds.y(), bounds.width(), bounds.height(), Colors.multiplyAlpha(element.color.resolve(), alpha));
 			}
 			case VERSION -> {
-				int tint = Colors.multiplyAlpha(element.color.resolve(), alpha);
+				int tint = Colors.multiplyAlpha(tone(element, element.color.resolve()), alpha);
 				boolean right = placed.centerX() > g.guiWidth() / 2.0;
 				float scale = element.scale.floatValue();
 				g.pose().translate(bounds.x(), bounds.y());
@@ -351,17 +355,29 @@ public final class MenuPainter {
 			scale = 1f - 0.06f * Math.abs((float) Math.sin(seconds * Math.PI * 2));
 		}
 		if (animated && element.motion != null) {
+			double pace = seconds * element.motionSpeed.get() / 100.0;
+			double offset = element.motionOffset.get() / 100.0;
+			float strength = element.motionStrength.floatValue() / 100f;
+			float travel = 0f;
 			switch (element.motion.get()) {
-				case FLOAT -> dy = (float) Math.sin(seconds * 1.5 + bounds.x() * 0.03) * 3f;
-				case PULSE -> scale *= 1f + 0.04f * (float) Math.sin(seconds * 2.6);
-				case SWAY -> tilt += (float) Math.sin(seconds * 1.6 + bounds.x() * 0.03) * 5f;
+				case FLOAT -> travel = (float) -Math.sin(pace * 1.5 + offset * Math.PI * 2 + bounds.x() * 0.03) * 3f * strength;
+				case PULSE -> scale *= Math.max(0.05f, 1f + 0.04f * strength * (float) Math.sin(pace * 2.6 + offset * Math.PI * 2));
+				case SWAY -> tilt += (float) Math.sin(pace * 1.6 + offset * Math.PI * 2 + bounds.x() * 0.03) * 5f * strength;
 				case SHAKE -> {
-					double burst = Math.max(0, Math.sin(seconds * 0.9) * Math.sin(seconds * 2.3));
-					dx = (float) (Math.sin(seconds * 71) * 2.2 * burst);
-					dy = (float) (Math.cos(seconds * 63) * 1.6 * burst);
+					double moment = pace + offset * Math.PI * 2 / 0.9;
+					double burst = Math.max(0, Math.sin(moment * 0.9) * Math.sin(moment * 2.3)) * strength;
+					dx = (float) (Math.sin(moment * 71) * 2.2 * burst);
+					dy = (float) (Math.cos(moment * 63) * 1.6 * burst);
 				}
+				case SPIN -> tilt += (float) ((pace * 45 + offset * 360) % 360) * (element.motionReverse.enabled() ? -1f : 1f);
+				case BOUNCE -> travel = (float) Math.abs(Math.sin(pace * 2.6 + offset * Math.PI)) * 7f * strength;
 				default -> {
 				}
+			}
+			if (travel != 0f) {
+				double direction = Math.toRadians(element.motionDirection.get());
+				dx = (float) Math.sin(direction) * travel;
+				dy = (float) -Math.cos(direction) * travel;
 			}
 		}
 		if (tilt == 0f && scale == 1f && dx == 0f && dy == 0f) {
@@ -377,8 +393,45 @@ public final class MenuPainter {
 		g.pose().translate(-centerX, -centerY);
 	}
 
+	private static int tone(MenuElement element, int base) {
+		return element.hoverEffect() == MenuElement.MenuHover.COLOR ? Colors.lerp(base, element.hoverColor.resolve(), element.hoverProgress()) : base;
+	}
+
+	private static void hover(Gfx g, MenuElement element, Bounds bounds, long now, float alpha, boolean animated) {
+		float progress = element.hoverProgress();
+		if (progress <= 0f) {
+			return;
+		}
+		float reach = progress * Math.min(0.1f, 12f / Math.max(bounds.width(), bounds.height()));
+		switch (element.hoverEffect()) {
+			case GROW -> scale(g, bounds, 1f + reach);
+			case SHRINK -> scale(g, bounds, 1f - reach);
+			case LIFT -> g.pose().translate(0f, -3f * progress);
+			case SLIDE -> g.pose().translate(5f * progress, 0f);
+			case TILT -> turn(g, 4f * progress, bounds.centerX(), bounds.centerY());
+			case SHAKE -> {
+				if (animated) {
+					g.pose().translate((float) Math.sin(now % 3_600_000L * 0.06) * 1.5f * progress, 0f);
+				}
+			}
+			case OUTLINE -> {
+				int color = Colors.multiplyAlpha(element.hoverColor.resolve(), alpha * progress);
+				Draw.border(g, bounds.x() - 2, bounds.y() - 2, bounds.width() + 4, bounds.height() + 4, color);
+				Draw.border(g, bounds.x() - 3, bounds.y() - 3, bounds.width() + 6, bounds.height() + 6, color);
+			}
+			default -> {
+			}
+		}
+	}
+
+	private static void scale(Gfx g, Bounds bounds, float factor) {
+		g.pose().translate((float) bounds.centerX(), (float) bounds.centerY());
+		g.pose().scale(factor, factor);
+		g.pose().translate((float) -bounds.centerX(), (float) -bounds.centerY());
+	}
+
 	private static void logo(Gfx g, Font font, MenuElement element, Bounds bounds, float alpha) {
-		int tint = Colors.multiplyAlpha(element.color.resolve(), alpha);
+		int tint = Colors.multiplyAlpha(tone(element, element.color.resolve()), alpha);
 		float scale = element.scale.floatValue();
 		switch (element.logoStyle.get()) {
 			case MINECRAFT -> {
@@ -393,17 +446,18 @@ public final class MenuPainter {
 			case MINCERAFT -> title(g, MINCERAFT, bounds, LOGO_WIDTH, WORDMARK_HEIGHT, 64, tint);
 			case EDITION -> title(g, EDITION, bounds, EDITION_WIDTH, EDITION_HEIGHT, 16, tint);
 			case REALMS -> title(g, REALMS, bounds, EDITION_WIDTH, REALMS_HEIGHT, 64, tint);
-			case PRETUPID -> UiIcon.drawLogo(g, bounds.x(), bounds.y(), bounds.width(), tint);
+			case PRETUPID -> MenuLogo.PRETUPID.draw(g, bounds, tint);
+			case PRETUPID_TEXT -> MenuLogo.PRETUPID_TEXT.draw(g, bounds, tint);
 			case TEXT -> {
 				Component text = logoText(element);
-				int dark = Colors.multiplyAlpha(Colors.darken(element.color.resolve(), 0.62f), alpha);
+				int dark = Colors.multiplyAlpha(Colors.darken(tone(element, element.color.resolve()), 0.62f), alpha);
 				float size = TEXT_LOGO_SCALE * scale;
 				for (int depth = 3; depth > 0; depth--) {
 					Draw.scaled(g, font, text, bounds.x(), bounds.y() + depth * size * 0.22f, size, dark, false);
 				}
 				Draw.scaled(g, font, text, bounds.x(), bounds.y(), size, tint, false);
 			}
-			case IMAGE -> image(g, element.image.get(), bounds, Colors.withAlpha(0xFFFFFF, Math.round(255 * alpha)));
+			case IMAGE -> image(g, element.image.get(), bounds, Colors.multiplyAlpha(tone(element, 0xFFFFFFFF), alpha));
 		}
 	}
 
@@ -419,28 +473,29 @@ public final class MenuPainter {
 		g.blit(texture.id(), bounds.x(), bounds.y(), 0f, 0f, bounds.width(), bounds.height(), texture.width(), texture.height(), texture.width(), texture.height(), tint);
 	}
 
-	public static void button(Gfx g, Font font, MenuElement element, int x, int y, int w, int h, boolean hover, boolean active, float fade) {
+	public static void button(Gfx g, Font font, MenuElement element, Bounds bounds, boolean focused, boolean active, float fade, boolean animated) {
 		float alpha = fade * element.opacityFactor();
 		if (alpha < 0.02f) {
 			return;
 		}
-		if (element.turn() == 0f) {
-			drawButton(g, font, element, x, y, w, h, hover, active, alpha);
-			return;
-		}
 		g.pose().pushMatrix();
-		turn(g, element.turn(), x + w / 2.0, y + h / 2.0);
-		drawButton(g, font, element, x, y, w, h, hover, active, alpha);
+		if (element.turn() != 0f) {
+			turn(g, element.turn(), bounds.centerX(), bounds.centerY());
+		}
+		hover(g, element, bounds, System.currentTimeMillis(), alpha, animated);
+		boolean bright = focused || element.hovered() && element.hoverEffect() == MenuElement.MenuHover.STANDARD;
+		drawButton(g, font, element, bounds.x(), bounds.y(), bounds.width(), bounds.height(), bright, active, alpha);
 		g.pose().popMatrix();
 	}
 
 	private static void drawButton(Gfx g, Font font, MenuElement element, int x, int y, int w, int h, boolean hover, boolean active, float alpha) {
-		int fill = Colors.multiplyAlpha(element.fill.resolve(), alpha);
-		int raised = Colors.multiplyAlpha(Colors.brighten(element.fill.resolve(), 0.16f), alpha);
-		int color = active ? element.color.resolve() : 0xFFA0A0A0;
+		int filled = tone(element, element.fill.resolve());
+		int fill = Colors.multiplyAlpha(filled, alpha);
+		int raised = Colors.multiplyAlpha(Colors.brighten(filled, 0.16f), alpha);
+		int color = !active ? 0xFFA0A0A0 : element.buttonStyle.get() == MenuElement.MenuButtonStyle.PLAIN ? tone(element, element.color.resolve()) : element.color.resolve();
 		boolean vanilla = element.buttonStyle.get() == MenuElement.MenuButtonStyle.VANILLA;
 		switch (element.buttonStyle.get()) {
-			case VANILLA -> g.blitSprite(!active ? BUTTON_DISABLED : hover ? BUTTON_HOVER : BUTTON, x, y, w, h, Colors.withAlpha(0xFFFFFF, Math.round(255 * alpha)));
+			case VANILLA -> g.blitSprite(!active ? BUTTON_DISABLED : hover ? BUTTON_HOVER : BUTTON, x, y, w, h, Colors.multiplyAlpha(tone(element, 0xFFFFFFFF), alpha));
 			case SLAB -> Draw.slab(g, x, y, w, h, hover ? raised : fill, false);
 			case GLASS -> {
 				Draw.rect(g, x, y, w, h, Colors.multiplyAlpha(fill, hover ? 0.8f : 0.5f));
@@ -454,7 +509,7 @@ public final class MenuPainter {
 				Draw.border(g, x + 1, y + 1, w - 2, h - 2, hover ? raised : fill);
 			}
 			case CLASSIC -> {
-				int base = hover ? Colors.lerp(element.fill.resolve(), 0xFF7E88BF, 0.55f) : element.fill.resolve();
+				int base = hover ? Colors.lerp(filled, 0xFF7E88BF, 0.55f) : filled;
 				Draw.rect(g, x, y, w, h, Colors.withAlpha(0, Math.round(255 * alpha)));
 				Draw.verticalGradient(g, x + 1, y + 1, w - 2, h - 2, Colors.multiplyAlpha(Colors.brighten(base, 0.12f), alpha), Colors.multiplyAlpha(Colors.darken(base, 0.2f), alpha));
 				int light = Colors.multiplyAlpha(Colors.brighten(base, 0.45f), alpha);
@@ -467,7 +522,7 @@ public final class MenuPainter {
 			case IMAGE -> {
 				float light = !active ? 0.5f : hover ? 1f : 0.82f;
 				int shade = Math.round(255 * light);
-				image(g, element.image.get(), new Bounds(x, y, w, h), Colors.withAlpha(shade << 16 | shade << 8 | shade, Math.round(255 * alpha)));
+				image(g, element.image.get(), new Bounds(x, y, w, h), Colors.multiplyAlpha(Colors.multiply(tone(element, 0xFFFFFFFF), 0xFF000000 | shade << 16 | shade << 8 | shade), alpha));
 				if (hover) {
 					Draw.border(g, x, y, w, h, Colors.withAlpha(0xFFFFFF, Math.round(255 * alpha)));
 				}

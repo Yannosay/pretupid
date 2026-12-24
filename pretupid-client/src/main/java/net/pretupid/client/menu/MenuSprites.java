@@ -23,7 +23,7 @@ import net.pretupid.client.platform.Gfx;
 public final class MenuSprites {
 	public static final List<String> FOLDERS = List.of("item", "block", "painting", "mob_effect", "gui/sprites/hud", "particle", "map/decorations");
 	private static final Pattern NAME = Pattern.compile("(" + String.join("|", FOLDERS) + ")/[a-z0-9_/]{1,64}");
-	private static final long PNG_SIGNATURE = 0x89504E470D0A1A0AL;
+	static final long PNG_SIGNATURE = 0x89504E470D0A1A0AL;
 	private static final int MAX_TEXTURE = 8192;
 	private static final int TICK_MS = 50;
 	private static final Map<String, Optional<Sprite>> CACHE = new HashMap<>();

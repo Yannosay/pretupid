@@ -45,6 +45,10 @@ public final class MenuElement {
 			return unique;
 		}
 
+		public boolean clickable() {
+			return turns();
+		}
+
 		public boolean turns() {
 			return this != ICONS && this != ACCOUNT && this != NEWS;
 		}
@@ -68,6 +72,7 @@ public final class MenuElement {
 		MINCERAFT,
 		REALMS,
 		PRETUPID,
+		PRETUPID_TEXT,
 		TEXT,
 		IMAGE
 	}
@@ -87,12 +92,29 @@ public final class MenuElement {
 		FLOAT,
 		PULSE,
 		SWAY,
-		SHAKE
+		SHAKE,
+		SPIN,
+		BOUNCE
+	}
+
+	public enum MenuHover {
+		STANDARD,
+		NONE,
+		GROW,
+		SHRINK,
+		LIFT,
+		SLIDE,
+		TILT,
+		SHAKE,
+		OUTLINE,
+		COLOR
 	}
 
 	public static final int MIN_SIZE = 8;
-	public static final int MAX_WIDTH = 640;
-	public static final int MAX_HEIGHT = 400;
+	public static final int MAX_WIDTH = 2560;
+	public static final int MAX_HEIGHT = 1440;
+	private static final double SIZE_CURVE = 2.5;
+	private static final float HOVER_MS = 120f;
 
 	private final Type type;
 	private final HudPosition position = new HudPosition(HudPosition.Anchor.CENTER, 0, HudPosition.Anchor.CENTER, 0);
@@ -119,13 +141,31 @@ public final class MenuElement {
 	public final NumberSetting stretchY;
 	public final NumberSetting opacity;
 	public final EnumSetting<MenuMotion> motion;
+	public final NumberSetting motionSpeed;
+	public final NumberSetting motionStrength;
+	public final NumberSetting motionOffset;
+	public final NumberSetting motionDirection;
+	public final BooleanSetting motionReverse;
+	public final EnumSetting<MenuHover> hover;
+	public final ColorSetting hoverColor;
+	public final BooleanSetting locked;
+	public final TextSetting group;
+	private boolean hovered;
+	private float hoverProgress;
+	private long hoverAt;
 
 	public MenuElement(Type type) {
 		this.type = type;
 		boolean button = type == Type.BUTTON;
 		boolean logo = type == Type.LOGO;
-		action = button ? add(new EnumSetting<>("action", MenuAction.SINGLEPLAYER)) : null;
-		target = button ? add(new TextSetting("target", "", 253)) : null;
+		action = type.clickable() ? new EnumSetting<>("action", button ? MenuAction.SINGLEPLAYER : MenuAction.NONE) : null;
+		target = type.clickable() ? new TextSetting("target", "", 253) : null;
+		hover = type.clickable() ? new EnumSetting<>("hover", MenuHover.STANDARD) : null;
+		hoverColor = type.clickable() ? new ColorSetting("hover_color", 0xFF9499F6, true) : null;
+		if (button) {
+			add(action);
+			add(target);
+		}
 		logoStyle = logo ? add(new EnumSetting<>("logo_style", MenuLogoStyle.MINECRAFT)) : null;
 		text = button || logo || type == Type.SPLASH || type == Type.TEXT
 			? add(new TextSetting("text", type == Type.TEXT ? "Text" : "", 80)) : null;
@@ -140,14 +180,29 @@ public final class MenuElement {
 		vertical = type == Type.ICONS ? add(new BooleanSetting("vertical", false)) : null;
 		tilt = type.turns() ? add(new NumberSetting("tilt", type == Type.SPLASH ? -20 : 0, -180, 180, 1, "°")) : null;
 		boolean freeWidth = type.sizing() == Sizing.FREE || type.sizing() == Sizing.WIDTH;
-		width = freeWidth ? add(new NumberSetting("width", defaultWidth(type), type == Type.ACCOUNT || type == Type.NEWS ? 90 : MIN_SIZE, MAX_WIDTH, 1)) : null;
-		height = type.sizing() == Sizing.FREE ? add(new NumberSetting("height", type == Type.BUTTON ? 20 : 80, MIN_SIZE, MAX_HEIGHT, 1)) : null;
-		scale = type.sizing() == Sizing.SCALE ? add(new NumberSetting("scale", type == Type.SPRITE ? 2 : 1, 0.25, 12, 0.01, "x")) : null;
-		stretchX = type.sizing() == Sizing.SCALE ? add(new NumberSetting("stretch_x", 100, 10, 500, 1, "%")) : null;
-		stretchY = type.sizing() == Sizing.SCALE ? add(new NumberSetting("stretch_y", 100, 10, 500, 1, "%")) : null;
+		width = freeWidth ? add(new NumberSetting("width", defaultWidth(type), type == Type.ACCOUNT || type == Type.NEWS ? 90 : MIN_SIZE, MAX_WIDTH, 1).curved(SIZE_CURVE)) : null;
+		height = type.sizing() == Sizing.FREE ? add(new NumberSetting("height", type == Type.BUTTON ? 20 : 80, MIN_SIZE, MAX_HEIGHT, 1).curved(SIZE_CURVE)) : null;
+		scale = type.sizing() == Sizing.SCALE ? add(new NumberSetting("scale", type == Type.SPRITE ? 2 : 1, 0.25, 48, 0.01, "x").curved(SIZE_CURVE)) : null;
+		stretchX = type.sizing() == Sizing.SCALE ? add(new NumberSetting("stretch_x", 100, 10, 1000, 1, "%").curved(SIZE_CURVE)) : null;
+		stretchY = type.sizing() == Sizing.SCALE ? add(new NumberSetting("stretch_y", 100, 10, 1000, 1, "%").curved(SIZE_CURVE)) : null;
 		opacity = type == Type.ICONS ? null : add(new NumberSetting("opacity", 100, 5, 100, 1, "%"));
 		motion = button || type == Type.ICONS || type == Type.ACCOUNT || type == Type.NEWS || type == Type.VERSION
 			? null : add(new EnumSetting<>("motion", MenuMotion.NONE));
+		motionSpeed = motion == null ? null : add(new NumberSetting("motion_speed", 100, 10, 500, 1, "%"));
+		motionStrength = motion == null ? null : add(new NumberSetting("motion_strength", 100, 10, 1000, 1, "%").curved(SIZE_CURVE));
+		motionDirection = motion == null ? null : add(new NumberSetting("motion_direction", 0, -180, 180, 1, "°"));
+		motionReverse = motion == null ? null : add(new BooleanSetting("motion_reverse", false));
+		motionOffset = motion == null ? null : add(new NumberSetting("motion_offset", 0, 0, 100, 1, "%"));
+		if (type.clickable()) {
+			if (!button) {
+				add(action);
+				add(target);
+			}
+			add(hover);
+			add(hoverColor);
+		}
+		locked = add(new BooleanSetting("locked", false));
+		group = add(new TextSetting("group", "", 12));
 		bindVisibility();
 	}
 
@@ -160,8 +215,19 @@ public final class MenuElement {
 	}
 
 	private void bindVisibility() {
-		if (type == Type.BUTTON) {
+		group.visibleWhen(() -> false);
+		if (motion != null) {
+			motionSpeed.visibleWhen(() -> motion.get() != MenuMotion.NONE);
+			motionOffset.visibleWhen(() -> motion.get() != MenuMotion.NONE);
+			motionStrength.visibleWhen(() -> motion.get() != MenuMotion.NONE && motion.get() != MenuMotion.SPIN);
+			motionDirection.visibleWhen(() -> motion.get() == MenuMotion.FLOAT || motion.get() == MenuMotion.BOUNCE);
+			motionReverse.visibleWhen(() -> motion.get() == MenuMotion.SPIN);
+		}
+		if (type.clickable()) {
 			target.visibleWhen(() -> action.get().needsTarget());
+			hoverColor.visibleWhen(() -> hover.get() == MenuHover.OUTLINE || hover.get() == MenuHover.COLOR);
+		}
+		if (type == Type.BUTTON) {
 			fill.visibleWhen(() -> buttonStyle.get() != MenuButtonStyle.VANILLA && buttonStyle.get() != MenuButtonStyle.PLAIN
 				&& buttonStyle.get() != MenuButtonStyle.IMAGE);
 			image.visibleWhen(() -> buttonStyle.get() == MenuButtonStyle.IMAGE);
@@ -191,6 +257,10 @@ public final class MenuElement {
 		return view;
 	}
 
+	public boolean opensEditor() {
+		return type == Type.BUTTON && action.get() == MenuAction.EDITOR;
+	}
+
 	public float turn() {
 		return tilt == null ? 0f : tilt.floatValue();
 	}
@@ -208,7 +278,37 @@ public final class MenuElement {
 
 	public Component buttonLabel() {
 		String custom = text.get().strip();
-		return custom.isEmpty() ? action.get().label() : Component.literal(custom);
+		if (custom.isEmpty()) {
+			return action.get() == MenuAction.NONE ? Component.empty() : action.get().label();
+		}
+		return Component.literal(MenuText.fill(custom));
+	}
+
+	public boolean clickable() {
+		return type == Type.BUTTON || action != null && action.get() != MenuAction.NONE;
+	}
+
+	public void updateHover(boolean over, boolean animated) {
+		long now = System.currentTimeMillis();
+		float step = (now - hoverAt) / HOVER_MS;
+		hovered = over;
+		hoverProgress = animated ? Math.clamp(hoverProgress + (over ? step : -step), 0f, 1f) : over ? 1f : 0f;
+		hoverAt = now;
+	}
+
+	public boolean hovered() {
+		return hovered;
+	}
+
+	public float hoverProgress() {
+		return hoverProgress * hoverProgress * (3f - 2f * hoverProgress);
+	}
+
+	public MenuHover hoverEffect() {
+		if (hover == null) {
+			return MenuHover.NONE;
+		}
+		return hover.get() == MenuHover.STANDARD && type != Type.BUTTON ? clickable() ? MenuHover.GROW : MenuHover.NONE : hover.get();
 	}
 
 	public JsonObject toJson() {

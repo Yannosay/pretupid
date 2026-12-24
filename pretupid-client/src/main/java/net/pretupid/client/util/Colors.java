@@ -33,6 +33,10 @@ public final class Colors {
 		return (clamp(alpha) << 24) | (argb & 0x00FFFFFF);
 	}
 
+	public static int multiply(int argb, int tint) {
+		return argb(alpha(argb) * alpha(tint) / 255, red(argb) * red(tint) / 255, green(argb) * green(tint) / 255, blue(argb) * blue(tint) / 255);
+	}
+
 	public static int multiplyAlpha(int argb, float factor) {
 		return withAlpha(argb, Math.round(alpha(argb) * Math.clamp(factor, 0f, 1f)));
 	}

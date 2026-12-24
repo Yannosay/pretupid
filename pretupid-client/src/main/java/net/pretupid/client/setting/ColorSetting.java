@@ -13,6 +13,8 @@ public final class ColorSetting extends Setting<ColorSetting.Value> {
 		MODULE_TEXT
 	}
 
+	private static final int VISIBLE_CHROMA = 0x60;
+
 	private final boolean allowAlpha;
 	private Source source = Source.NONE;
 	private boolean allowChroma = true;
@@ -108,7 +110,8 @@ public final class ColorSetting extends Setting<ColorSetting.Value> {
 	}
 
 	public void setChroma(boolean chroma) {
-		set(new Value(get().argb(), chroma));
+		int argb = get().argb();
+		set(new Value(chroma && Colors.alpha(argb) == 0 ? Colors.withAlpha(argb, VISIBLE_CHROMA) : argb, chroma));
 	}
 
 	@Override

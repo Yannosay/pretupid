@@ -59,9 +59,13 @@ public final class ClientMenuScreen extends PretupidScreen {
 	private static final int TAB_ICON = 26;
 	private static final int FOOTER = 17;
 	private static final int PADDING = 10;
-	private static final Icon HUD_EDITOR_ICON = Icon.item("glow_item_frame");
 	private static Tab lastTab = Tab.MODULES;
 
+	private record Tool(String id, Component label, Icon icon, Runnable action) {
+	}
+
+	private final Tool hudTool = new Tool("hud", Component.translatable("pretupid.menu.edit_hud"), Icon.item("glow_item_frame"), this::openHudEditor);
+	private final Tool menuTool = new Tool("main_menu", Component.translatable("pretupid.menu_editor.open"), Icon.item("brush"), this::openMenuEditor);
 	private final Map<Tab, MenuPage> pages = new EnumMap<>(Tab.class);
 	private final ModulesPage modulesPage;
 	private final SkinsPage skinsPage;
@@ -110,6 +114,10 @@ public final class ClientMenuScreen extends PretupidScreen {
 		Platform.setScreen(parent instanceof HudEditorScreen editor ? editor : new HudEditorScreen(this));
 	}
 
+	public void openMenuEditor() {
+		Platform.setScreen(new MenuEditorScreen(this));
+	}
+
 	public boolean inWorld() {
 		return minecraft.level != null;
 	}
@@ -147,25 +155,32 @@ public final class ClientMenuScreen extends PretupidScreen {
 		float t = ui.animate("menu.close", hover ? 1f : 0f, 18f);
 		Draw.slab(g, x, y, size, size, Colors.lerp(Theme.surface(), Theme.dangerSurface(), t), ui.pressed(x, y, size, size));
 		UiIcon.CLOSE.draw(g, x + (size - UiIcon.SIZE) / 2, y + (size - UiIcon.SIZE) / 2, Colors.lerp(Theme.textMuted(), 0xFFFFFFFF, t));
-		if (!inWorld()) {
-			return x;
-		}
-		Component label = Component.translatable("pretupid.menu.edit_hud");
-		int labelWidth = font.width(label);
+		List<Tool> tools = inWorld() ? List.of(hudTool, menuTool) : List.of(menuTool);
 		int room = x - left - 12;
+		int spare = room - (tools.size() - 1) * (size + 5);
+		int labelWidth = font.width(tools.getFirst().label()) + 28;
 		int collapsedTabs = Tab.values().length * (TAB_ICON + 1) + font.width(tab.label()) + 7;
-		boolean labelsNeedTheRoom = labelledTabsWidth() <= room - size - 2 && labelledTabsWidth() > room - labelWidth - 28;
-		boolean wide = !labelsNeedTheRoom && room - collapsedTabs >= labelWidth + 28;
-		int buttonWidth = wide ? labelWidth + 28 : size + 2;
-		x -= buttonWidth + 3;
-		boolean editHover = ui.interactive(x, y, buttonWidth, size, UiContext.Handler.onClick(this::openHudEditor));
-		float e = ui.animate("nav.hud", editHover ? 1f : 0f, 16f);
-		Draw.slab(g, x, y, buttonWidth, size, Colors.lerp(Theme.surface(), Theme.surfaceHover(), e), ui.pressed(x, y, buttonWidth, size));
-		HUD_EDITOR_ICON.draw(g, x + (wide ? 4 : 2), y + 1);
-		if (wide) {
-			Draw.text(g, font, label, x + 23, y + 5, Theme.text());
-		} else if (editHover) {
-			ui.tooltip(label);
+		boolean labelsNeedTheRoom = inWorld() && labelledTabsWidth() <= spare - size - 2 && labelledTabsWidth() > spare - labelWidth;
+		boolean wide = !labelsNeedTheRoom && spare - collapsedTabs >= labelWidth;
+		for (Tool tool : tools) {
+			boolean labelled = wide && (tool == tools.getFirst() || room - labelWidth - 3 - labelledTabsWidth() >= font.width(tool.label()) + 28);
+			x = drawTool(ui, tool, x, y, size, labelled);
+		}
+		return x;
+	}
+
+	private int drawTool(UiContext ui, Tool tool, int right, int y, int size, boolean labelled) {
+		var g = ui.g();
+		int w = labelled ? font.width(tool.label()) + 28 : size + 2;
+		int x = right - w - 3;
+		boolean hover = ui.interactive(x, y, w, size, UiContext.Handler.onClick(tool.action()));
+		float t = ui.animate("nav." + tool.id(), hover ? 1f : 0f, 16f);
+		Draw.slab(g, x, y, w, size, Colors.lerp(Theme.surface(), Theme.surfaceHover(), t), ui.pressed(x, y, w, size));
+		tool.icon().draw(g, x + (labelled ? 4 : 2), y + 1);
+		if (labelled) {
+			Draw.text(g, font, tool.label(), x + 23, y + 5, Theme.text());
+		} else if (hover) {
+			ui.tooltip(tool.label());
 		}
 		return x;
 	}

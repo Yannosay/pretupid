@@ -10,6 +10,8 @@ public final class HudPosition {
 		END
 	}
 
+	private static final int MAX_OFFSET = 16_384;
+
 	private final Anchor defaultAnchorX;
 	private final Anchor defaultAnchorY;
 	private final int defaultOffsetX;
@@ -65,7 +67,8 @@ public final class HudPosition {
 	}
 
 	private static int clamp(int start, int room, int margin) {
-		return Math.clamp(start, margin, Math.max(margin, room - margin));
+		int end = room - margin;
+		return Math.clamp(start, Math.min(margin, end), Math.max(margin, end));
 	}
 
 	public void place(int x, int y, int width, int height, int screenWidth, int screenHeight) {
@@ -108,10 +111,10 @@ public final class HudPosition {
 		anchorX = parse(object.get("anchorX"), anchorX);
 		anchorY = parse(object.get("anchorY"), anchorY);
 		if (object.has("offsetX") && object.get("offsetX").isJsonPrimitive()) {
-			offsetX = Math.clamp(object.get("offsetX").getAsInt(), -4096, 4096);
+			offsetX = Math.clamp(object.get("offsetX").getAsInt(), -MAX_OFFSET, MAX_OFFSET);
 		}
 		if (object.has("offsetY") && object.get("offsetY").isJsonPrimitive()) {
-			offsetY = Math.clamp(object.get("offsetY").getAsInt(), -4096, 4096);
+			offsetY = Math.clamp(object.get("offsetY").getAsInt(), -MAX_OFFSET, MAX_OFFSET);
 		}
 	}
 

@@ -59,6 +59,7 @@ import net.pretupid.client.module.hud.LightLevelHud;
 import net.pretupid.client.module.hud.LookAtHud;
 import net.pretupid.client.module.hud.MemoryHud;
 import net.pretupid.client.module.hud.PingHud;
+import net.pretupid.client.module.hud.PlayersHud;
 import net.pretupid.client.module.hud.PotionHud;
 import net.pretupid.client.module.hud.ReachHud;
 import net.pretupid.client.module.hud.SaturationHud;
@@ -239,6 +240,7 @@ public final class PretupidClient implements ClientModInitializer {
 		modules.register(new LightLevelHud());
 		modules.register(new BiomeHud());
 		modules.register(new DayHud());
+		modules.register(new PlayersHud());
 		modules.register(new LookAtHud());
 		modules.register(new TpsHud());
 		modules.register(new ExperienceHud());

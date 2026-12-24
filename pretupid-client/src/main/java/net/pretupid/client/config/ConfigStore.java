@@ -29,6 +29,7 @@ import net.pretupid.client.setting.SettingChangeBus;
 
 public final class ConfigStore {
 	public static final String DEFAULT_PROFILE = "default";
+	private static final String LEGACY_EDIT_BUTTON = "menu_edit_button";
 	private static final Pattern PROFILE_NAME = Pattern.compile("[a-z0-9_-]{1,32}");
 	private static final long SAVE_DELAY_MS = 750L;
 	private static final int FORMAT_VERSION = 1;
@@ -85,15 +86,20 @@ public final class ConfigStore {
 		}
 	}
 
+	private static boolean wantsEditButton(JsonObject root) {
+		JsonElement settings = root.get("settings");
+		JsonElement value = settings != null && settings.isJsonObject() ? settings.getAsJsonObject().get(LEGACY_EDIT_BUTTON) : null;
+		return value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean() || value.getAsBoolean();
+	}
+
 	private void readClient(JsonObject root) {
 		if (root.has("settings") && root.get("settings").isJsonObject()) {
 			JsonObject settings = root.getAsJsonObject("settings");
 			clientSettings.load(settings);
 			setupPending = settings.has(clientSettings.setupDone.id()) && !clientSettings.setupDone.enabled();
 		}
-		if (root.has("mainMenu") && root.get("mainMenu").isJsonObject()) {
-			menuLayout.load(root.getAsJsonObject("mainMenu"));
-		}
+		boolean hasMenu = root.has("mainMenu") && root.get("mainMenu").isJsonObject();
+		menuLayout.load(hasMenu ? root.getAsJsonObject("mainMenu") : new JsonObject(), wantsEditButton(root));
 		favorites.clear();
 		if (root.has("favorites") && root.get("favorites").isJsonArray()) {
 			for (JsonElement element : root.getAsJsonArray("favorites")) {

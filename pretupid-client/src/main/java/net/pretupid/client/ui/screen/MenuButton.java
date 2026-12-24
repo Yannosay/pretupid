@@ -4,11 +4,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
+import net.pretupid.client.PretupidClient;
 import net.pretupid.client.menu.MenuAction;
 import net.pretupid.client.menu.MenuElement;
 import net.pretupid.client.menu.MenuPainter;
 import net.pretupid.client.platform.Gfx;
 import net.pretupid.client.platform.PlatformButton;
+import net.pretupid.client.ui.Draw;
 
 final class MenuButton extends PlatformButton {
 	private final MenuElement element;
@@ -23,7 +25,7 @@ final class MenuButton extends PlatformButton {
 	}
 
 	private MenuButton(MenuElement element, AbstractWidget vanilla, MenuPainter.Bounds bounds, MenuPainter.Bounds area, OnPress onPress) {
-		super(area.x(), area.y(), area.width(), area.height(), element.buttonLabel(), onPress);
+		super(area.x(), area.y(), area.width(), area.height(), label(element), onPress);
 		this.offsetX = bounds.x() - area.x();
 		this.offsetY = bounds.y() - area.y();
 		this.innerWidth = bounds.width();
@@ -34,6 +36,10 @@ final class MenuButton extends PlatformButton {
 			setTooltip(Tooltip.create(Component.literal(element.target.get())));
 		}
 		refresh();
+	}
+
+	private static Component label(MenuElement element) {
+		return element.type() == MenuElement.Type.BUTTON ? element.buttonLabel() : element.action.get().label();
 	}
 
 	void refresh() {
@@ -52,7 +58,17 @@ final class MenuButton extends PlatformButton {
 	@Override
 	protected void drawContents(Gfx graphics, int mouseX, int mouseY, float partialTick) {
 		MenuPainter.Bounds inner = inner();
-		boolean hovered = isHovered() && inner.contains(mouseX + 0.5, mouseY + 0.5, element.turn());
-		MenuPainter.button(graphics, Minecraft.getInstance().font, element, inner.x(), inner.y(), inner.width(), inner.height(), hovered || isFocused(), active, alpha);
+		if (element.type() != MenuElement.Type.BUTTON) {
+			if (isFocused()) {
+				graphics.pose().pushMatrix();
+				MenuPainter.turn(graphics, element.turn(), inner.centerX(), inner.centerY());
+				Draw.border(graphics, inner.x() - 1, inner.y() - 1, inner.width() + 2, inner.height() + 2, 0xFFFFFFFF);
+				graphics.pose().popMatrix();
+			}
+			return;
+		}
+		boolean animated = PretupidClient.get().settings().animations.enabled();
+		element.updateHover(active && isHovered() && inner.contains(mouseX + 0.5, mouseY + 0.5, element.turn()), animated);
+		MenuPainter.button(graphics, Minecraft.getInstance().font, element, inner, isFocused(), active, alpha, animated);
 	}
 }

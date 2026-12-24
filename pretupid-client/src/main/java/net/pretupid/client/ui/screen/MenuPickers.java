@@ -73,7 +73,7 @@ final class MenuPickers {
 		for (MenuElement element : layout.elements()) {
 			MenuPainter.Bounds bounds = MenuPainter.bounds(element, font, VIRTUAL_WIDTH, VIRTUAL_HEIGHT, 3);
 			switch (element.type()) {
-				case BUTTON -> MenuPainter.button(g, font, element, bounds.x(), bounds.y(), bounds.width(), bounds.height(), false, true, 1f);
+				case BUTTON -> MenuPainter.button(g, font, element, bounds, false, true, 1f, animated);
 				case ICONS -> {
 					for (int i = 0; i < 3; i++) {
 						int offset = i * (MenuPainter.ICON_SIZE + MenuPainter.ICON_GAP);
@@ -129,7 +129,7 @@ final class MenuPickers {
 					continue;
 				}
 				presetCard(ui, entry, cx, cy, false, () -> {
-					editor.applyLayout(entry.preset().layout());
+					editor.applyPreset(entry.preset());
 					editor.closePopup();
 				});
 			}
@@ -143,7 +143,7 @@ final class MenuPickers {
 			});
 			Widgets.button(ui, "menu_presets.paste", x + 12 + half, footerY, half, 18, Component.translatable("pretupid.menu_editor.paste_code"), Widgets.ButtonStyle.SECONDARY, () -> {
 				Optional<JsonObject> parsed = MenuLayout.parseCode(Minecraft.getInstance().keyboardHandler.getClipboard());
-				parsed.ifPresent(editor::applyLayout);
+				parsed.ifPresent(editor::applyShared);
 				editor.show(Component.translatable(parsed.isPresent() ? "pretupid.menu_editor.code_applied" : "pretupid.menu_editor.code_invalid"), parsed.isEmpty());
 				editor.closePopup();
 			});
@@ -231,7 +231,18 @@ final class MenuPickers {
 			}
 			column("elements", items(MenuElement.Type.BUTTON, MenuElement.Type.TEXT, MenuElement.Type.IMAGE, MenuElement.Type.SPRITE, MenuElement.Type.BOX));
 			column("logos", logos);
-			column("extras", items(MenuElement.Type.SPLASH, MenuElement.Type.VERSION, MenuElement.Type.ICONS, MenuElement.Type.ACCOUNT, MenuElement.Type.NEWS));
+			List<Item> extras = items(MenuElement.Type.SPLASH, MenuElement.Type.VERSION, MenuElement.Type.ICONS, MenuElement.Type.ACCOUNT, MenuElement.Type.NEWS);
+			extras.addFirst(new Item(Component.translatable("pretupid.menu_editor.open"), editor.layout().createEditButton()));
+			extras.add(text("clock", "{time}"));
+			extras.add(text("greeting", "{greeting}, {player}!"));
+			column("extras", extras);
+		}
+
+		private static Item text(String id, String content) {
+			MenuElement element = new MenuElement(MenuElement.Type.TEXT);
+			element.text.set(content);
+			element.scale.set(2.0);
+			return new Item(Component.translatable("pretupid.menu_editor.add_" + id), element);
 		}
 
 		private List<Item> items(MenuElement.Type... types) {

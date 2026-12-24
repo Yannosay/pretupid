@@ -19,6 +19,7 @@ public final class Widgets {
 	public static final int CONTROL_WIDTH = 118;
 	private static final int SLIDER_SEGMENT = 5;
 	private static final Map<TextSetting, TextInput> TEXT_INPUTS = new WeakHashMap<>();
+	private static final Map<NumberSetting, NumberField> NUMBER_FIELDS = new WeakHashMap<>();
 	private static final Map<String, Long> HOVER_START = new java.util.HashMap<>();
 	private static final long MARQUEE_HOLD_MS = 1800L;
 	private static final float MARQUEE_SPEED = 24f;
@@ -322,10 +323,9 @@ public final class Widgets {
 			case BooleanSetting bool -> toggle(ui, id, x + w - 26, y + 6, bool.enabled(), bool::toggle);
 			case NumberSetting number -> {
 				String value = number.format();
-				int valueWidth = ui.font().width(value);
-				int sliderWidth = controlWidth - valueWidth - 6;
-				slider(ui, id, controlX, cy + 1, sliderWidth, number);
-				Draw.text(ui.g(), ui.font(), value, controlX + controlWidth - valueWidth, y + 7, Theme.textMuted());
+				int valueWidth = Math.clamp(ui.font().width(value) + 11, 30, controlWidth / 2 + 6);
+				slider(ui, id, controlX, cy + 1, controlWidth - valueWidth - 4, number);
+				NUMBER_FIELDS.computeIfAbsent(number, key -> new NumberField()).draw(ui, controlX + controlWidth - valueWidth, cy, valueWidth, 14, value, number::set);
 			}
 			case ColorSetting color -> colorSwatch(ui, screen, id, controlX, cy, controlWidth, color);
 			case EnumSetting<?> choice -> cycler(ui, id, controlX, cy, controlWidth, choice);

@@ -5,9 +5,17 @@ import com.mojang.blaze3d.platform.InputConstants;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.Deque;
+import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.function.ToIntFunction;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.input.CharacterEvent;
@@ -23,12 +31,14 @@ import net.pretupid.client.menu.MenuImages;
 import net.pretupid.client.menu.MenuLayout;
 import net.pretupid.client.menu.MenuPainter;
 import net.pretupid.client.menu.MenuPanels;
+import net.pretupid.client.menu.MenuPresets;
 import net.pretupid.client.menu.MenuSprites;
 import net.pretupid.client.platform.Gfx;
 import net.pretupid.client.platform.Platform;
 import net.pretupid.client.setting.Setting;
 import net.pretupid.client.setting.TextSetting;
 import net.pretupid.client.ui.Draw;
+import net.pretupid.client.ui.NumberField;
 import net.pretupid.client.ui.PretupidScreen;
 import net.pretupid.client.ui.ScrollState;
 import net.pretupid.client.ui.Theme;
@@ -52,6 +62,8 @@ public final class MenuEditorScreen extends PretupidScreen {
 	private static final int PANEL_CLEARANCE = 15;
 	private static final int HEADER_HEIGHT = 22;
 	private static final int FOOTER_HEIGHT = 43;
+	private static final int TOOL_ROW = 20;
+	private static final int MARQUEE_START = 3;
 	private static final int MAX_HISTORY = 100;
 	private static final long TYPING_GROUP_MS = 700L;
 	private static final long STATUS_MS = 3500L;
@@ -64,10 +76,19 @@ public final class MenuEditorScreen extends PretupidScreen {
 	private final Deque<String> redo = new ArrayDeque<>();
 	private final List<int[]> guides = new ArrayList<>();
 	private final ScrollState scroll = new ScrollState();
+	private final NumberField fieldX = new NumberField();
+	private final NumberField fieldY = new NumberField();
 	private String recorded = layout.toJson().toString();
 	private long lastTyped;
+	private final List<MenuElement> selection = new ArrayList<>();
+	private final Map<MenuElement, MenuPainter.Bounds> grabbed = new LinkedHashMap<>();
+	private List<MenuElement> marqueeBase = List.of();
+	private double[] marqueeFrom;
+	private double[] marqueeTo;
 	private MenuElement selected;
 	private MenuElement dragging;
+	private MenuElement pointed;
+	private MenuElement pointing;
 	private MenuElement shaping;
 	private MenuElement fitting;
 	private Component measure;
@@ -100,6 +121,10 @@ public final class MenuEditorScreen extends PretupidScreen {
 		MenuPainter.background(graphics, layout.background(), width, height, System.currentTimeMillis(), 1f, animated());
 	}
 
+	private void settle() {
+		FreeCorner.settle(layout, font, width, height);
+	}
+
 	private boolean animated() {
 		return PretupidClient.get().settings().animations.enabled();
 	}
@@ -111,7 +136,11 @@ public final class MenuEditorScreen extends PretupidScreen {
 	@Override
 	protected void drawContent(UiContext ui) {
 		var g = ui.g();
+		settle();
+		pointed = pointing;
+		pointing = null;
 		fitImage();
+		ui.hit(0, 0, width, height, new Backdrop());
 		for (MenuElement element : List.copyOf(layout.elements())) {
 			if (element.type() != MenuElement.Type.BUTTON) {
 				drawElement(ui, element);
@@ -124,6 +153,15 @@ public final class MenuEditorScreen extends PretupidScreen {
 		}
 		if (selected != null) {
 			drawSelection(ui, selected);
+		}
+		for (MenuElement element : selection) {
+			outline(g, element, bounds(element));
+		}
+		if (marqueeTo != null) {
+			MenuPainter.Bounds area = marquee();
+			Draw.rect(g, area.x(), area.y(), area.width(), area.height(), Theme.accent(40));
+			Draw.border(g, area.x(), area.y(), area.width(), area.height(), Theme.accent());
+			return;
 		}
 		for (int[] guide : guides) {
 			if (guide[0] == 0) {
@@ -139,6 +177,8 @@ public final class MenuEditorScreen extends PretupidScreen {
 		g.nextStratum();
 		if (selected != null || editingBackground) {
 			drawInspector(ui);
+		} else if (!selection.isEmpty()) {
+			drawSelectionTools(ui);
 		}
 		drawToolbar(ui);
 		drawStatus(ui);
@@ -147,12 +187,13 @@ public final class MenuEditorScreen extends PretupidScreen {
 	private void drawElement(UiContext ui, MenuElement element) {
 		var g = ui.g();
 		MenuPainter.Bounds bounds = bounds(element);
+		element.updateHover(element == pointed && dragging == null && shaping == null, animated());
 		if (element.type() == MenuElement.Type.BUTTON) {
-			MenuPainter.button(g, font, element, bounds.x(), bounds.y(), bounds.width(), bounds.height(), false, true, 1f);
+			MenuPainter.button(g, font, element, bounds, false, true, 1f, animated());
 		} else if (element.type() == MenuElement.Type.ICONS) {
 			drawIcons(g, element, bounds);
 		} else {
-			MenuPainter.element(g, font, element, bounds, System.currentTimeMillis(), 1f, animated() && element != dragging && element != shaping);
+			MenuPainter.element(g, font, element, bounds, System.currentTimeMillis(), 1f, animated() && element != shaping && (dragging == null || !grabbed.containsKey(element)));
 		}
 		if (element.type() == MenuElement.Type.NEWS) {
 			MenuPainter.fakeButton(g, font, Component.translatable("pretupid.title.read_news"), bounds.x() + MenuPanels.PADDING, bounds.y() + MenuPanels.NEWS_BODY,
@@ -163,53 +204,279 @@ public final class MenuEditorScreen extends PretupidScreen {
 		}
 		float turn = element.turn();
 		MenuPainter.Bounds area = bounds.envelope(turn);
-		boolean hover = ui.interactive(area.x(), area.y(), area.width(), area.height(), (x, y) -> bounds.contains(x, y, turn), new UiContext.Handler() {
-			@Override
-			public boolean click(double mouseX, double mouseY, int button) {
-				if (button == 2) {
-					return false;
-				}
-				select(element);
-				if (button == 0) {
-					dragging = element;
-					grabX = mouseX - bounds.x();
-					grabY = mouseY - bounds.y();
-				} else {
-					openContext(element, mouseX, mouseY);
-				}
-				return true;
-			}
-
-			@Override
-			public void drag(double mouseX, double mouseY) {
-				if (dragging == element) {
-					move(element, mouseX - grabX, mouseY - grabY);
-				}
-			}
-
-			@Override
-			public void release(double mouseX, double mouseY) {
-				dragging = null;
-				guides.clear();
-			}
-
-			@Override
-			public boolean clickSound() {
-				return false;
-			}
-		});
+		boolean hover = ui.interactive(area.x(), area.y(), area.width(), area.height(), (x, y) -> bounds.contains(x, y, turn), new ElementHandler(element));
 		if (hover) {
-			ui.setCursor(Gfx.Cursor.RESIZE_ALL);
+			pointing = element;
+			if (!element.locked.enabled()) {
+				ui.setCursor(Gfx.Cursor.RESIZE_ALL);
+			}
 		}
 		g.pose().pushMatrix();
 		MenuPainter.turn(g, turn, bounds.centerX(), bounds.centerY());
 		if (element.image != null && usesImage(element)) {
 			drawMissingImage(g, element, bounds);
 		}
-		if (hover && element != selected) {
+		if (hover && !chosen().contains(element)) {
 			Draw.border(g, bounds.x() - 1, bounds.y() - 1, bounds.width() + 2, bounds.height() + 2, Theme.accent(150));
 		}
 		g.pose().popMatrix();
+	}
+
+	private final class ElementHandler implements UiContext.Handler {
+		private final MenuElement element;
+		private double pressedX;
+		private double pressedY;
+		private boolean chosenBefore;
+		private boolean moved;
+
+		ElementHandler(MenuElement element) {
+			this.element = element;
+		}
+
+		@Override
+		public boolean click(double mouseX, double mouseY, int button) {
+			if (button == 2) {
+				return false;
+			}
+			chosenBefore = chosen().contains(element);
+			if (button == 0 && shiftDown()) {
+				toggle(element);
+				return true;
+			}
+			if (!chosenBefore) {
+				choose(layout.members(element));
+			}
+			if (button != 0) {
+				openContext(mouseX, mouseY);
+			} else if (element.locked.enabled()) {
+				startMarquee(mouseX, mouseY, List.of());
+			} else {
+				pressedX = mouseX;
+				pressedY = mouseY;
+				dragging = element;
+				grabbed.clear();
+				grabbed.putAll(movable());
+				MenuPainter.Bounds area = union(grabbed.keySet());
+				grabX = mouseX - area.x();
+				grabY = mouseY - area.y();
+			}
+			return true;
+		}
+
+		@Override
+		public void drag(double mouseX, double mouseY) {
+			if (marqueeFrom != null) {
+				dragMarquee(mouseX, mouseY);
+			} else if (dragging == element) {
+				moved |= Math.abs(mouseX - pressedX) >= 1 || Math.abs(mouseY - pressedY) >= 1;
+				move(mouseX - grabX, mouseY - grabY);
+			}
+		}
+
+		@Override
+		public void release(double mouseX, double mouseY) {
+			endMarquee();
+			guides.clear();
+			grabbed.clear();
+			if (dragging == null) {
+				return;
+			}
+			dragging = null;
+			if (moved || !chosenBefore || selection.isEmpty()) {
+				return;
+			}
+			List<MenuElement> members = layout.members(element);
+			choose(members.equals(selection) ? List.of(element) : members);
+		}
+
+		@Override
+		public boolean clickSound() {
+			return false;
+		}
+	}
+
+	private final class Backdrop implements UiContext.Handler {
+		@Override
+		public boolean click(double mouseX, double mouseY, int button) {
+			boolean adding = button == 0 && shiftDown() && !editingBackground;
+			if (!adding) {
+				closeInspector();
+			}
+			if (button == 1) {
+				openContext(mouseX, mouseY);
+				return true;
+			}
+			if (button == 0) {
+				startMarquee(mouseX, mouseY, chosen());
+			}
+			return button == 0;
+		}
+
+		@Override
+		public void drag(double mouseX, double mouseY) {
+			dragMarquee(mouseX, mouseY);
+		}
+
+		@Override
+		public void release(double mouseX, double mouseY) {
+			endMarquee();
+		}
+
+		@Override
+		public boolean pointer() {
+			return false;
+		}
+
+		@Override
+		public boolean clickSound() {
+			return false;
+		}
+	}
+
+	private void startMarquee(double x, double y, List<MenuElement> base) {
+		marqueeFrom = new double[] {x, y};
+		marqueeTo = null;
+		marqueeBase = base;
+	}
+
+	private void dragMarquee(double x, double y) {
+		if (marqueeFrom == null || marqueeTo == null && Math.abs(x - marqueeFrom[0]) < MARQUEE_START && Math.abs(y - marqueeFrom[1]) < MARQUEE_START) {
+			return;
+		}
+		marqueeTo = new double[] {x, y};
+		MenuPainter.Bounds area = marquee();
+		Set<MenuElement> found = new HashSet<>(marqueeBase);
+		for (MenuElement element : layout.elements()) {
+			MenuPainter.Bounds bounds = bounds(element).envelope(element.turn());
+			if (!element.locked.enabled() && bounds.x() < area.right() && bounds.right() > area.x() && bounds.y() < area.bottom() && bounds.bottom() > area.y()) {
+				found.addAll(layout.members(element));
+			}
+		}
+		choose(found);
+	}
+
+	private void endMarquee() {
+		marqueeFrom = null;
+		marqueeTo = null;
+	}
+
+	private MenuPainter.Bounds marquee() {
+		int left = (int) Math.floor(Math.min(marqueeFrom[0], marqueeTo[0]));
+		int top = (int) Math.floor(Math.min(marqueeFrom[1], marqueeTo[1]));
+		return new MenuPainter.Bounds(left, top, (int) Math.ceil(Math.max(marqueeFrom[0], marqueeTo[0])) - left + 1, (int) Math.ceil(Math.max(marqueeFrom[1], marqueeTo[1])) - top + 1);
+	}
+
+	private List<MenuElement> chosen() {
+		return selected != null ? List.of(selected) : List.copyOf(selection);
+	}
+
+	private void choose(Collection<MenuElement> elements) {
+		List<MenuElement> next = layout.elements().stream().filter(elements::contains).toList();
+		if (editingBackground || !next.equals(chosen())) {
+			scroll.reset();
+		}
+		editingBackground = false;
+		selected = next.size() == 1 ? next.getFirst() : null;
+		selection.clear();
+		if (next.size() > 1) {
+			selection.addAll(next);
+		}
+	}
+
+	private void toggle(MenuElement element) {
+		Set<MenuElement> next = new HashSet<>(chosen());
+		List<MenuElement> members = layout.members(element);
+		if (next.contains(element)) {
+			members.forEach(next::remove);
+		} else {
+			next.addAll(members);
+		}
+		choose(next);
+	}
+
+	private Map<MenuElement, MenuPainter.Bounds> movable() {
+		Map<MenuElement, MenuPainter.Bounds> result = new LinkedHashMap<>();
+		chosen().stream().filter(element -> !element.locked.enabled()).forEach(element -> result.put(element, bounds(element)));
+		return result;
+	}
+
+	private MenuPainter.Bounds union(Collection<MenuElement> elements) {
+		List<MenuPainter.Bounds> areas = elements.stream().map(element -> bounds(element).envelope(element.turn())).toList();
+		int left = areas.stream().mapToInt(MenuPainter.Bounds::x).min().orElse(0);
+		int top = areas.stream().mapToInt(MenuPainter.Bounds::y).min().orElse(0);
+		return new MenuPainter.Bounds(left, top, areas.stream().mapToInt(MenuPainter.Bounds::right).max().orElse(0) - left, areas.stream().mapToInt(MenuPainter.Bounds::bottom).max().orElse(0) - top);
+	}
+
+	private void shift(Map<MenuElement, MenuPainter.Bounds> starts, int dx, int dy) {
+		starts.forEach((element, start) -> place(element, start.x() + dx, start.y() + dy));
+		int reachX = dx;
+		int reachY = dy;
+		for (Map.Entry<MenuElement, MenuPainter.Bounds> entry : starts.entrySet()) {
+			MenuPainter.Bounds now = bounds(entry.getKey());
+			reachX = closer(reachX, now.x() - entry.getValue().x());
+			reachY = closer(reachY, now.y() - entry.getValue().y());
+		}
+		if (reachX != dx || reachY != dy) {
+			int x = reachX;
+			int y = reachY;
+			starts.forEach((element, start) -> place(element, start.x() + x, start.y() + y));
+		}
+	}
+
+	private static int closer(int wanted, int reached) {
+		return Math.abs(reached) < Math.abs(wanted) ? reached : wanted;
+	}
+
+	private void align(boolean horizontal, double at) {
+		Map<MenuElement, MenuPainter.Bounds> elements = movable();
+		MenuPainter.Bounds area = union(chosen());
+		elements.forEach((element, bounds) -> {
+			MenuPainter.Bounds box = bounds.envelope(element.turn());
+			double x = area.x() + (area.width() - box.width()) * at + bounds.x() - box.x();
+			double y = area.y() + (area.height() - box.height()) * at + bounds.y() - box.y();
+			place(element, horizontal ? x : bounds.x(), horizontal ? bounds.y() : y);
+		});
+	}
+
+	private void space(boolean horizontal) {
+		ToIntFunction<MenuPainter.Bounds> start = horizontal ? MenuPainter.Bounds::x : MenuPainter.Bounds::y;
+		ToIntFunction<MenuPainter.Bounds> size = horizontal ? MenuPainter.Bounds::width : MenuPainter.Bounds::height;
+		Map<MenuElement, MenuPainter.Bounds> elements = movable();
+		if (elements.size() < 3) {
+			return;
+		}
+		MenuPainter.Bounds area = union(elements.keySet());
+		Map<MenuElement, MenuPainter.Bounds> boxes = new LinkedHashMap<>();
+		elements.forEach((element, bounds) -> boxes.put(element, bounds.envelope(element.turn())));
+		double gap = (size.applyAsInt(area) - boxes.values().stream().mapToInt(size).sum()) / (elements.size() - 1.0);
+		double at = start.applyAsInt(area);
+		for (MenuElement element : boxes.keySet().stream().sorted(Comparator.comparingDouble(key -> start.applyAsInt(boxes.get(key)) + size.applyAsInt(boxes.get(key)) / 2.0)).toList()) {
+			MenuPainter.Bounds bounds = elements.get(element);
+			double moved = at + start.applyAsInt(bounds) - start.applyAsInt(boxes.get(element));
+			place(element, horizontal ? moved : bounds.x(), horizontal ? bounds.y() : moved);
+			at += size.applyAsInt(boxes.get(element)) + gap;
+		}
+	}
+
+	private boolean oneGroup() {
+		return !selection.isEmpty() && layout.members(selection.getFirst()).equals(selection);
+	}
+
+	private boolean anyGroup() {
+		return chosen().stream().anyMatch(element -> !element.group.get().isEmpty());
+	}
+
+	private void group() {
+		if (selection.size() > 1) {
+			layout.group(List.copyOf(selection));
+		}
+	}
+
+	private void ungroup() {
+		Set<MenuElement> members = new HashSet<>();
+		chosen().forEach(element -> members.addAll(layout.members(element)));
+		members.forEach(element -> element.group.set(""));
+		choose(members);
 	}
 
 	private static boolean usesImage(MenuElement element) {
@@ -299,16 +566,19 @@ public final class MenuEditorScreen extends PretupidScreen {
 		}
 	}
 
-	private void drawSelection(UiContext ui, MenuElement element) {
-		var g = ui.g();
-		MenuPainter.Bounds bounds = bounds(element);
-		float turn = element.turn();
+	private static void outline(Gfx g, MenuElement element, MenuPainter.Bounds bounds) {
 		g.pose().pushMatrix();
-		MenuPainter.turn(g, turn, bounds.centerX(), bounds.centerY());
+		MenuPainter.turn(g, element.turn(), bounds.centerX(), bounds.centerY());
 		Draw.border(g, bounds.x() - 1, bounds.y() - 1, bounds.width() + 2, bounds.height() + 2, Theme.accent());
 		g.pose().popMatrix();
+	}
+
+	private void drawSelection(UiContext ui, MenuElement element) {
+		MenuPainter.Bounds bounds = bounds(element);
+		float turn = element.turn();
+		outline(ui.g(), element, bounds);
 		MenuElement.Sizing sizing = element.type().sizing();
-		if (sizing == MenuElement.Sizing.FIXED) {
+		if (sizing == MenuElement.Sizing.FIXED || element.locked.enabled()) {
 			return;
 		}
 		if (element.type().turns()) {
@@ -515,21 +785,23 @@ public final class MenuEditorScreen extends PretupidScreen {
 		return Platform.isKeyDown(InputConstants.KEY_LSHIFT) || Platform.isKeyDown(InputConstants.KEY_RSHIFT);
 	}
 
-	private void select(MenuElement element) {
-		if (selected != element || editingBackground) {
-			scroll.reset();
+	private void move(double rawX, double rawY) {
+		if (grabbed.isEmpty()) {
+			return;
 		}
-		selected = element;
-		editingBackground = false;
-	}
-
-	private void move(MenuElement element, double rawX, double rawY) {
-		MenuPainter.Bounds current = bounds(element);
-		float turn = element.turn();
-		int marginX = current.marginX(turn);
-		int marginY = current.marginY(turn);
-		int[] snapX = snap((int) Math.round(rawX) - marginX, current.width() + 2 * marginX, width, true, element);
-		int[] snapY = snap((int) Math.round(rawY) - marginY, current.height() + 2 * marginY, height, false, element);
+		int left = Integer.MAX_VALUE;
+		int top = Integer.MAX_VALUE;
+		int right = Integer.MIN_VALUE;
+		int bottom = Integer.MIN_VALUE;
+		for (Map.Entry<MenuElement, MenuPainter.Bounds> entry : grabbed.entrySet()) {
+			MenuPainter.Bounds box = entry.getValue().envelope(entry.getKey().turn());
+			left = Math.min(left, box.x());
+			top = Math.min(top, box.y());
+			right = Math.max(right, box.right());
+			bottom = Math.max(bottom, box.bottom());
+		}
+		int[] snapX = snap((int) Math.round(rawX), right - left, width, true);
+		int[] snapY = snap((int) Math.round(rawY), bottom - top, height, false);
 		guides.clear();
 		if (snapX[1] >= 0) {
 			guides.add(new int[] {0, snapX[1]});
@@ -537,10 +809,10 @@ public final class MenuEditorScreen extends PretupidScreen {
 		if (snapY[1] >= 0) {
 			guides.add(new int[] {1, snapY[1]});
 		}
-		place(element, snapX[0] + marginX, snapY[0] + marginY);
+		shift(grabbed, snapX[0] - left, snapY[0] - top);
 	}
 
-	private int[] snap(int position, int size, int screenSize, boolean horizontal, MenuElement self) {
+	private int[] snap(int position, int size, int screenSize, boolean horizontal) {
 		int best = position;
 		int guide = -1;
 		int bestDistance = SNAP_DISTANCE;
@@ -549,7 +821,7 @@ public final class MenuEditorScreen extends PretupidScreen {
 		targets.add(new int[] {screenSize - size - EDGE_MARGIN, screenSize - EDGE_MARGIN});
 		targets.add(new int[] {(screenSize - size) / 2, screenSize / 2});
 		for (MenuElement other : layout.elements()) {
-			if (other == self) {
+			if (grabbed.containsKey(other)) {
 				continue;
 			}
 			MenuPainter.Bounds bounds = bounds(other).envelope(other.turn());
@@ -577,12 +849,44 @@ public final class MenuEditorScreen extends PretupidScreen {
 		List<Setting<?>> rows = (editingBackground ? layout.background().settings() : selected.settings()).stream().filter(Setting::isVisible).toList();
 		int room = height - TOOLBAR_HEIGHT - 20;
 		int footer = editingBackground ? 0 : FOOTER_HEIGHT;
-		int listHeight = Math.min(rows.size() * Widgets.ROW_HEIGHT, room - HEADER_HEIGHT - footer - 6);
+		int placementRows = editingBackground ? 0 : resizable(selected) ? 2 : 1;
+		int contentHeight = (rows.size() + placementRows) * Widgets.ROW_HEIGHT;
+		int listHeight = Math.min(contentHeight, room - HEADER_HEIGHT - footer - 6);
 		int h = HEADER_HEIGHT + listHeight + footer + 6;
+		Component title = editingBackground ? Component.translatable("pretupid.menu_editor.background") : selected.type().label();
+		Panel panel = drawPanel(ui, title, h);
+		int x = panel.x();
+		int y = panel.y();
+		int w = panel.w();
+		int listY = y + HEADER_HEIGHT;
+		scroll.begin(ui, "menu_editor.inspector", x + 1, listY, w - 2, listHeight, contentHeight);
+		int rowY = listY - scroll.offset();
+		if (placementRows > 0) {
+			drawPlacement(ui, selected, x + 3, rowY, w - 8);
+			rowY += placementRows * Widgets.ROW_HEIGHT;
+		}
+		for (Setting<?> setting : rows) {
+			if (rowY + Widgets.ROW_HEIGHT > listY && rowY < listY + listHeight) {
+				drawRow(ui, setting, x + 3, rowY, w - 8);
+			}
+			rowY += Widgets.ROW_HEIGHT;
+		}
+		scroll.end(ui, x + 1, listY, w - 2, listHeight);
+		if (!editingBackground) {
+			drawElementTools(ui, panel, y + h - FOOTER_HEIGHT + 1);
+		}
+	}
+
+	private record Panel(int x, int y, int w) {
+	}
+
+	private Panel drawPanel(UiContext ui, Component title, int h) {
+		var g = ui.g();
+		int room = height - TOOLBAR_HEIGHT - 20;
 		int w = Math.min(PANEL_WIDTH, width / 2);
 		boolean left = false;
 		if (!editingBackground) {
-			MenuPainter.Bounds area = bounds(selected).envelope(selected.turn());
+			MenuPainter.Bounds area = union(chosen());
 			left = area.x() > width - area.right();
 			int beside = Math.max(area.x(), width - area.right()) - PANEL_CLEARANCE;
 			w = Math.clamp(beside, Math.min(PANEL_MIN_WIDTH, w), w);
@@ -599,22 +903,80 @@ public final class MenuEditorScreen extends PretupidScreen {
 		if (ui.interactive(x, y, w, HEADER_HEIGHT, new PanelHandle(x, y))) {
 			ui.setCursor(Gfx.Cursor.RESIZE_ALL);
 		}
-		Component title = editingBackground ? Component.translatable("pretupid.menu_editor.background") : selected.type().label();
 		Draw.text(g, font, Draw.ellipsize(font, title, w - 40), x + 8, y + 8, Theme.text());
 		Widgets.iconButton(ui, "menu_editor.close", x + w - 20, y + 4, 15, 15, UiIcon.CLOSE, this::closeInspector);
-		int listY = y + HEADER_HEIGHT;
-		scroll.begin(ui, "menu_editor.inspector", x + 1, listY, w - 2, listHeight, rows.size() * Widgets.ROW_HEIGHT);
-		int rowY = listY - scroll.offset();
-		for (Setting<?> setting : rows) {
-			if (rowY + Widgets.ROW_HEIGHT > listY && rowY < listY + listHeight) {
-				drawRow(ui, setting, x + 3, rowY, w - 8);
-			}
-			rowY += Widgets.ROW_HEIGHT;
+		return new Panel(x, y, w);
+	}
+
+	private void drawSelectionTools(UiContext ui) {
+		boolean grouped = oneGroup();
+		Panel panel = drawPanel(ui, Component.translatable("pretupid.menu_editor.selected", selection.size()), HEADER_HEIGHT + 5 * TOOL_ROW + 4);
+		int y = panel.y() + HEADER_HEIGHT;
+		drawTools(ui, panel, y, new Tool("align_left", () -> align(true, 0)), new Tool("align_center", () -> align(true, 0.5)), new Tool("align_right", () -> align(true, 1)));
+		drawTools(ui, panel, y + TOOL_ROW, new Tool("align_top", () -> align(false, 0)), new Tool("align_middle", () -> align(false, 0.5)), new Tool("align_bottom", () -> align(false, 1)));
+		drawTools(ui, panel, y + 2 * TOOL_ROW, new Tool("space_x", () -> space(true)), new Tool("space_y", () -> space(false)));
+		drawTools(ui, panel, y + 3 * TOOL_ROW, new Tool(grouped ? "ungroup" : "group", grouped ? this::ungroup : this::group), new Tool("paste", () -> paste(null)));
+		drawTools(ui, panel, y + 4 * TOOL_ROW, new Tool("copy", () -> copy(chosen())), new Tool("duplicate", () -> duplicate(chosen())), new Tool("delete", () -> remove(chosen())));
+	}
+
+	private record Tool(String id, Runnable action) {
+	}
+
+	private void drawTools(UiContext ui, Panel panel, int y, Tool... tools) {
+		int gap = 3;
+		int column = (panel.w() - 12 - gap * (tools.length - 1)) / tools.length;
+		for (int i = 0; i < tools.length; i++) {
+			Tool tool = tools[i];
+			Component label = Draw.ellipsize(font, Component.translatable("pretupid.menu_editor." + tool.id()), column - 4);
+			Widgets.button(ui, "menu_editor." + tool.id(), panel.x() + 6 + i * (column + gap), y, column, 17, label,
+				tool.id().equals("delete") ? Widgets.ButtonStyle.DANGER : Widgets.ButtonStyle.SECONDARY, tool.action());
 		}
-		scroll.end(ui, x + 1, listY, w - 2, listHeight);
-		if (!editingBackground) {
-			drawElementTools(ui, x + 6, y + h - FOOTER_HEIGHT + 1, w - 12);
+	}
+
+	private static boolean resizable(MenuElement element) {
+		return element.type().sizing() != MenuElement.Sizing.FIXED;
+	}
+
+	private void drawPlacement(UiContext ui, MenuElement element, int x, int y, int w) {
+		MenuPainter.Bounds bounds = bounds(element);
+		int fieldWidth = Math.min(46, (w - 50) / 2);
+		int fieldsX = x + w - 6 - 2 * fieldWidth - 4;
+		Draw.text(ui.g(), font, Component.translatable("pretupid.menu_editor.position"), x + 6, y + 7, Theme.text());
+		fieldX.draw(ui, fieldsX, y + 4, fieldWidth, 14, Integer.toString(bounds.x()), value -> place(element, value, bounds(element).y()));
+		fieldY.draw(ui, fieldsX + fieldWidth + 4, y + 4, fieldWidth, 14, Integer.toString(bounds.y()), value -> place(element, bounds(element).x(), value));
+		if (resizable(element)) {
+			int rowY = y + Widgets.ROW_HEIGHT;
+			Draw.text(ui.g(), font, Draw.ellipsize(font, Component.literal(bounds.width() + " x " + bounds.height()), w - 2 * fieldWidth - 22), x + 6, rowY + 7, Theme.textMuted());
+			Widgets.button(ui, "menu_editor.reset_size", fieldsX, rowY + 4, 2 * fieldWidth + 4, 14, Component.translatable("pretupid.menu_editor.reset_size"),
+				Widgets.ButtonStyle.SECONDARY, () -> resetSize(element));
 		}
+	}
+
+	private void resetSize(MenuElement element) {
+		MenuPainter.Bounds before = bounds(element);
+		if (element.stretchX != null) {
+			element.stretchX.reset();
+			element.stretchY.reset();
+			element.scale.reset();
+		}
+		if (element.width != null) {
+			element.width.reset();
+		}
+		if (element.height != null) {
+			element.height.reset();
+		}
+		if (element.type() == MenuElement.Type.SPRITE) {
+			MenuSprites.texture(element.sprite.get()).ifPresent(sprite -> element.scale.set(Math.max(sprite.width(), sprite.height()) / (double) MenuPainter.SPRITE_SIZE));
+		} else if (usesImage(element) && element.width != null) {
+			PretupidClient.get().menuImages().storedSize(element.image.get()).ifPresent(size -> {
+				double guiScale = Math.max(1, minecraft.getWindow().getGuiScale());
+				double shown = Math.min(1.0 / guiScale, Math.min(width / (double) size.width(), height / (double) size.height()));
+				element.width.set(size.width() * shown);
+				element.height.set(size.height() * shown);
+			});
+		}
+		MenuPainter.Bounds after = bounds(element);
+		place(element, before.centerX() - after.width() / 2.0, before.centerY() - after.height() / 2.0);
 	}
 
 	private final class PanelHandle implements UiContext.Handler {
@@ -667,6 +1029,7 @@ public final class MenuEditorScreen extends PretupidScreen {
 
 	private void closeInspector() {
 		selected = null;
+		selection.clear();
 		editingBackground = false;
 		panelAt = null;
 	}
@@ -698,111 +1061,139 @@ public final class MenuEditorScreen extends PretupidScreen {
 		};
 	}
 
-	private void drawElementTools(UiContext ui, int x, int y, int w) {
-		MenuElement element = selected;
-		int gap = 3;
-		int column = (w - gap * 2) / 3;
-		int second = x + column + gap;
-		int third = x + (column + gap) * 2;
-		Widgets.button(ui, "menu_editor.copy", x, y, column, 17, Component.translatable("pretupid.menu_editor.copy"), Widgets.ButtonStyle.SECONDARY, () -> copy(element));
-		Widgets.button(ui, "menu_editor.paste", second, y, column, 17, Component.translatable("pretupid.menu_editor.paste"), Widgets.ButtonStyle.SECONDARY, () -> paste(null));
-		if (!element.type().unique()) {
-			Widgets.button(ui, "menu_editor.duplicate", third, y, column, 17, Component.translatable("pretupid.menu_editor.duplicate"), Widgets.ButtonStyle.SECONDARY,
-				() -> duplicate(element));
+	private void drawElementTools(UiContext ui, Panel panel, int y) {
+		Tool copy = new Tool("copy", () -> copy(chosen()));
+		Tool paste = new Tool("paste", () -> paste(null));
+		if (selected.type().unique()) {
+			drawTools(ui, panel, y, copy, paste);
+		} else {
+			drawTools(ui, panel, y, copy, paste, new Tool("duplicate", () -> duplicate(chosen())));
 		}
-		Widgets.button(ui, "menu_editor.back", x, y + 20, column, 17, Component.translatable("pretupid.menu_editor.backward"), Widgets.ButtonStyle.SECONDARY, () -> reorder(element, -1));
-		Widgets.button(ui, "menu_editor.front", second, y + 20, column, 17, Component.translatable("pretupid.menu_editor.forward"), Widgets.ButtonStyle.SECONDARY,
-			() -> reorder(element, 1));
-		Widgets.button(ui, "menu_editor.delete", third, y + 20, column, 17, Component.translatable("pretupid.menu_editor.delete"), Widgets.ButtonStyle.DANGER,
-			() -> remove(element));
+		drawTools(ui, panel, y + TOOL_ROW, new Tool("backward", () -> reorder(chosen(), -1)), new Tool("forward", () -> reorder(chosen(), 1)), new Tool("delete", () -> remove(chosen())));
 	}
 
-	private void openContext(MenuElement element, double mouseX, double mouseY) {
+	private void openContext(double mouseX, double mouseY) {
+		List<MenuElement> elements = chosen();
+		boolean any = !elements.isEmpty();
 		List<MenuPickers.Entry> entries = new ArrayList<>();
-		if (element != null) {
-			entries.add(new MenuPickers.Entry("cut", "Ctrl+X", () -> cut(element)));
-			entries.add(new MenuPickers.Entry("copy", "Ctrl+C", () -> copy(element)));
+		if (any) {
+			entries.add(new MenuPickers.Entry("cut", "Ctrl+X", () -> cut(elements)));
+			entries.add(new MenuPickers.Entry("copy", "Ctrl+C", () -> copy(elements)));
 		}
 		entries.add(new MenuPickers.Entry("paste", "Ctrl+V", () -> paste(new double[] {mouseX, mouseY})));
-		if (element != null) {
-			if (!element.type().unique()) {
-				entries.add(new MenuPickers.Entry("duplicate", "Ctrl+D", () -> duplicate(element)));
+		if (!any) {
+			entries.add(new MenuPickers.Entry("select_all", "Ctrl+A", this::chooseAll));
+		} else {
+			if (elements.stream().anyMatch(element -> !element.type().unique())) {
+				entries.add(new MenuPickers.Entry("duplicate", "Ctrl+D", () -> duplicate(elements)));
 			}
-			entries.add(new MenuPickers.Entry("forward", "", () -> reorder(element, 1)));
-			entries.add(new MenuPickers.Entry("backward", "", () -> reorder(element, -1)));
-			entries.add(new MenuPickers.Entry("center_x", "", () -> center(element, true)));
-			entries.add(new MenuPickers.Entry("center_y", "", () -> center(element, false)));
-			entries.add(new MenuPickers.Entry("delete", "Del", () -> remove(element)));
+			if (elements.size() > 1 && !oneGroup()) {
+				entries.add(new MenuPickers.Entry("group", "Ctrl+G", this::group));
+			}
+			if (anyGroup()) {
+				entries.add(new MenuPickers.Entry("ungroup", "Ctrl+Shift+G", this::ungroup));
+			}
+			entries.add(new MenuPickers.Entry("forward", "", () -> reorder(elements, 1)));
+			entries.add(new MenuPickers.Entry("backward", "", () -> reorder(elements, -1)));
+			entries.add(new MenuPickers.Entry("center_x", "", () -> center(true)));
+			entries.add(new MenuPickers.Entry("center_y", "", () -> center(false)));
+			if (elements.stream().anyMatch(MenuEditorScreen::resizable)) {
+				entries.add(new MenuPickers.Entry("reset_size", "", () -> elements.stream().filter(MenuEditorScreen::resizable).forEach(this::resetSize)));
+			}
+			entries.add(new MenuPickers.Entry("delete", "Del", () -> remove(elements)));
 		}
 		openPopup(new MenuPickers.Context(this, entries, (int) mouseX, (int) mouseY));
 	}
 
-	private void center(MenuElement element, boolean horizontal) {
-		MenuPainter.Bounds bounds = bounds(element);
-		place(element, horizontal ? (width - bounds.width()) / 2.0 : bounds.x(), horizontal ? bounds.y() : (height - bounds.height()) / 2.0);
+	private void chooseAll() {
+		choose(layout.elements().stream().filter(element -> !element.locked.enabled()).toList());
 	}
 
-	private void copy(MenuElement element) {
-		minecraft.keyboardHandler.setClipboard(MenuLayout.elementCode(element));
-		show(Component.translatable("pretupid.menu_editor.copied", element.type().label()), false);
+	private void center(boolean horizontal) {
+		Map<MenuElement, MenuPainter.Bounds> elements = movable();
+		MenuPainter.Bounds area = union(elements.keySet());
+		shift(elements, horizontal ? (width - area.width()) / 2 - area.x() : 0, horizontal ? 0 : (height - area.height()) / 2 - area.y());
 	}
 
-	private void cut(MenuElement element) {
-		copy(element);
-		remove(element);
+	private void copy(List<MenuElement> elements) {
+		minecraft.keyboardHandler.setClipboard(MenuLayout.elementsCode(elements));
+		Component name = elements.size() == 1 ? elements.getFirst().type().label() : Component.translatable("pretupid.menu_editor.count", elements.size());
+		show(Component.translatable("pretupid.menu_editor.copied", name), false);
+	}
+
+	private void cut(List<MenuElement> elements) {
+		copy(elements);
+		remove(elements);
 	}
 
 	private void paste(double[] at) {
 		String clipboard = minecraft.keyboardHandler.getClipboard();
-		MenuElement element = MenuLayout.parseElement(clipboard).orElse(null);
-		if (element == null) {
+		List<MenuElement> elements = MenuLayout.parseElements(clipboard);
+		if (elements.isEmpty()) {
 			Optional<com.google.gson.JsonObject> menu = MenuLayout.parseCode(clipboard);
-			menu.ifPresent(this::applyLayout);
+			menu.ifPresent(this::applyShared);
 			show(Component.translatable(menu.isPresent() ? "pretupid.menu_editor.code_applied" : "pretupid.menu_editor.paste_invalid"), menu.isEmpty());
 			return;
 		}
-		if (element.type().unique() && layout.has(element.type())) {
-			show(Component.translatable("pretupid.menu_editor.only_one", element.type().label()), true);
+		if (!insert(elements)) {
 			return;
 		}
-		if (!insert(element)) {
+		if (at == null) {
+			separate(chosen());
 			return;
 		}
-		MenuPainter.Bounds bounds = bounds(element);
-		if (at != null) {
-			place(element, at[0] - bounds.width() / 2.0, at[1] - bounds.height() / 2.0);
-		} else {
-			separate(element);
-		}
+		Map<MenuElement, MenuPainter.Bounds> starts = starts(chosen());
+		MenuPainter.Bounds area = union(starts.keySet());
+		shift(starts, (int) Math.round(at[0] - area.centerX()), (int) Math.round(at[1] - area.centerY()));
 	}
 
-	private boolean insert(MenuElement element) {
-		if (layout.elements().size() >= MenuLayout.MAX_ELEMENTS) {
+	private Map<MenuElement, MenuPainter.Bounds> starts(List<MenuElement> elements) {
+		Map<MenuElement, MenuPainter.Bounds> starts = new LinkedHashMap<>();
+		elements.forEach(element -> starts.put(element, bounds(element)));
+		return starts;
+	}
+
+	private boolean insert(List<MenuElement> elements) {
+		Set<MenuElement.Type> taken = EnumSet.noneOf(MenuElement.Type.class);
+		List<MenuElement> added = elements.stream().filter(element -> !element.type().unique() || !layout.has(element.type()) && taken.add(element.type())).toList();
+		if (added.isEmpty()) {
+			show(Component.translatable("pretupid.menu_editor.only_one", elements.getFirst().type().label()), true);
+			return false;
+		}
+		if (layout.elements().size() + added.size() > MenuLayout.MAX_ELEMENTS) {
 			show(Component.translatable("pretupid.menu_editor.full"), true);
 			return false;
 		}
-		layout.elements().add(element);
-		select(element);
+		layout.addCopies(added);
+		choose(added);
 		return true;
 	}
 
-	private void separate(MenuElement element) {
+	private void separate(List<MenuElement> elements) {
+		MenuElement first = elements.getFirst();
 		for (int i = 0; i < MenuLayout.MAX_ELEMENTS; i++) {
-			MenuPainter.Bounds bounds = bounds(element);
-			boolean covered = layout.elements().stream().filter(other -> other != element && other.type() == element.type()).map(this::bounds)
+			MenuPainter.Bounds bounds = bounds(first);
+			boolean covered = layout.elements().stream().filter(other -> !elements.contains(other) && other.type() == first.type()).map(this::bounds)
 				.anyMatch(other -> other.x() == bounds.x() && other.y() == bounds.y());
 			if (!covered) {
 				return;
 			}
-			place(element, bounds.x() + PASTE_OFFSET, bounds.y() + PASTE_OFFSET);
-			MenuPainter.Bounds moved = bounds(element);
+			shift(starts(elements), PASTE_OFFSET, PASTE_OFFSET);
+			MenuPainter.Bounds moved = bounds(first);
 			if (moved.x() == bounds.x() && moved.y() == bounds.y()) {
-				place(element, i * PASTE_OFFSET, i * PASTE_OFFSET);
+				shift(starts(elements), i * PASTE_OFFSET - bounds.x(), i * PASTE_OFFSET - bounds.y());
 			}
 		}
 	}
 
-	private void reorder(MenuElement element, int direction) {
+	private void reorder(List<MenuElement> chosen, int direction) {
+		List<MenuElement> order = layout.elements().stream().filter(chosen::contains).toList();
+		for (MenuElement element : direction > 0 ? order.reversed() : order) {
+			reorder(element, chosen, direction);
+		}
+	}
+
+	private void reorder(MenuElement element, List<MenuElement> chosen, int direction) {
 		List<MenuElement> elements = layout.elements();
 		boolean button = element.type() == MenuElement.Type.BUTTON;
 		int from = elements.indexOf(element);
@@ -810,33 +1201,39 @@ public final class MenuEditorScreen extends PretupidScreen {
 		while (to >= 0 && to < elements.size() && (elements.get(to).type() == MenuElement.Type.BUTTON) != button) {
 			to += direction;
 		}
-		if (from >= 0 && to >= 0 && to < elements.size()) {
+		if (from >= 0 && to >= 0 && to < elements.size() && !chosen.contains(elements.get(to))) {
 			elements.remove(from);
 			elements.add(to, element);
 		}
 	}
 
-	private void duplicate(MenuElement element) {
-		if (element.type().unique()) {
-			return;
-		}
-		MenuElement copy = element.copy();
-		if (insert(copy)) {
-			separate(copy);
+	private void duplicate(List<MenuElement> elements) {
+		List<MenuElement> copies = elements.stream().filter(element -> !element.type().unique()).map(MenuElement::copy).toList();
+		if (!copies.isEmpty() && insert(copies)) {
+			separate(chosen());
 		}
 	}
 
-	private void remove(MenuElement element) {
-		layout.elements().remove(element);
+	private void remove(List<MenuElement> elements) {
+		boolean hadEditButton = elements.stream().anyMatch(MenuElement::opensEditor);
+		layout.elements().removeAll(elements);
+		layout.pruneGroups();
 		closeInspector();
+		if (hadEditButton && layout.editButtons().isEmpty()) {
+			show(Component.translatable("pretupid.menu_editor.edit_button_removed", PretupidClient.get().keybinds().openMenu().getTranslatedKeyMessage()), false);
+		}
 	}
 
 	void add(MenuElement element) {
 		closePopup();
-		if (!insert(element)) {
+		if (!insert(List.of(element))) {
 			return;
 		}
-		separate(element);
+		if (element.opensEditor()) {
+			FreeCorner.place(element, layout, font, width, height);
+		} else {
+			separate(List.of(element));
+		}
 		track();
 		if (element.image != null && usesImage(element)) {
 			openPopup(new MenuPickers.Images(this, element.image));
@@ -896,11 +1293,13 @@ public final class MenuEditorScreen extends PretupidScreen {
 		if (from.isEmpty()) {
 			return;
 		}
-		int index = layout.elements().indexOf(selected);
+		List<Integer> chosen = chosen().stream().map(layout.elements()::indexOf).toList();
 		to.push(recorded);
 		recorded = from.pop();
 		layout.apply(JsonParser.parseString(recorded).getAsJsonObject());
-		selected = index >= 0 && index < layout.elements().size() ? layout.elements().get(index) : null;
+		boolean background = editingBackground;
+		choose(chosen.stream().filter(index -> index >= 0 && index < layout.elements().size()).map(layout.elements()::get).toList());
+		editingBackground = background;
 		changed();
 	}
 
@@ -923,9 +1322,16 @@ public final class MenuEditorScreen extends PretupidScreen {
 		PretupidClient.get().config().markDirty();
 	}
 
-	void applyLayout(com.google.gson.JsonObject json) {
+	void applyPreset(MenuPresets.Preset preset) {
 		closeInspector();
-		layout.apply(json);
+		layout.applyPreset(preset);
+		track();
+	}
+
+	void applyShared(com.google.gson.JsonObject json) {
+		closeInspector();
+		layout.applyShared(json);
+		settle();
 		track();
 	}
 
@@ -978,6 +1384,7 @@ public final class MenuEditorScreen extends PretupidScreen {
 		if (hasPopup() || ui.focusedInput() != null) {
 			return false;
 		}
+		List<MenuElement> chosen = chosen();
 		if (event.hasControlDown()) {
 			if (event.key() == InputConstants.KEY_Z) {
 				if (event.hasShiftDown()) {
@@ -996,22 +1403,35 @@ public final class MenuEditorScreen extends PretupidScreen {
 				track();
 				return true;
 			}
-			if (selected != null && event.key() == InputConstants.KEY_D) {
-				duplicate(selected);
+			if (event.key() == InputConstants.KEY_A) {
+				chooseAll();
+				return true;
+			}
+			if (event.key() == InputConstants.KEY_G) {
+				if (event.hasShiftDown()) {
+					ungroup();
+				} else {
+					group();
+				}
 				track();
 				return true;
 			}
-			if (selected != null && event.key() == InputConstants.KEY_C) {
-				copy(selected);
+			if (!chosen.isEmpty() && event.key() == InputConstants.KEY_D) {
+				duplicate(chosen);
+				track();
 				return true;
 			}
-			if (selected != null && event.key() == InputConstants.KEY_X) {
-				cut(selected);
+			if (!chosen.isEmpty() && event.key() == InputConstants.KEY_C) {
+				copy(chosen);
+				return true;
+			}
+			if (!chosen.isEmpty() && event.key() == InputConstants.KEY_X) {
+				cut(chosen);
 				track();
 				return true;
 			}
 		}
-		if (selected == null) {
+		if (chosen.isEmpty()) {
 			return false;
 		}
 		if (event.isEscape()) {
@@ -1019,7 +1439,7 @@ public final class MenuEditorScreen extends PretupidScreen {
 			return true;
 		}
 		if (event.key() == InputConstants.KEY_DELETE || event.key() == InputConstants.KEY_BACKSPACE) {
-			remove(selected);
+			remove(chosen);
 			return true;
 		}
 		int step = event.hasShiftDown() ? 5 : 1;
@@ -1028,19 +1448,8 @@ public final class MenuEditorScreen extends PretupidScreen {
 		if (dx == 0 && dy == 0) {
 			return false;
 		}
-		MenuPainter.Bounds bounds = bounds(selected);
-		place(selected, bounds.x() + dx, bounds.y() + dy);
+		shift(movable(), dx, dy);
 		return true;
-	}
-
-	@Override
-	protected boolean onBackgroundClick(double mouseX, double mouseY, int button) {
-		closeInspector();
-		if (button == 1) {
-			openContext(null, mouseX, mouseY);
-			return true;
-		}
-		return false;
 	}
 
 	@Override
@@ -1073,8 +1482,8 @@ public final class MenuEditorScreen extends PretupidScreen {
 		} else {
 			MenuElement element = new MenuElement(MenuElement.Type.IMAGE);
 			element.image.set(name);
-			if (insert(element)) {
-				separate(element);
+			if (insert(List.of(element))) {
+				separate(List.of(element));
 				fitting = element;
 			}
 		}
