@@ -1,46 +1,43 @@
 <template>
   <div
     class="skin-slot-card"
-    :class="{ 'skin-slot-card--active': active }"
+    :class="{ 'skin-slot-card--active': active, 'skin-slot-card--over': over }"
     draggable="true"
     role="button"
     tabindex="0"
     :aria-pressed="active"
+    :aria-label="slot.name"
     @dragstart="$emit('drag-start', slot)"
-    @dragover.prevent
-    @drop="$emit('drop', slot)"
+    @dragenter.prevent="over = true"
+    @dragover.prevent="over = true"
+    @dragleave="over = false"
+    @drop.prevent="drop"
     @click="$emit('select')"
-    @keydown.enter.prevent="$emit('select')"
-    @keydown.space.prevent="$emit('select')"
+    @keydown.enter.self.prevent="$emit('select')"
+    @keydown.space.self.prevent="$emit('select')"
   >
     <div class="skin-slot-card__preview">
-      <template v-if="texture">
-        <span class="skin-slot-card__face" :style="{ backgroundImage: `url(${texture})` }" />
-        <span class="skin-slot-card__face skin-slot-card__face--hat" :style="{ backgroundImage: `url(${texture})` }" />
-      </template>
-      <span v-else class="skin-slot-card__placeholder">?</span>
-      <span v-if="active" class="skin-slot-card__badge">Active</span>
+      <SkinFigure :texture="texture" :model="slot.model_type" class="skin-slot-card__figure" />
+      <div class="skin-slot-card__actions">
+        <button class="icon-btn icon-btn--small" title="Export PNG" aria-label="Export PNG" @click.stop="$emit('export')">
+          <AppIcon name="download" :size="14" />
+        </button>
+        <button class="icon-btn icon-btn--small skin-slot-card__remove" title="Remove" aria-label="Remove skin" @click.stop="$emit('delete')">
+          <AppIcon name="trash" :size="14" />
+        </button>
+      </div>
     </div>
-
     <div class="skin-slot-card__body">
       <span class="skin-slot-card__name" :title="slot.name">{{ slot.name }}</span>
-      <span class="skin-slot-card__meta">{{ slot.model_type === 'slim' ? 'Slim arms' : 'Classic arms' }}</span>
-    </div>
-
-    <div class="skin-slot-card__actions">
-      <button class="icon-btn icon-btn--small" title="Export PNG" aria-label="Export PNG" @click.stop="$emit('export')">
-        <AppIcon name="download" :size="14" />
-      </button>
-      <button class="icon-btn icon-btn--small skin-slot-card__remove" title="Remove" aria-label="Remove skin" @click.stop="$emit('delete')">
-        <AppIcon name="trash" :size="14" />
-      </button>
+      <span class="skin-slot-card__meta">{{ slot.model_type === 'slim' ? 'Slim' : 'Classic' }}</span>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
+import SkinFigure from '@/components/SkinFigure.vue'
 import type { SkinSlotDto } from '@/types/profile'
 
 const props = defineProps<{
@@ -49,7 +46,7 @@ const props = defineProps<{
   previewUrl: string
 }>()
 
-defineEmits<{
+const emit = defineEmits<{
   (e: 'select'): void
   (e: 'export'): void
   (e: 'delete'): void
@@ -57,26 +54,26 @@ defineEmits<{
   (e: 'drop', slot: SkinSlotDto): void
 }>()
 
+const over = ref(false)
 const texture = computed(() => props.slot.data_url || props.previewUrl)
+
+function drop() {
+  over.value = false
+  emit('drop', props.slot)
+}
 </script>
 
 <style scoped lang="scss">
 .skin-slot-card {
-  --face: 72px;
-  position: relative;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 1rem 0.75rem 0.75rem;
   background-color: var(--bg-tertiary);
-  border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
+  overflow: hidden;
   cursor: pointer;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 
   &:hover {
-    border-color: var(--accent);
+    background-color: var(--surface-hover);
   }
 
   &:focus-visible {
@@ -86,69 +83,58 @@ const texture = computed(() => props.slot.data_url || props.previewUrl)
 }
 
 .skin-slot-card--active {
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.skin-slot-card--over {
+  box-shadow: 0 0 0 2px var(--text-primary);
 }
 
 .skin-slot-card__preview {
   position: relative;
-  width: calc(var(--face) + 16px);
-  height: calc(var(--face) + 16px);
   display: flex;
-  align-items: center;
   justify-content: center;
+  padding: 1rem 0;
   background-color: var(--well-bg);
-  border: 1px solid var(--border-color);
 }
 
-.skin-slot-card__face {
+.skin-slot-card__figure {
+  width: 80px;
+  height: 160px;
+}
+
+.skin-slot-card__actions {
   position: absolute;
-  width: var(--face);
-  height: var(--face);
-  background-repeat: no-repeat;
-  background-size: calc(var(--face) * 8) auto;
-  background-position: calc(var(--face) * -1) calc(var(--face) * -1);
-  image-rendering: pixelated;
-  transition: transform var(--transition-fast);
+  top: 0.4rem;
+  right: 0.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  opacity: 0;
+
+  .skin-slot-card:hover &,
+  .skin-slot-card:focus-within & {
+    opacity: 1;
+  }
 }
 
-.skin-slot-card__face--hat {
-  background-position: calc(var(--face) * -5) calc(var(--face) * -1);
-  transform: scale(1.1);
-}
-
-.skin-slot-card__placeholder {
-  font-size: 1.5rem;
-  color: var(--text-secondary);
-}
-
-.skin-slot-card__badge {
-  position: absolute;
-  bottom: -9px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 0.15rem 0.4rem;
-  font-family: var(--font-ui);
-  font-size: 0.6rem;
-  color: var(--accent-text);
-  background-color: var(--accent);
-  white-space: nowrap;
+.skin-slot-card__remove:hover {
+  color: var(--danger);
 }
 
 .skin-slot-card__body {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.15rem;
-  width: 100%;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
   min-width: 0;
-  margin-top: 0.25rem;
+  padding: 0.6rem 0.75rem;
 }
 
 .skin-slot-card__name {
-  max-width: 100%;
-  font-family: var(--font-ui);
-  font-size: 0.8rem;
+  min-width: 0;
+  font-weight: 600;
+  font-size: 0.9rem;
   color: var(--text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -156,17 +142,8 @@ const texture = computed(() => props.slot.data_url || props.previewUrl)
 }
 
 .skin-slot-card__meta {
-  font-size: 0.78rem;
+  flex-shrink: 0;
+  font-size: 0.8rem;
   color: var(--text-secondary);
-}
-
-.skin-slot-card__actions {
-  display: flex;
-  gap: 0.35rem;
-}
-
-.skin-slot-card__remove:hover {
-  color: var(--danger);
-  border-color: var(--danger);
 }
 </style>

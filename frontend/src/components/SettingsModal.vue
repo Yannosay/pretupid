@@ -219,6 +219,7 @@
 import { computed, ref, watch } from 'vue'
 import { open } from '@tauri-apps/plugin-dialog'
 import { vBackdropClose } from '@ui/backdropClose'
+import { loadBackgroundImage } from '@/composables/useBackgroundImage'
 import RangeSlider from '@ui/RangeSlider.vue'
 import { PAGE_TRANSITIONS } from '@ui/pageTransition'
 import AppIcon, { type IconName } from '@/components/AppIcon.vue'
@@ -314,7 +315,9 @@ async function chooseFont(font: FontChoice) {
 
 async function pickBackground() {
   const path = await pickFile('Images', ['png', 'jpg', 'jpeg', 'webp'])
-  if (path) settingsStore.setBackgroundImage(path)
+  if (!path) return
+  settingsStore.setBackgroundImage(path)
+  await loadBackgroundImage(path, true)
 }
 
 async function chooseBackground(background: Background) {

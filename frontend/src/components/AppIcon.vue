@@ -29,6 +29,7 @@ export type IconName =
   | 'folder'
   | 'plus'
   | 'refresh'
+  | 'turn'
   | 'trash'
   | 'copy'
   | 'download'
@@ -85,6 +86,7 @@ const ICONS: Record<IconName, string[]> = {
   folder: ['M3 6h6l2 2h10v11H3z'],
   plus: ['M12 5v14', 'M5 12h14'],
   refresh: ['M20 12a8 8 0 1 1-2.3-5.7', 'M20 4v5h-5'],
+  turn: ['M4 8h15', 'M15 4l4 4-4 4', 'M20 16H5', 'M9 20l-4-4 4-4'],
   trash: ['M4 7h16', 'M9 7V4h6v3', 'M6 7l1 13h10l1-13'],
   copy: ['M9 9h11v11H9z', 'M5 15H4V4h11v1'],
   download: ['M12 4v11', 'M7 10l5 5 5-5', 'M4 20h16'],

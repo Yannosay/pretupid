@@ -23,8 +23,8 @@ export const PALETTES: { value: Palette; label: string; swatch: [string, string,
 ]
 
 export const NAVIGATIONS: { value: Navigation; label: string }[] = [
-  { value: 'top', label: 'Top bar' },
-  { value: 'side', label: 'Side bar' }
+  { value: 'side', label: 'Side bar' },
+  { value: 'top', label: 'Top bar' }
 ]
 
 export const UI_SCALE = { min: 80, max: 130, step: 5 }
@@ -55,7 +55,8 @@ interface SettingsState {
 
 type AppearanceKey = Exclude<keyof SettingsState, 'globalSettings' | 'version'>
 
-const SETTINGS_VERSION = 2
+const SETTINGS_VERSION = 3
+const PALETTES_VERSION = 2
 const DEFAULT_ACCENT = '#9399f5'
 const FIRST_DESIGN = { palette: 'deepslate', accentColor: '#4a9eff', font: 'minecraft', edgeRadius: 6 }
 
@@ -168,7 +169,7 @@ function defaultSettings(): SettingsState {
     background: 'scenery',
     backgroundImage: null,
     backgroundDim: DEFAULT_BACKGROUND_DIM,
-    navigation: 'top',
+    navigation: 'side',
     hotbar: true,
     setupDone: false,
     globalSettings: defaultGlobalSettings()
@@ -185,9 +186,11 @@ function within(value: unknown, min: number, max: number, fallback: number): num
 
 type StoredSettings = Partial<Record<keyof SettingsState, unknown>>
 
-function upgrade(stored: StoredSettings & { sidebarCompact?: unknown }): StoredSettings {
-  if (typeof stored.version === 'number' && stored.version >= SETTINGS_VERSION) return stored
-  const next: StoredSettings = { ...stored, navigation: stored.sidebarCompact === true ? 'side' : 'top' }
+function upgrade(stored: StoredSettings): StoredSettings {
+  const version = typeof stored.version === 'number' ? stored.version : 0
+  if (version >= SETTINGS_VERSION) return stored
+  const next: StoredSettings = { ...stored, navigation: 'side' }
+  if (version >= PALETTES_VERSION) return next
   for (const key of Object.keys(FIRST_DESIGN) as (keyof typeof FIRST_DESIGN)[]) {
     if (next[key] === FIRST_DESIGN[key]) delete next[key]
   }
