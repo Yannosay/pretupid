@@ -17,7 +17,8 @@
 		"LightmapRenderStateExtractorMixin",
 		"LivingEntityRendererMixin",
 		"PlayerTabOverlayMixin",
-		"ScreenEffectRendererMixin"
+		"ScreenEffectRendererMixin",
+		"TitleScreenDecorMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

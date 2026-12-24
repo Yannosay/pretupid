@@ -127,6 +127,10 @@ public final class ColorSetting extends Setting<ColorSetting.Value> {
 
 	@Override
 	public void fromJson(JsonElement element) {
+		if (element != null && element.isJsonPrimitive()) {
+			set(new Value(Colors.parseHex(element.getAsString(), argb()), false));
+			return;
+		}
 		if (element == null || !element.isJsonObject()) {
 			return;
 		}

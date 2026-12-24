@@ -30,9 +30,14 @@ public final class TitleScreenEnhancer {
 	private static final long STAGGER_MS = 45L;
 	private static final long ENTER_MS = 420L;
 	private static final int SLIDE = 24;
+	private static final int EDIT_MARGIN = 6;
+	private static final int EDIT_BOTTOM = 14;
 
 	private final List<Entry> entries = new ArrayList<>();
 	private final TitleScreenPanels panels = new TitleScreenPanels();
+	private final TitleMenu menu = new TitleMenu();
+	private boolean custom;
+	private Button editButton;
 	private long animationStart;
 	private long lastInit;
 	private Button newsButton;
@@ -49,16 +54,24 @@ public final class TitleScreenEnhancer {
 				return;
 			}
 			PretupidClient client = PretupidClient.get();
-			panels.init(screen, Platform.widgets(screen));
+			custom = client.menuLayout().custom();
+			if (custom) {
+				panels.hide();
+				menu.init(screen);
+			} else {
+				TitleMenu.countIcons(screen);
+				panels.init(screen, Platform.widgets(screen));
+			}
 			addTopRightButtons(screen, width);
+			addEditButton(screen);
 			entries.clear();
-			if (client.settings().enhancedTitleScreen.enabled() && client.settings().animations.enabled()) {
+			if ((custom || client.settings().enhancedTitleScreen.enabled()) && client.settings().animations.enabled()) {
 				((TitleScreenAccess) screen).pretupid$setFading(false);
 				List<AbstractWidget> widgets = new ArrayList<>(Platform.widgets(screen));
 				widgets.sort(Comparator.comparingInt(AbstractWidget::getY).thenComparingInt(AbstractWidget::getX));
 				for (int i = 0; i < widgets.size(); i++) {
 					AbstractWidget widget = widgets.get(i);
-					if (widget != newsButton && widget != updateButton) {
+					if (widget.visible && widget != newsButton && widget != updateButton && widget != editButton) {
 						entries.add(new Entry(widget, widget.getY(), i));
 					}
 				}
@@ -87,7 +100,7 @@ public final class TitleScreenEnhancer {
 		int y = 6;
 		newsButton = null;
 		updateButton = null;
-		if (client.settings().newsButton.enabled() && !panels.visible()) {
+		if (client.settings().newsButton.enabled() && !panels.visible() && !custom) {
 			newsButton = Button.builder(newsLabel(), button -> NewsPage.openMenu()).bounds(width - 76, y, 70, 20).build();
 			newsButton.setTooltip(Tooltip.create(Component.translatable("pretupid.news.tooltip")));
 			widgets.add(newsButton);
@@ -102,6 +115,27 @@ public final class TitleScreenEnhancer {
 		}
 	}
 
+	private void addEditButton(Screen screen) {
+		editButton = null;
+		if (!PretupidClient.get().settings().menuEditButton.enabled() && (!custom || TitleMenu.reachable())) {
+			return;
+		}
+		Component label = TitleMenu.editLabel();
+		editButton = new EditMenuButton(label, button -> Platform.setScreen(new MenuEditorScreen(screen)));
+		int x = screen.width - EDIT_MARGIN - editButton.getWidth();
+		int y = screen.height - EDIT_BOTTOM - editButton.getHeight();
+		List<AbstractWidget> widgets = Platform.widgets(screen).stream().filter(widget -> widget.visible).sorted(Comparator.comparingInt(AbstractWidget::getY).reversed()).toList();
+		for (AbstractWidget widget : widgets) {
+			boolean clashes = widget.getX() < x + editButton.getWidth() && widget.getX() + widget.getWidth() > x
+				&& widget.getY() < y + editButton.getHeight() && widget.getY() + widget.getHeight() > y;
+			if (clashes) {
+				y = widget.getY() - editButton.getHeight() - 4;
+			}
+		}
+		editButton.setPosition(x, Math.max(4, y));
+		Platform.widgets(screen).add(editButton);
+	}
+
 	private static Component newsLabel() {
 		int unread = PretupidClient.get().news().unreadCount();
 		return unread > 0
@@ -110,6 +144,9 @@ public final class TitleScreenEnhancer {
 	}
 
 	private void animate() {
+		if (custom) {
+			menu.refresh();
+		}
 		if (newsButton != null) {
 			newsButton.setMessage(newsLabel());
 		}
@@ -136,6 +173,10 @@ public final class TitleScreenEnhancer {
 
 	private void drawBackdrop(Gfx graphics, Screen screen) {
 		boolean animated = PretupidClient.get().settings().animations.enabled();
+		if (custom) {
+			menu.draw(graphics, screen, animated ? Easing.outCubic(Math.clamp((System.currentTimeMillis() - animationStart) / 700f, 0f, 1f)) : 1f, animated);
+			return;
+		}
 		if (PretupidClient.get().settings().enhancedTitleScreen.enabled()) {
 			drawCinematic(graphics, screen.width, screen.height, animated);
 		}
@@ -197,7 +238,7 @@ public final class TitleScreenEnhancer {
 
 	private void drawOverlay(Gfx graphics, Screen screen) {
 		PretupidClient client = PretupidClient.get();
-		if (!client.settings().enhancedTitleScreen.enabled()) {
+		if (custom || !client.settings().enhancedTitleScreen.enabled()) {
 			return;
 		}
 		Font font = Minecraft.getInstance().font;

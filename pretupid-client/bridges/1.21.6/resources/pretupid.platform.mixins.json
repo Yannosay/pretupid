@@ -21,7 +21,8 @@
 		"PlayerTabOverlayMixin",
 		"ScreenBackgroundMixin",
 		"ScreenEffectRendererMixin",
-		"TitleScreenBackgroundMixin"
+		"TitleScreenBackgroundMixin",
+		"TitleScreenDecorMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

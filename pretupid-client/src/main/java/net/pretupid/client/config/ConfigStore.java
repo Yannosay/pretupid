@@ -22,6 +22,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 import net.pretupid.client.PretupidClient;
+import net.pretupid.client.menu.MenuLayout;
 import net.pretupid.client.module.Module;
 import net.pretupid.client.module.ModuleManager;
 import net.pretupid.client.setting.SettingChangeBus;
@@ -37,6 +38,7 @@ public final class ConfigStore {
 	private final Path sharedDirectory;
 	private final ClientSettings clientSettings;
 	private final ModuleManager modules;
+	private final MenuLayout menuLayout;
 	private final Set<String> favorites = new LinkedHashSet<>();
 	private final Map<String, List<String>> profileServers = new LinkedHashMap<>();
 	private final ExecutorService io = Executors.newSingleThreadExecutor(runnable -> {
@@ -47,20 +49,23 @@ public final class ConfigStore {
 	private String activeProfile = DEFAULT_PROFILE;
 	private String autoSwitchedFrom;
 	private boolean loading;
+	private boolean setupPending;
 	private boolean dirty;
 	private long dirtySince;
 
-	public ConfigStore(Path root, Path sharedDirectory, ClientSettings clientSettings, ModuleManager modules) {
+	public ConfigStore(Path root, Path sharedDirectory, ClientSettings clientSettings, ModuleManager modules, MenuLayout menuLayout) {
 		this.clientFile = root.resolve("client.json");
 		this.profilesDirectory = root.resolve("profiles");
 		this.sharedDirectory = sharedDirectory;
 		this.clientSettings = clientSettings;
 		this.modules = modules;
+		this.menuLayout = menuLayout;
 		SettingChangeBus.subscribe(setting -> markDirty());
 	}
 
 	public void load() {
 		seedFromShared();
+		boolean returning = Files.isRegularFile(clientFile);
 		loading = true;
 		try {
 			JsonFiles.read(clientFile).ifPresent(this::readClient);
@@ -68,6 +73,9 @@ public final class ConfigStore {
 				activeProfile = DEFAULT_PROFILE;
 			}
 			applyProfile(activeProfile);
+			if (returning && !setupPending) {
+				clientSettings.setupDone.set(true);
+			}
 		} finally {
 			loading = false;
 		}
@@ -79,7 +87,12 @@ public final class ConfigStore {
 
 	private void readClient(JsonObject root) {
 		if (root.has("settings") && root.get("settings").isJsonObject()) {
-			clientSettings.load(root.getAsJsonObject("settings"));
+			JsonObject settings = root.getAsJsonObject("settings");
+			clientSettings.load(settings);
+			setupPending = settings.has(clientSettings.setupDone.id()) && !clientSettings.setupDone.enabled();
+		}
+		if (root.has("mainMenu") && root.get("mainMenu").isJsonObject()) {
+			menuLayout.load(root.getAsJsonObject("mainMenu"));
 		}
 		favorites.clear();
 		if (root.has("favorites") && root.get("favorites").isJsonArray()) {
@@ -187,6 +200,7 @@ public final class ConfigStore {
 			servers.add(entry.getKey(), array);
 		}
 		client.add("profileServers", servers);
+		client.add("mainMenu", menuLayout.save());
 		return new Snapshot(client, activeProfile, profileData());
 	}
 

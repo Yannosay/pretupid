@@ -1,0 +1,394 @@
+package net.pretupid.client.menu;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.List;
+import net.minecraft.SharedConstants;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.pretupid.client.PretupidClient;
+import net.pretupid.client.PretupidInfo;
+import net.pretupid.client.platform.Gfx;
+import net.pretupid.client.ui.Draw;
+import net.pretupid.client.ui.Theme;
+import net.pretupid.client.ui.UiIcon;
+import net.pretupid.client.util.Colors;
+
+public final class MenuPainter {
+	public record Bounds(int x, int y, int width, int height) {
+		public int right() {
+			return x + width;
+		}
+
+		public int bottom() {
+			return y + height;
+		}
+	}
+
+	private static final Identifier LOGO = Identifier.withDefaultNamespace("textures/gui/title/minecraft.png");
+	private static final Identifier EDITION = Identifier.withDefaultNamespace("textures/gui/title/edition.png");
+	private static final Identifier SPLASHES = Identifier.withDefaultNamespace("texts/splashes.txt");
+	private static final Identifier BUTTON = Identifier.withDefaultNamespace("widget/button");
+	private static final Identifier BUTTON_HOVER = Identifier.withDefaultNamespace("widget/button_highlighted");
+	private static final Identifier BUTTON_DISABLED = Identifier.withDefaultNamespace("widget/button_disabled");
+	private static final int LOGO_WIDTH = 256;
+	private static final int LOGO_HEIGHT = 51;
+	private static final int PRETUPID_LOGO = 64;
+	private static final int TEXT_LOGO_SCALE = 4;
+	private static final int BLOCK_SIZE = 32;
+	private static final int MIN_PANEL_WIDTH = 90;
+	private static final int PANEL_CLEARANCE = 116;
+	public static final int ICON_SIZE = 20;
+	public static final int ICON_GAP = 4;
+	private static final String FALLBACK_SPLASH = "Pretupid!";
+	private static String splash;
+
+	private MenuPainter() {
+	}
+
+	public static Bounds bounds(MenuElement element, Font font, int screenWidth, int screenHeight, int icons) {
+		int width;
+		int height;
+		switch (element.type()) {
+			case LOGO -> {
+				float scale = element.scale.floatValue();
+				width = Math.round(logoWidth(element, font) * scale);
+				height = Math.round(logoHeight(element) * scale);
+			}
+			case TEXT, SPLASH -> {
+				float scale = textScale(element, font);
+				width = Math.round(Math.max(4, font.width(textOf(element))) * scale);
+				height = Math.round(9 * scale);
+			}
+			case SPRITE -> {
+				width = Math.round(16 * element.scale.floatValue());
+				height = width;
+			}
+			case ICONS -> {
+				int length = Math.max(1, icons) * (ICON_SIZE + ICON_GAP) - ICON_GAP;
+				width = element.vertical.enabled() ? ICON_SIZE : length;
+				height = element.vertical.enabled() ? length : ICON_SIZE;
+			}
+			case ACCOUNT -> {
+				width = panelWidth(element, screenWidth);
+				height = MenuPanels.accountHeight();
+			}
+			case NEWS -> {
+				width = panelWidth(element, screenWidth);
+				height = MenuPanels.newsHeight();
+			}
+			case VERSION -> {
+				width = Math.max(font.width(gameVersion()), font.width(clientVersion()));
+				height = 20;
+			}
+			default -> {
+				width = element.width.intValue();
+				height = element.height.intValue();
+			}
+		}
+		width = Math.max(1, width);
+		height = Math.max(1, height);
+		return new Bounds(element.position().resolveX(screenWidth, width), element.position().resolveY(screenHeight, height), width, height);
+	}
+
+	private static int logoWidth(MenuElement element, Font font) {
+		return switch (element.logoStyle.get()) {
+			case MINECRAFT -> LOGO_WIDTH;
+			case PRETUPID -> PRETUPID_LOGO;
+			case TEXT -> Math.max(8, font.width(logoText(element))) * TEXT_LOGO_SCALE;
+			case IMAGE -> 200;
+		};
+	}
+
+	private static int logoHeight(MenuElement element) {
+		return switch (element.logoStyle.get()) {
+			case MINECRAFT -> LOGO_HEIGHT;
+			case PRETUPID -> PRETUPID_LOGO;
+			case TEXT -> 9 * TEXT_LOGO_SCALE;
+			case IMAGE -> {
+				MenuImages.Texture texture = images().get(element.image.get(), Math.round(200 * element.scale.floatValue()), 0);
+				yield texture == null ? 60 : Math.clamp(Math.round(200f * texture.height() / texture.width()), 4, 200);
+			}
+		};
+	}
+
+	private static Component logoText(MenuElement element) {
+		String text = element.text.get().strip();
+		return Component.literal(text.isEmpty() ? "Minecraft" : text).withStyle(style -> style.withBold(true));
+	}
+
+	private static Component textOf(MenuElement element) {
+		String text = element.text.get();
+		return Component.literal(element.type() == MenuElement.Type.SPLASH && text.isBlank() ? splash() : text);
+	}
+
+	private static float textScale(MenuElement element, Font font) {
+		float scale = element.scale.floatValue();
+		return element.type() == MenuElement.Type.SPLASH ? scale * 180f / (font.width(textOf(element)) + 32) : scale;
+	}
+
+	private static int panelWidth(MenuElement element, int screenWidth) {
+		return Math.min(element.width.intValue(), Math.max(MIN_PANEL_WIDTH, screenWidth / 2 - PANEL_CLEARANCE));
+	}
+
+	public static String gameVersion() {
+		return "Minecraft " + SharedConstants.getCurrentVersion().name() + "/Fabric";
+	}
+
+	public static String clientVersion() {
+		return "Pretupid Client " + PretupidInfo.displayVersion();
+	}
+
+	private static MenuImages images() {
+		return PretupidClient.get().menuImages();
+	}
+
+	private static String splash() {
+		if (splash == null) {
+			splash = FALLBACK_SPLASH;
+			try (BufferedReader reader = Minecraft.getInstance().getResourceManager().openAsReader(SPLASHES)) {
+				List<String> lines = reader.lines().map(String::strip).filter(line -> !line.isEmpty()).toList();
+				if (!lines.isEmpty()) {
+					splash = lines.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(lines.size()));
+				}
+			} catch (IOException | UncheckedIOException exception) {
+				PretupidClient.LOGGER.debug("Could not read the splash texts", exception);
+			}
+		}
+		return splash;
+	}
+
+	public static void background(Gfx g, MenuBackground background, int width, int height, long now, float fade, boolean animated) {
+		switch (background.backdrop.get()) {
+			case PANORAMA -> {
+			}
+			case COLOR -> Draw.verticalGradient(g, 0, 0, width, height, background.top.argb(), background.bottom.argb());
+			case BLOCK -> {
+				Draw.rect(g, 0, 0, width, height, 0xFF000000);
+				MenuSprites.texture(background.block.get()).ifPresent(id -> {
+					for (int y = 0; y < height; y += BLOCK_SIZE) {
+						for (int x = 0; x < width; x += BLOCK_SIZE) {
+							g.blit(id, x, y, 0f, 0f, BLOCK_SIZE, BLOCK_SIZE, 16, 16, 16, 16);
+						}
+					}
+				});
+			}
+			case IMAGE -> cover(g, background, width, height);
+		}
+		Draw.rect(g, 0, 0, width, height, background.tint.argb());
+		if (background.flicker.enabled() && animated) {
+			double seconds = (now % 3_600_000L) / 1000.0;
+			double wave = Math.sin(seconds * 7.3) * Math.sin(seconds * 3.1) * Math.sin(seconds * 13.7);
+			Draw.rect(g, 0, 0, width, height, Colors.withAlpha(0, (int) Math.round(26 + 70 * Math.max(0, wave))));
+		}
+		vignette(g, width, height, background.vignette.intValue() / 100f);
+		background.effect.get().draw(g, width, height, background.effectColor.resolve(), background.effectAmount.intValue(), animated ? now : 0L, fade);
+	}
+
+	private static void cover(Gfx g, MenuBackground background, int width, int height) {
+		Draw.verticalGradient(g, 0, 0, width, height, background.top.argb(), background.bottom.argb());
+		MenuImages.Texture texture = images().get(background.image.get(), width, height);
+		if (texture == null) {
+			return;
+		}
+		float scale = Math.max(width / (float) texture.width(), height / (float) texture.height());
+		int regionWidth = Math.clamp(Math.round(width / scale), 1, texture.width());
+		int regionHeight = Math.clamp(Math.round(height / scale), 1, texture.height());
+		g.blit(texture.id(), 0, 0, (texture.width() - regionWidth) / 2f, (texture.height() - regionHeight) / 2f, width, height,
+			regionWidth, regionHeight, texture.width(), texture.height());
+	}
+
+	private static void vignette(Gfx g, int width, int height, float strength) {
+		if (strength <= 0f) {
+			return;
+		}
+		int edge = Math.round(230 * strength);
+		Draw.verticalGradient(g, 0, 0, width, height / 3, Colors.withAlpha(0, edge), 0);
+		Draw.verticalGradient(g, 0, height * 2 / 3, width, height - height * 2 / 3, 0, Colors.withAlpha(0, edge));
+		int side = Math.max(24, width / 4);
+		for (int x = 0; x < side; x += 2) {
+			float falloff = 1f - x / (float) side;
+			int shade = Colors.withAlpha(0, Math.round(edge * 0.8f * falloff * falloff));
+			Draw.rect(g, x, 0, 2, height, shade);
+			Draw.rect(g, width - x - 2, 0, 2, height, shade);
+		}
+	}
+
+	public static void element(Gfx g, Font font, MenuElement element, Bounds bounds, long now, float fade, boolean animated) {
+		float alpha = fade * element.opacityFactor();
+		if (alpha < 0.02f) {
+			return;
+		}
+		g.pose().pushMatrix();
+		transform(g, element, bounds, now, animated);
+		int white = Colors.withAlpha(0xFFFFFF, Math.round(255 * alpha));
+		switch (element.type()) {
+			case LOGO -> logo(g, font, element, bounds, alpha);
+			case TEXT, SPLASH -> Draw.scaled(g, font, textOf(element), bounds.x(), bounds.y(), textScale(element, font),
+				Colors.multiplyAlpha(element.color.resolve(), alpha), element.type() == MenuElement.Type.SPLASH || element.shadow.enabled());
+			case SPRITE -> MenuSprites.draw(g, element.sprite.get(), bounds.x(), bounds.y(), bounds.width(), white);
+			case IMAGE -> image(g, element.image.get(), bounds, white);
+			case BOX -> {
+				Draw.rect(g, bounds.x(), bounds.y(), bounds.width(), bounds.height(), Colors.multiplyAlpha(element.fill.resolve(), alpha));
+				Draw.border(g, bounds.x(), bounds.y(), bounds.width(), bounds.height(), Colors.multiplyAlpha(element.color.resolve(), alpha));
+			}
+			case VERSION -> {
+				int tint = Colors.multiplyAlpha(element.color.resolve(), alpha);
+				boolean right = bounds.x() + bounds.width() / 2 > g.guiWidth() / 2;
+				line(g, font, clientVersion(), bounds, bounds.y(), tint, right);
+				line(g, font, gameVersion(), bounds, bounds.y() + 10, tint, right);
+			}
+			case ACCOUNT -> MenuPanels.account(g, font, bounds.x(), bounds.y(), bounds.width(), Math.round(255 * alpha));
+			case NEWS -> MenuPanels.news(g, font, bounds.x(), bounds.y(), bounds.width(), Math.round(255 * alpha));
+			default -> {
+			}
+		}
+		g.pose().popMatrix();
+	}
+
+	private static void line(Gfx g, Font font, String text, Bounds bounds, int y, int color, boolean right) {
+		Draw.textShadow(g, font, Component.literal(text), right ? bounds.right() - font.width(text) : bounds.x(), y, color);
+	}
+
+	private static void transform(Gfx g, MenuElement element, Bounds bounds, long now, boolean animated) {
+		float tilt = element.tilt == null ? 0f : element.tilt.floatValue();
+		float scale = 1f;
+		float dx = 0f;
+		float dy = 0f;
+		double seconds = (now % 3_600_000L) / 1000.0;
+		if (animated && element.type() == MenuElement.Type.SPLASH) {
+			scale = 1f - 0.06f * Math.abs((float) Math.sin(seconds * Math.PI * 2));
+		}
+		if (animated && element.motion != null) {
+			switch (element.motion.get()) {
+				case FLOAT -> dy = (float) Math.sin(seconds * 1.5 + bounds.x() * 0.03) * 3f;
+				case PULSE -> scale *= 1f + 0.04f * (float) Math.sin(seconds * 2.6);
+				case SWAY -> tilt += (float) Math.sin(seconds * 1.6 + bounds.x() * 0.03) * 5f;
+				case SHAKE -> {
+					double burst = Math.max(0, Math.sin(seconds * 0.9) * Math.sin(seconds * 2.3));
+					dx = (float) (Math.sin(seconds * 71) * 2.2 * burst);
+					dy = (float) (Math.cos(seconds * 63) * 1.6 * burst);
+				}
+				default -> {
+				}
+			}
+		}
+		if (tilt == 0f && scale == 1f && dx == 0f && dy == 0f) {
+			return;
+		}
+		float centerX = bounds.x() + bounds.width() / 2f;
+		float centerY = bounds.y() + bounds.height() / 2f;
+		g.pose().translate(centerX + dx, centerY + dy);
+		if (tilt != 0f) {
+			g.pose().rotate((float) Math.toRadians(tilt));
+		}
+		g.pose().scale(scale, scale);
+		g.pose().translate(-centerX, -centerY);
+	}
+
+	private static void logo(Gfx g, Font font, MenuElement element, Bounds bounds, float alpha) {
+		int tint = Colors.multiplyAlpha(element.color.resolve(), alpha);
+		float scale = element.scale.floatValue();
+		switch (element.logoStyle.get()) {
+			case MINECRAFT -> {
+				g.pose().pushMatrix();
+				g.pose().translate(bounds.x(), bounds.y());
+				g.pose().scale(scale, scale);
+				g.blit(LOGO, 0, 0, 0f, 0f, 256, 44, 256, 64, tint);
+				g.blit(EDITION, 64, 37, 0f, 0f, 128, 14, 128, 16, tint);
+				g.pose().popMatrix();
+			}
+			case PRETUPID -> UiIcon.drawLogo(g, bounds.x(), bounds.y(), bounds.width(), tint);
+			case TEXT -> {
+				Component text = logoText(element);
+				int dark = Colors.multiplyAlpha(Colors.darken(element.color.resolve(), 0.62f), alpha);
+				float size = TEXT_LOGO_SCALE * scale;
+				for (int depth = 3; depth > 0; depth--) {
+					Draw.scaled(g, font, text, bounds.x(), bounds.y() + depth * size * 0.22f, size, dark, false);
+				}
+				Draw.scaled(g, font, text, bounds.x(), bounds.y(), size, tint, false);
+			}
+			case IMAGE -> image(g, element.image.get(), bounds, Colors.withAlpha(0xFFFFFF, Math.round(255 * alpha)));
+		}
+	}
+
+	private static void image(Gfx g, String name, Bounds bounds, int tint) {
+		MenuImages.Texture texture = images().get(name, bounds.width(), bounds.height());
+		if (texture == null) {
+			return;
+		}
+		g.blit(texture.id(), bounds.x(), bounds.y(), 0f, 0f, bounds.width(), bounds.height(), texture.width(), texture.height(), texture.width(), texture.height(), tint);
+	}
+
+	public static void button(Gfx g, Font font, MenuElement element, int x, int y, int w, int h, boolean hover, boolean active, float fade) {
+		float alpha = fade * element.opacityFactor();
+		if (alpha < 0.02f) {
+			return;
+		}
+		int fill = Colors.multiplyAlpha(element.fill.resolve(), alpha);
+		int raised = Colors.multiplyAlpha(Colors.brighten(element.fill.resolve(), 0.16f), alpha);
+		int color = active ? element.color.resolve() : 0xFFA0A0A0;
+		boolean vanilla = element.buttonStyle.get() == MenuElement.MenuButtonStyle.VANILLA;
+		switch (element.buttonStyle.get()) {
+			case VANILLA -> g.blitSprite(!active ? BUTTON_DISABLED : hover ? BUTTON_HOVER : BUTTON, x, y, w, h, Colors.withAlpha(0xFFFFFF, Math.round(255 * alpha)));
+			case SLAB -> Draw.slab(g, x, y, w, h, hover ? raised : fill, false);
+			case GLASS -> {
+				Draw.rect(g, x, y, w, h, Colors.multiplyAlpha(fill, hover ? 0.8f : 0.5f));
+				Draw.border(g, x, y, w, h, Colors.multiplyAlpha(color, hover ? alpha : alpha * 0.3f));
+			}
+			case OUTLINE -> {
+				if (hover) {
+					Draw.rect(g, x, y, w, h, Colors.multiplyAlpha(fill, 0.45f));
+				}
+				Draw.border(g, x, y, w, h, hover ? raised : fill);
+				Draw.border(g, x + 1, y + 1, w - 2, h - 2, hover ? raised : fill);
+			}
+			case CLASSIC -> {
+				int base = hover ? Colors.lerp(element.fill.resolve(), 0xFF7E88BF, 0.55f) : element.fill.resolve();
+				Draw.rect(g, x, y, w, h, Colors.withAlpha(0, Math.round(255 * alpha)));
+				Draw.verticalGradient(g, x + 1, y + 1, w - 2, h - 2, Colors.multiplyAlpha(Colors.brighten(base, 0.12f), alpha), Colors.multiplyAlpha(Colors.darken(base, 0.2f), alpha));
+				int light = Colors.multiplyAlpha(Colors.brighten(base, 0.45f), alpha);
+				int dark = Colors.multiplyAlpha(Colors.darken(base, 0.45f), alpha);
+				Draw.rect(g, x + 1, y + 1, w - 2, 1, light);
+				Draw.rect(g, x + 1, y + 1, 1, h - 2, light);
+				Draw.rect(g, x + 1, y + h - 3, w - 2, 2, dark);
+				Draw.rect(g, x + w - 2, y + 1, 1, h - 2, dark);
+			}
+			case PLAIN -> {
+			}
+		}
+		boolean plain = element.buttonStyle.get() == MenuElement.MenuButtonStyle.PLAIN;
+		String sprite = element.sprite.get();
+		int iconSize = sprite.isEmpty() || h < 14 ? 0 : Math.min(16, h - 4);
+		Component label = element.buttonLabel();
+		int room = w - 8 - (iconSize > 0 ? iconSize + 4 : 0);
+		Component shown = Draw.ellipsize(font, label, room);
+		int labelWidth = font.width(shown);
+		boolean iconOnly = iconSize > 0 && room < 12;
+		int content = iconOnly ? iconSize : labelWidth + (iconSize > 0 ? iconSize + 4 : 0);
+		int left = plain ? x + 4 + (hover ? 4 : 0) : x + (w - content) / 2;
+		if (iconSize > 0) {
+			MenuSprites.draw(g, sprite, left, y + (h - iconSize) / 2, iconSize, Colors.withAlpha(0xFFFFFF, Math.round(255 * alpha * (active ? 1f : 0.5f))));
+			left += iconSize + 4;
+		}
+		if (!iconOnly) {
+			int tone = plain && hover ? Theme.accentText() : color;
+			if (vanilla || plain || element.buttonStyle.get() == MenuElement.MenuButtonStyle.CLASSIC) {
+				Draw.textShadow(g, font, shown, left, y + (h - 8) / 2, Colors.multiplyAlpha(tone, alpha));
+			} else {
+				Draw.text(g, font, shown, left, y + (h - 8) / 2, Colors.multiplyAlpha(tone, alpha));
+			}
+		}
+	}
+
+	public static void fakeButton(Gfx g, Font font, Component label, int x, int y, int w, int h) {
+		g.blitSprite(BUTTON, x, y, w, h, 0xFFFFFFFF);
+		if (label != null) {
+			Component shown = Draw.ellipsize(font, label, w - 6);
+			Draw.textShadow(g, font, shown, x + (w - font.width(shown)) / 2, y + (h - 8) / 2, 0xFFFFFFFF);
+		}
+	}
+}

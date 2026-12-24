@@ -50,6 +50,8 @@ public final class ClientSettings {
 	public final BooleanSetting autoProfileSwitch = add(new BooleanSetting("auto_profile_switch", true));
 	public final BooleanSetting enhancedTitleScreen = add(new BooleanSetting("enhanced_title_screen", true));
 	public final BooleanSetting titleScreenPanels = add(new BooleanSetting("title_screen_panels", true));
+	public final BooleanSetting menuEditButton = add(new BooleanSetting("menu_edit_button", true));
+	public final BooleanSetting setupDone = add(new BooleanSetting("setup_done", false));
 	public final BooleanSetting newsButton = add(new BooleanSetting("news_button", true));
 	public final BooleanSetting updateChecks = add(new BooleanSetting("update_checks", true));
 	public final BooleanSetting showCosmetics = add(new BooleanSetting("show_cosmetics", true));

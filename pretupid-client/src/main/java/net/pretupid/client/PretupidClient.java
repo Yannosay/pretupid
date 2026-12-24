@@ -15,6 +15,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.DisconnectedScreen;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
@@ -34,6 +35,8 @@ import net.pretupid.client.hud.Notifications;
 import net.pretupid.client.input.ClickTracker;
 import net.pretupid.client.input.CombatTracker;
 import net.pretupid.client.input.Keybinds;
+import net.pretupid.client.menu.MenuImages;
+import net.pretupid.client.menu.MenuLayout;
 import net.pretupid.client.mods.ModCatalog;
 import net.pretupid.client.mods.ModIcons;
 import net.pretupid.client.module.ModuleManager;
@@ -115,6 +118,7 @@ import net.pretupid.client.social.LocalHosting;
 import net.pretupid.client.social.SocialService;
 import net.pretupid.client.ui.screen.ClientMenuScreen;
 import net.pretupid.client.ui.screen.ScreenIntegration;
+import net.pretupid.client.ui.screen.WelcomeScreen;
 import net.pretupid.client.update.UpdateService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -122,6 +126,8 @@ import org.slf4j.LoggerFactory;
 public final class PretupidClient implements ClientModInitializer {
 	public static final String MOD_ID = "pretupid";
 	public static final Logger LOGGER = LoggerFactory.getLogger("Pretupid Client");
+
+	private static final int SETUP_DELAY_TICKS = 10;
 
 	private static PretupidClient instance;
 
@@ -155,11 +161,14 @@ public final class PretupidClient implements ClientModInitializer {
 	private final LocalSkinOverride localSkin = new LocalSkinOverride();
 	private final MojangCapes mojangCapes = new MojangCapes();
 	private final FpsBenchmark benchmark = new FpsBenchmark();
+	private final MenuLayout menuLayout = new MenuLayout();
+	private final MenuImages menuImages = new MenuImages(menuImageDirectory());
 	private ConfigStore config;
 	private Keybinds keybinds;
 	private Nametags nametags;
 	private ModCatalog modCatalog;
 	private boolean openMenuNextTick;
+	private int titleTicks;
 	private boolean openWaypointsNextTick;
 
 	public static PretupidClient get() {
@@ -176,7 +185,8 @@ public final class PretupidClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		registerModules();
-		config = new ConfigStore(FabricLoader.getInstance().getConfigDir().resolve(MOD_ID), ConfigStore.defaultSharedDirectory(), settings, modules);
+		config = new ConfigStore(FabricLoader.getInstance().getConfigDir().resolve(MOD_ID), ConfigStore.defaultSharedDirectory(), settings, modules, menuLayout);
+		menuLayout.reset();
 		nametags = new Nametags(this);
 		modCatalog = new ModCatalog();
 		keybinds = new Keybinds(this);
@@ -193,6 +203,19 @@ public final class PretupidClient implements ClientModInitializer {
 		registerCommands();
 		LOGGER.info("Pretupid Client {} initialized with {} modules{}", PretupidInfo.version(), modules.all().size(),
 			PretupidInfo.launchedByPretupidLauncher() ? " (Pretupid Launcher)" : "");
+	}
+
+	private static java.nio.file.Path menuImageDirectory() {
+		java.nio.file.Path shared = ConfigStore.defaultSharedDirectory();
+		return (shared == null ? FabricLoader.getInstance().getConfigDir().resolve(MOD_ID) : shared).resolve("menu-images");
+	}
+
+	public MenuLayout menuLayout() {
+		return menuLayout;
+	}
+
+	public MenuImages menuImages() {
+		return menuImages;
 	}
 
 	private void registerModules() {
@@ -268,6 +291,7 @@ public final class PretupidClient implements ClientModInitializer {
 			config.shutdown();
 			realtime.disconnect();
 			hosting.shutdown();
+			menuImages.shutdown();
 			presence.shutdown();
 			api.shutdown();
 		});
@@ -422,6 +446,13 @@ public final class PretupidClient implements ClientModInitializer {
 			openWaypointsNextTick = false;
 			if (minecraft.level != null) {
 				Platform.setScreen(new net.pretupid.client.ui.screen.WaypointsScreen(null));
+			}
+		}
+		if (!settings.setupDone.enabled()) {
+			titleTicks = Platform.screen() instanceof TitleScreen ? titleTicks + 1 : 0;
+			if (titleTicks > SETUP_DELAY_TICKS) {
+				titleTicks = 0;
+				Platform.setScreen(new WelcomeScreen(Platform.screen()));
 			}
 		}
 		if (openMenuNextTick) {
