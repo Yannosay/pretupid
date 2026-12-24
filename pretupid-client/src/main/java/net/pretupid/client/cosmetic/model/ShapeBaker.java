@@ -22,7 +22,7 @@ public final class ShapeBaker {
 	private ShapeBaker() {
 	}
 
-	public record Baked(ModelPart root, NativeImage texture) {
+	public record Baked(ModelPart root, NativeImage texture, Map<Shape.Box, int[]> layout, int density) {
 	}
 
 	public static Baked bake(Shape shape, NativeImage uploaded) {
@@ -71,7 +71,7 @@ public final class ShapeBaker {
 			int[] uv = layout.get(box);
 			paint(texture, uv[0], uv[1], box, density);
 		}
-		return new Baked(LayerDefinition.create(mesh, width, height).bakeRoot(), texture);
+		return new Baked(LayerDefinition.create(mesh, width, height).bakeRoot(), texture, layout, density);
 	}
 
 	static MeshDefinition humanoidSkeleton() {

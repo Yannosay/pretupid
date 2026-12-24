@@ -17,6 +17,7 @@ import net.pretupid.client.config.ClientSettings;
 import net.pretupid.client.cosmetic.Catalog;
 import net.pretupid.client.cosmetic.EmoteWheel;
 import net.pretupid.client.cosmetic.CosmeticsService;
+import net.pretupid.client.cosmetic.model.CosmeticModels;
 import net.pretupid.client.nametag.NametagFormatter;
 import net.pretupid.client.nametag.NametagPresets;
 import net.pretupid.client.nametag.NametagStyle;
@@ -29,6 +30,7 @@ import net.pretupid.client.ui.Draw;
 import net.pretupid.client.ui.ScrollState;
 import net.pretupid.client.ui.Theme;
 import net.pretupid.client.ui.UiContext;
+import net.pretupid.client.ui.UiIcon;
 import net.pretupid.client.ui.Widgets;
 import net.pretupid.client.ui.screen.ClientMenuScreen;
 import net.pretupid.client.ui.screen.MenuPage;
@@ -46,6 +48,10 @@ public final class CosmeticsPage implements MenuPage {
 
 	private static final int PREVIEW_HEIGHT = 58;
 	private static final int WEARABLE_PREVIEW = 104;
+	private static final int WEARABLE_CARD_MIN = 78;
+	private static final int WEARABLE_CARD_HEIGHT = 68;
+	private static final int WEARABLE_ART = 46;
+	private static final int SLIDE = 5;
 	private static final int CARD_WIDTH = 62;
 	private static final int CARD_HEIGHT = 84;
 
@@ -58,6 +64,9 @@ public final class CosmeticsPage implements MenuPage {
 	private static final int EMOTE_PLAY_WIDTH = 34;
 	private int selectedWheelSlot = -1;
 	private Section section = Section.NAMETAG;
+	private int switches;
+	private int cardSwitches;
+	private Catalog.WearableKind wearableKind = Catalog.WearableKind.HAT;
 	private Component message;
 	private boolean messageError;
 	private long messageAt;
@@ -138,12 +147,15 @@ public final class CosmeticsPage implements MenuPage {
 				Component.translatable("pretupid.cosmetics.section." + entry.name().toLowerCase(Locale.ROOT)),
 				entry == section ? Widgets.ButtonStyle.PRIMARY : Widgets.ButtonStyle.GHOST, () -> {
 					section = entry;
+					switches++;
 					scroll.reset();
 				});
 		}
 		int bodyY = y + 22;
 		boolean showMessage = message != null && System.currentTimeMillis() - messageAt < 8000L;
 		int bodyH = h - 22 - (showMessage ? 12 : 0);
+		ui.g().pose().pushMatrix();
+		ui.g().pose().translate(0f, Math.round(ui.animateFrom("cosmetics.slide." + switches, 1f, 0f, 16f) * SLIDE));
 		switch (section) {
 			case NAMETAG -> drawNametag(ui, x, bodyY, w, bodyH);
 			case CAPE -> drawCapes(ui, x, bodyY, w, bodyH);
@@ -151,6 +163,7 @@ public final class CosmeticsPage implements MenuPage {
 			case TRAIL -> drawTrails(ui, x, bodyY, w, bodyH);
 			case EMOTES -> drawEmotes(ui, x, bodyY, w, bodyH);
 		}
+		ui.g().pose().popMatrix();
 		if (showMessage) {
 			Draw.text(ui.g(), ui.font(), Draw.ellipsize(ui.font(), message, w), x, y + h - 9, messageError ? Theme.danger() : Theme.success());
 		}
@@ -456,28 +469,115 @@ public final class CosmeticsPage implements MenuPage {
 		scroll.end(ui, x, y, w, h);
 	}
 
+	private static TextSetting worn(Catalog.WearableKind kind) {
+		ClientSettings settings = PretupidClient.get().settings();
+		return switch (kind) {
+			case HAT -> settings.hat;
+			case BACK -> settings.back;
+			case PET -> settings.pet;
+		};
+	}
+
 	private void drawWearables(UiContext ui, int x, int y, int w, int h) {
 		ClientSettings settings = PretupidClient.get().settings();
-		w -= drawPlayerPreview(ui, x + w - WEARABLE_PREVIEW, y, WEARABLE_PREVIEW, h) + 8;
 		Catalog catalog = PretupidClient.get().cosmetics().catalog();
-		List<Catalog.WearableEntry> hats = catalog.wearables(Catalog.WearableKind.HAT);
-		List<Catalog.WearableEntry> backs = catalog.wearables(Catalog.WearableKind.BACK);
-		List<Catalog.WearableEntry> pets = catalog.wearables(Catalog.WearableKind.PET);
-		int rows = 3 + hats.size() + backs.size() + pets.size();
-		scroll.begin(ui, "cosmetics.wearables", x, y, w, h, 22 + 3 * 16 + rows * (CHOICE_HEIGHT + 2) + Widgets.ROW_HEIGHT + 12);
-		int rowY = y - scroll.offset();
-		Widgets.button(ui, "wearable.random", x, rowY, w - 6, 18, Component.translatable("pretupid.cosmetics.random_outfit"), Widgets.ButtonStyle.SECONDARY, () -> {
-			wearRandom(settings.hat, hats);
-			wearRandom(settings.back, backs);
-			wearRandom(settings.pet, pets);
+		drawOutfit(ui, catalog, x + w - WEARABLE_PREVIEW, y, h);
+		w -= WEARABLE_PREVIEW + 8;
+		Catalog.WearableKind[] kinds = Catalog.WearableKind.values();
+		int tabWidth = (w - (kinds.length - 1) * 3) / kinds.length;
+		for (int i = 0; i < kinds.length; i++) {
+			Catalog.WearableKind kind = kinds[i];
+			Widgets.button(ui, "wearable.tab." + kind.id(), x + i * (tabWidth + 3), y, tabWidth, 18, Component.translatable("pretupid.wearable." + kind.id()),
+				kind == wearableKind ? Widgets.ButtonStyle.PRIMARY : Widgets.ButtonStyle.SECONDARY, () -> {
+					wearableKind = kind;
+					cardSwitches++;
+					scroll.reset();
+				});
+		}
+		List<Catalog.WearableEntry> entries = catalog.wearables(wearableKind);
+		TextSetting setting = worn(wearableKind);
+		int areaW = w - 6;
+		int columns = Math.max(1, (areaW + 4) / (WEARABLE_CARD_MIN + 4));
+		int cardW = (areaW - (columns - 1) * 4) / columns;
+		int rows = (entries.size() + columns) / columns;
+		int listY = y + 23;
+		int listH = h - 23 - Widgets.ROW_HEIGHT - 3;
+		scroll.begin(ui, "cosmetics.wearables", x, listY, w, listH, rows * (WEARABLE_CARD_HEIGHT + 4) - 4);
+		int top = listY - scroll.offset() + Math.round(ui.animateFrom("wearables.slide." + cardSwitches, 1f, 0f, 16f) * SLIDE);
+		for (int i = 0; i <= entries.size(); i++) {
+			int cardX = x + i % columns * (cardW + 4);
+			int cardY = top + i / columns * (WEARABLE_CARD_HEIGHT + 4);
+			if (cardY + WEARABLE_CARD_HEIGHT > listY && cardY < listY + listH) {
+				drawWearableCard(ui, i == 0 ? null : entries.get(i - 1), setting, cardX, cardY, cardW);
+			}
+		}
+		scroll.end(ui, x, listY, w, listH);
+		Widgets.settingRow(ui, screen, settings.showCosmetics, x, y + h - Widgets.ROW_HEIGHT, w);
+	}
+
+	private void drawWearableCard(UiContext ui, Catalog.WearableEntry entry, TextSetting setting, int x, int y, int w) {
+		var g = ui.g();
+		String id = entry == null ? "" : entry.id();
+		boolean selected = setting.get().equals(id);
+		boolean hover = ui.interactive(x, y, w, WEARABLE_CARD_HEIGHT, UiContext.Handler.onClick(() -> {
+			setting.set(id);
+			PretupidClient.get().presence().requestHeartbeat();
+		}));
+		float t = ui.animate("wearable.card." + wearableKind.id() + "." + id, hover ? 1f : 0f, 16f);
+		Draw.box(g, x, y, w, WEARABLE_CARD_HEIGHT, Colors.lerp(Theme.surface(), Theme.surfaceHover(), t));
+		if (selected) {
+			Draw.rect(g, x + 1, y + 1, w - 2, WEARABLE_CARD_HEIGHT - 2, Theme.accent(50));
+		}
+		Draw.border(g, x, y, w, WEARABLE_CARD_HEIGHT, selected ? Theme.accent() : Theme.surfaceBorder());
+		int centerX = x + w / 2;
+		if (entry == null) {
+			UiIcon.CLOSE.draw(g, centerX - 5, y + WEARABLE_ART / 2, Theme.textDim());
+		} else {
+			drawThumbnail(ui, entry, centerX - WEARABLE_ART / 2, y + 5, WEARABLE_ART);
+		}
+		Component label = entry == null ? Component.translatable("pretupid.cosmetics.none") : Component.literal(entry.name());
+		Draw.centered(g, ui.font(), Draw.ellipsize(ui.font(), label, w - 6), centerX, y + WEARABLE_CARD_HEIGHT - 13, selected ? Theme.accentText() : Theme.text());
+		if (hover && entry != null && !entry.description().isEmpty()) {
+			ui.tooltip(Component.literal(entry.description()));
+		}
+	}
+
+	private static boolean drawThumbnail(UiContext ui, Catalog.WearableEntry entry, int x, int y, int size) {
+		Identifier texture = CosmeticModels.thumbnail(entry.kind(), entry.id(), size * Math.max(1, Minecraft.getInstance().getWindow().getGuiScale()));
+		if (texture == null) {
+			return false;
+		}
+		ui.g().blit(texture, x, y, x + size, y + size, 0f, 1f, 0f, 1f);
+		return true;
+	}
+
+	private void drawOutfit(UiContext ui, Catalog catalog, int x, int y, int h) {
+		var g = ui.g();
+		Catalog.WearableKind[] kinds = Catalog.WearableKind.values();
+		int listH = kinds.length * 22 + 26;
+		int previewH = h - listH - 4;
+		Catalog.WearableEntry shown = catalog.wearable(wearableKind, worn(wearableKind).get()).orElse(null);
+		if (Minecraft.getInstance().player == null && shown != null) {
+			Draw.box(g, x, y, WEARABLE_PREVIEW, previewH, Theme.input());
+			Draw.border(g, x, y, WEARABLE_PREVIEW, previewH, Theme.surfaceBorder());
+			int size = Math.min(WEARABLE_PREVIEW, previewH) - 16;
+			drawThumbnail(ui, shown, x + (WEARABLE_PREVIEW - size) / 2, y + (previewH - size) / 2, size);
+		} else {
+			drawPlayerPreview(ui, x, y, WEARABLE_PREVIEW, previewH);
+		}
+		int rowY = y + previewH + 4;
+		for (Catalog.WearableKind kind : kinds) {
+			Component name = catalog.wearable(kind, worn(kind).get()).<Component>map(entry -> Component.literal(entry.name())).orElse(Component.translatable("pretupid.cosmetics.none"));
+			Draw.text(g, ui.font(), Component.translatable("pretupid.wearable." + kind.id()), x + 2, rowY, Theme.textDim());
+			Draw.text(g, ui.font(), Draw.ellipsize(ui.font(), name, WEARABLE_PREVIEW - 4), x + 2, rowY + 10, Theme.text());
+			rowY += 22;
+		}
+		Widgets.button(ui, "wearable.random", x, y + h - 20, WEARABLE_PREVIEW, 18, Component.translatable("pretupid.cosmetics.random_outfit"), Widgets.ButtonStyle.SECONDARY, () -> {
+			for (Catalog.WearableKind kind : kinds) {
+				wearRandom(worn(kind), catalog.wearables(kind));
+			}
 			PretupidClient.get().presence().requestHeartbeat();
 		});
-		rowY += 22;
-		rowY = drawWearableGroup(ui, "hat", hats, settings.hat, x, rowY, w - 6);
-		rowY = drawWearableGroup(ui, "back", backs, settings.back, x, rowY, w - 6);
-		rowY = drawWearableGroup(ui, "pet", pets, settings.pet, x, rowY, w - 6);
-		Widgets.settingRow(ui, screen, settings.showCosmetics, x, rowY + 4, w - 6);
-		scroll.end(ui, x, y, w, h);
 	}
 
 	private static void wearRandom(TextSetting setting, List<Catalog.WearableEntry> entries) {
@@ -485,24 +585,6 @@ public final class CosmeticsPage implements MenuPage {
 		if (!others.isEmpty()) {
 			setting.set(others.get(ThreadLocalRandom.current().nextInt(others.size())).id());
 		}
-	}
-
-	private int drawWearableGroup(UiContext ui, String kind, List<Catalog.WearableEntry> entries, TextSetting setting, int x, int y, int w) {
-		Widgets.sectionHeader(ui, Component.translatable("pretupid.wearable." + kind), x, y + 2, w);
-		int rowY = y + 16;
-		String current = setting.get();
-		rowY = drawChoice(ui, "wearable." + kind + ".none", x, rowY, w, Component.translatable("pretupid.cosmetics.none"), Component.empty(), current.isEmpty(), () -> {
-			setting.set("");
-			PretupidClient.get().presence().requestHeartbeat();
-		});
-		for (Catalog.WearableEntry entry : entries) {
-			rowY = drawChoice(ui, "wearable." + kind + "." + entry.id(), x, rowY, w, Component.literal(entry.name()), Component.literal(entry.description()),
-				current.equals(entry.id()), () -> {
-					setting.set(entry.id());
-					PretupidClient.get().presence().requestHeartbeat();
-				});
-		}
-		return rowY;
 	}
 
 	private void drawWheelEditor(UiContext ui, int x, int y, int w) {
