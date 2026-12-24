@@ -22,59 +22,7 @@
 
         <template v-if="section === 'appearance'">
           <h3 class="settings__heading">Appearance</h3>
-          <div class="setting-block">
-            <span class="setting-block__label">Theme</span>
-            <div class="palettes">
-              <button
-                v-for="palette in PALETTES"
-                :key="palette.value"
-                class="palette"
-                :class="{ 'palette--active': settings.theme === 'dark' && settings.palette === palette.value }"
-                :aria-pressed="settings.theme === 'dark' && settings.palette === palette.value"
-                @click="usePalette(palette.value)"
-              >
-                <span class="palette__preview" :style="{ backgroundColor: palette.swatch[0] }">
-                  <span :style="{ backgroundColor: palette.swatch[1], borderColor: palette.swatch[2] }" />
-                  <span :style="{ backgroundColor: settings.accentColor }" />
-                </span>
-                {{ palette.label }}
-              </button>
-              <button
-                class="palette"
-                :class="{ 'palette--active': settings.theme === 'light' }"
-                :aria-pressed="settings.theme === 'light'"
-                @click="settingsStore.setTheme('light')"
-              >
-                <span class="palette__preview palette__preview--light">
-                  <span />
-                  <span :style="{ backgroundColor: settings.accentColor }" />
-                </span>
-                Quartz
-              </button>
-            </div>
-          </div>
-
-          <div class="setting-block">
-            <span class="setting-block__label">Accent color</span>
-            <div class="swatches">
-              <button
-                v-for="color in accents"
-                :key="color"
-                class="swatch"
-                :style="{ backgroundColor: color }"
-                :class="{ 'swatch--active': settings.accentColor.toLowerCase() === color }"
-                :aria-label="`Use accent ${color}`"
-                @click="settingsStore.setAccentColor(color)"
-              />
-              <button class="btn btn--secondary btn--small" :aria-expanded="customOpen" @click="customOpen = !customOpen">
-                <span class="swatch__dot" :style="{ backgroundColor: settings.accentColor }" />
-                Custom
-              </button>
-            </div>
-            <div v-if="customOpen" class="settings__picker">
-              <ColorPicker :model-value="settings.accentColor" @update:model-value="settingsStore.setAccentColor" />
-            </div>
-          </div>
+          <ThemePicker />
 
           <div class="setting-row">
             <label class="setting-row__label" for="setting-corners">Corner radius</label>
@@ -124,6 +72,21 @@
             :model-value="settings.motion === 'full'"
             @update:model-value="settingsStore.set('motion', $event ? 'full' : 'reduced')"
           />
+          <div v-if="settings.motion === 'full'" class="setting-row">
+            <span class="setting-row__label">Page transitions</span>
+            <div class="segmented">
+              <button
+                v-for="option in PAGE_TRANSITIONS"
+                :key="option.value"
+                class="segmented__option"
+                :class="{ 'segmented__option--active': settings.transition === option.value }"
+                :aria-pressed="settings.transition === option.value"
+                @click="settingsStore.set('transition', option.value)"
+              >
+                {{ option.label }}
+              </button>
+            </div>
+          </div>
         </template>
 
         <template v-else-if="section === 'layout'">
@@ -171,7 +134,7 @@
             <span class="setting-row__label">Navigation</span>
             <div class="segmented">
               <button
-                v-for="option in navigations"
+                v-for="option in NAVIGATIONS"
                 :key="option.value"
                 class="segmented__option"
                 :class="{ 'segmented__option--active': settings.navigation === option.value }"
@@ -256,10 +219,11 @@
 import { computed, ref, watch } from 'vue'
 import { open } from '@tauri-apps/plugin-dialog'
 import { vBackdropClose } from '@ui/backdropClose'
-import ColorPicker from '@ui/ColorPicker.vue'
 import RangeSlider from '@ui/RangeSlider.vue'
+import { PAGE_TRANSITIONS } from '@ui/pageTransition'
 import AppIcon, { type IconName } from '@/components/AppIcon.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import ThemePicker from '@/components/ThemePicker.vue'
 import ToggleRow from '@/components/ToggleRow.vue'
 import { getAppInfo, openExternalLink, type AppInfo } from '@/api'
 import { useEscapeKey } from '@/composables/useEscapeKey'
@@ -269,13 +233,11 @@ import {
   DEFAULT_BACKGROUND_DIM,
   DEFAULT_EDGE_RADIUS,
   MAX_EDGE_RADIUS,
-  PALETTES,
+  NAVIGATIONS,
   UI_SCALE,
   useSettingsStore,
   type Background,
-  type FontChoice,
-  type Navigation,
-  type Palette
+  type FontChoice
 } from '@/stores/settings'
 import { useUpdaterStore } from '@/stores/updater'
 import type { GlobalSettings } from '@/types'
@@ -293,7 +255,6 @@ const notifications = useNotificationsStore()
 const settings = computed(() => settingsStore.settings)
 const global = computed(() => settingsStore.settings.globalSettings)
 const section = ref<Section>('appearance')
-const customOpen = ref(false)
 const confirmReset = ref(false)
 const javaPath = ref('')
 const appInfo = ref<AppInfo | null>(null)
@@ -305,8 +266,6 @@ const sections: { id: Section; label: string; icon: IconName }[] = [
   { id: 'game', label: 'Game and Java', icon: 'play' },
   { id: 'about', label: 'Updates and about', icon: 'info' }
 ]
-
-const accents = ['#9399f5', '#4a9eff', '#d96bd3', '#f0716c', '#ee8b3a', '#e2b93b', '#4fc36f', '#2fb8a6']
 
 const fonts: { value: FontChoice; label: string }[] = [
   { value: 'pretupid', label: 'Pretupid' },
@@ -322,11 +281,6 @@ const backgrounds: { value: Background; label: string }[] = [
   { value: 'plain', label: 'None' }
 ]
 
-const navigations: { value: Navigation; label: string }[] = [
-  { value: 'top', label: 'Top bar' },
-  { value: 'side', label: 'Side bar' }
-]
-
 function cornerLabel(value: number): string {
   return value === 0 ? 'Square' : `${value} px`
 }
@@ -337,11 +291,6 @@ function percentLabel(value: number): string {
 
 function fileName(path: string): string {
   return path.split(/[\\/]/).pop() ?? path
-}
-
-function usePalette(palette: Palette) {
-  settingsStore.set('palette', palette)
-  settingsStore.setTheme('dark')
 }
 
 async function pickFile(name: string, extensions: string[]): Promise<string | null> {
@@ -528,10 +477,6 @@ watch(
   }
 }
 
-.settings__picker {
-  max-width: 340px;
-}
-
 .settings__path {
   display: flex;
   gap: 0.5rem;
@@ -541,95 +486,6 @@ watch(
   display: flex;
   flex-wrap: wrap;
   margin-left: -0.75rem;
-}
-
-.palettes {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.6rem;
-}
-
-.palette {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  padding: 0.35rem 0.35rem 0.45rem;
-  font-size: 0.85rem;
-  text-align: center;
-  color: var(--text-secondary);
-  background-color: var(--bg-tertiary);
-  border-radius: var(--edge-radius);
-
-  &:hover {
-    color: var(--text-primary);
-    background-color: var(--surface-hover);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-}
-
-.palette--active {
-  color: var(--text-primary);
-  font-weight: 700;
-  box-shadow: 0 0 0 3px var(--accent);
-}
-
-.palette__preview {
-  position: relative;
-  display: block;
-  height: 46px;
-  overflow: hidden;
-  border-radius: calc(var(--edge-radius) * 0.6);
-
-  span:first-child {
-    position: absolute;
-    inset: 9px -1px -1px 26px;
-    background-color: #ffffff;
-    border: 1px solid #c9d0dc;
-  }
-
-  span:last-child {
-    position: absolute;
-    right: 8px;
-    bottom: 7px;
-    width: 22px;
-    height: 8px;
-  }
-}
-
-.palette__preview--light {
-  background-color: #eceef2;
-}
-
-.swatches {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.swatch {
-  width: 30px;
-  height: 30px;
-  border-radius: var(--edge-radius);
-
-  &:focus-visible {
-    outline: 2px solid var(--text-primary);
-    outline-offset: 3px;
-  }
-}
-
-.swatch--active {
-  box-shadow: 0 0 0 2px var(--bg-elevated), 0 0 0 4px var(--text-primary);
-}
-
-.swatch__dot {
-  width: 12px;
-  height: 12px;
-  border-radius: calc(var(--edge-radius) / 2);
 }
 
 @media (max-width: 720px) {

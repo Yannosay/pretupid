@@ -70,6 +70,7 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 			return;
 		}
 		check(System.getenv("PRETUPID_CLIENT_SETTINGS_DIR") != null, "Run the game tests with runClientGameTest so they do not overwrite your own client settings");
+		context.runOnClient(minecraft -> PretupidClient.get().settings().setupDone.set(true));
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			waitForChunks(world);
 			world.getServer().runCommand("time set noon");
@@ -413,7 +414,7 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 		}
 	}
 
-	private static void clickGui(ClientGameTestContext context, double x, double y) {
+	static void clickGui(ClientGameTestContext context, double x, double y) {
 		double scale = context.computeOnClient(minecraft -> (double) minecraft.getWindow().getGuiScale());
 		context.getInput().setCursorPos(x * scale, y * scale);
 		context.waitTicks(2);
@@ -2191,7 +2192,7 @@ public final class PretupidClientGameTest implements FabricClientGameTest {
 		check(LocalHosting.tunnelHost(LocalHosting.TUNNEL_PREFIX + stranger).orElseThrow().equals(stranger), "Tunnel address did not round-trip");
 	}
 
-	private static void check(boolean condition, String message) {
+	static void check(boolean condition, String message) {
 		if (!condition) {
 			throw new AssertionError(message);
 		}

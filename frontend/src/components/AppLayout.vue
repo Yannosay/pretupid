@@ -2,9 +2,12 @@
   <div class="app-layout" :class="{ 'app-layout--side': settingsStore.settings.navigation === 'side' }">
     <AppNav @open-settings="settingsModalOpen = true" @open-palette="paletteOpen = true" />
     <main class="app-layout__content">
-      <div ref="viewRef" class="app-layout__view" :class="{ 'app-layout__view--bleed': route.meta.bleed }">
+      <div ref="viewRef" class="app-layout__view" :class="{ 'app-layout__view--bleed': bleed }">
         <RouterView v-slot="{ Component, route: viewRoute }">
-          <component :is="Component" :key="viewRoute.path" @open-settings="settingsModalOpen = true" />
+          <Transition :name="`page-${transition}`" :mode="transition === 'none' ? undefined : 'out-in'" :css="transition !== 'none'" @before-enter="onViewShown">
+            <ErrorView v-if="crash" key="crash" :message="crash" @leave="crash = null" />
+            <component :is="Component" v-else :key="viewRoute.path" @open-settings="settingsModalOpen = true" />
+          </Transition>
         </RouterView>
       </div>
     </main>
@@ -17,7 +20,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onErrorCaptured, onMounted, ref, watch } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 import AppNav from '@/components/AppNav.vue'
 import HotbarDock from '@/components/HotbarDock.vue'
@@ -25,9 +28,11 @@ import SettingsModal from '@/components/SettingsModal.vue'
 import CommandPalette from '@/components/CommandPalette.vue'
 import LaunchProgressPopup from '@/components/LaunchProgressPopup.vue'
 import CrashDialog from '@/components/CrashDialog.vue'
+import ErrorView from '@/views/ErrorView.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useInstanceStore } from '@/stores/instances'
 import { useSettingsStore } from '@/stores/settings'
+import { applyPageDirection } from '@ui/pageTransition'
 
 const settingsStore = useSettingsStore()
 const authStore = useAuthStore()
@@ -49,14 +54,34 @@ function onKeydown(event: KeyboardEvent) {
 
 onMounted(() => window.addEventListener('keydown', onKeydown))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
+const NAVIGATION_ORDER = ['/', '/library', '/instance', '/browse', '/servers', '/screenshots', '/profile']
 const route = useRoute()
 const viewRef = ref<HTMLElement | null>(null)
+const bleed = ref(false)
+const crash = ref<string | null>(null)
+const transition = computed(() => (settingsStore.settings.motion === 'reduced' ? 'none' : settingsStore.settings.transition))
+
+function onViewShown() {
+  bleed.value = !crash.value && route.meta.bleed === true
+  viewRef.value?.scrollTo({ top: 0 })
+}
+
+const FATAL_ERROR = /^(setup function|render function)$|#runtime-[01]$/
+
+onErrorCaptured((error, _instance, info) => {
+  if (!FATAL_ERROR.test(info)) return
+  console.error('[pretupid] page crashed:', error)
+  crash.value = error instanceof Error ? error.message : String(error)
+  return false
+})
 
 watch(
   () => route.path,
-  () => {
-    viewRef.value?.scrollTo({ top: 0 })
-  }
+  (path, previous) => {
+    crash.value = null
+    applyPageDirection(previous, path, NAVIGATION_ORDER)
+  },
+  { flush: 'sync' }
 )
 </script>
 

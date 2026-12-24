@@ -19,6 +19,19 @@
       </div>
     </section>
 
+    <section class="home__section" aria-labelledby="menu-editor-title">
+      <header class="section-head">
+        <h2 id="menu-editor-title" class="section-title">Build your own main menu</h2>
+        <p class="section-text">
+          Pretupid Client comes with a main menu editor. Try it here: drag anything around, then paste the code into the editor in the game.
+        </p>
+      </header>
+      <ClientOnly>
+        <MenuEditorDemo />
+        <template #fallback><div class="home__studio-placeholder" /></template>
+      </ClientOnly>
+    </section>
+
     <section class="home__section">
       <div class="home__features-grid">
         <FeatureCard
@@ -152,7 +165,7 @@ const faqItems = [
   {
     question: 'What does Pretupid Client add?',
     answer:
-      'Performance tweaks, a movable HUD with more than 30 elements, zoom, Freecam, cosmetics and a nametag style other players can see, emotes, chat emoji, screenies and memes, a camera path editor, friends with chat and invites, and an in-game skin library. It runs on Minecraft 1.21.2 up to 26.4.1. Install it from any Fabric instance in the launcher.'
+      'Performance tweaks, a movable HUD with more than 30 elements, zoom, Freecam, cosmetics and a nametag style other players can see, emotes, chat emoji, screenies and memes, a camera path editor, a main menu editor, friends with chat and invites, and an in-game skin library. It runs on Minecraft 1.21.2 up to 26.4.1. Install it from any Fabric instance in the launcher.'
   },
   {
     question: 'Will Pretupid Client get me banned on servers?',
@@ -198,6 +211,11 @@ const faqItems = [
   display: flex;
   flex-direction: column;
   gap: 2.5rem;
+}
+
+.home__studio-placeholder {
+  aspect-ratio: 16 / 10.6;
+  background-color: var(--bg-secondary);
 }
 
 .home__spotlight {

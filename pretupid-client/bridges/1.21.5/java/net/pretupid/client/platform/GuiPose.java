@@ -1,6 +1,7 @@
 package net.pretupid.client.platform;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import org.joml.Quaternionf;
 
 public final class GuiPose {
 	private final PoseStack stack;
@@ -26,6 +27,11 @@ public final class GuiPose {
 
 	public GuiPose scale(float x, float y) {
 		stack.scale(x, y, 1f);
+		return this;
+	}
+
+	public GuiPose rotate(float radians) {
+		stack.mulPose(new Quaternionf().rotationZ(radians));
 		return this;
 	}
 }

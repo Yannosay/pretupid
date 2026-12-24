@@ -1,7 +1,6 @@
 package net.pretupid.client.ui.screen;
 
 import net.pretupid.client.network.ServerConnector;
-import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.pretupid.client.platform.Gfx;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -11,15 +10,9 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.FormattedCharSequence;
 import net.pretupid.client.PretupidClient;
-import net.pretupid.client.network.AuthSession;
-import net.pretupid.client.news.NewsService;
-import net.pretupid.client.social.SocialService;
-import net.pretupid.client.ui.Draw;
-import net.pretupid.client.ui.Theme;
+import net.pretupid.client.menu.MenuPanels;
 import net.pretupid.client.ui.screen.page.NewsPage;
-import net.pretupid.client.util.Colors;
 
 final class TitleScreenPanels {
 	private static final int MIN_SCREEN_WIDTH = 420;
@@ -27,31 +20,23 @@ final class TitleScreenPanels {
 	private static final int LOGO_HALF_WIDTH = 140;
 	private static final int LOGO_BOTTOM = 92;
 	private static final int MAX_PANEL_WIDTH = 150;
-	private static final int PADDING = 6;
-	private static final int BUTTON_HEIGHT = 20;
-	private static final int MAX_FRIENDS = 3;
-	private static final int TITLE_LINES = 2;
-	private static final int SUMMARY_LINES = 2;
-	private static final int PANEL_FILL = 0x90000000;
-	private static final int PANEL_BORDER = 0x30FFFFFF;
+	private static final int PADDING = MenuPanels.PADDING;
 
 	private boolean visible;
 	private int panelWidth;
 	private int top;
 	private int leftX;
 	private int rightX;
-	private int leftHeight;
-	private int rightHeight;
-	private Button rejoinButton;
-	private Button newsButton;
 
 	boolean visible() {
 		return visible;
 	}
 
+	void hide() {
+		visible = false;
+	}
+
 	void init(Screen screen, List<AbstractWidget> widgets) {
-		rejoinButton = null;
-		newsButton = null;
 		PretupidClient client = PretupidClient.get();
 		visible = client.settings().titleScreenPanels.enabled() && screen.width >= MIN_SCREEN_WIDTH;
 		if (!visible) {
@@ -66,30 +51,31 @@ final class TitleScreenPanels {
 		top = overlapsLogo ? LOGO_BOTTOM : 32;
 		leftX = PADDING + 4;
 		rightX = screen.width - PADDING - 4 - panelWidth;
-		leftHeight = 26 + 12 + MAX_FRIENDS * 10 + 6;
-		rightHeight = 12 + TITLE_LINES * 10 + 4 + SUMMARY_LINES * 10 + 6;
-		String address = client.settings().lastServerAddress.get();
-		boolean canRejoin = !address.isBlank() && ServerAddress.isValidAddress(address);
-		int tallest = Math.max(leftHeight + (canRejoin ? BUTTON_HEIGHT + PADDING : 0), rightHeight + BUTTON_HEIGHT + PADDING);
+		boolean canRejoin = MenuPanels.canRejoin();
+		int tallest = Math.max(MenuPanels.accountHeight(), MenuPanels.newsHeight());
 		if (top + tallest > screen.height - 34) {
 			visible = false;
 			return;
 		}
 		if (canRejoin) {
-			String name = client.settings().lastServerName.get();
-			Component label = Component.translatable("pretupid.title.rejoin", Draw.ellipsize(Minecraft.getInstance().font, name.isBlank() ? address : name, panelWidth - 50));
-			rejoinButton = Button.builder(label, button -> ServerConnector.connect(screen, address, name))
-				.bounds(leftX + PADDING, top + leftHeight, panelWidth - 2 * PADDING, BUTTON_HEIGHT)
-				.tooltip(Tooltip.create(Component.literal(address)))
-				.build();
-			widgets.add(rejoinButton);
-			leftHeight += BUTTON_HEIGHT + PADDING;
+			widgets.add(rejoinButton(screen, leftX, top, panelWidth));
 		}
-		newsButton = Button.builder(Component.translatable("pretupid.title.read_news"), button -> NewsPage.openMenu())
-			.bounds(rightX + PADDING, top + rightHeight, panelWidth - 2 * PADDING, BUTTON_HEIGHT)
+		widgets.add(newsButton(rightX, top, panelWidth));
+	}
+
+	static Button rejoinButton(Screen screen, int x, int y, int width) {
+		String address = PretupidClient.get().settings().lastServerAddress.get();
+		String name = PretupidClient.get().settings().lastServerName.get();
+		return Button.builder(MenuPanels.rejoinLabel(Minecraft.getInstance().font, width), button -> ServerConnector.connect(screen, address, name))
+			.bounds(x + PADDING, y + MenuPanels.ACCOUNT_BODY, width - 2 * PADDING, MenuPanels.BUTTON_HEIGHT)
+			.tooltip(Tooltip.create(Component.literal(address)))
 			.build();
-		widgets.add(newsButton);
-		rightHeight += BUTTON_HEIGHT + PADDING;
+	}
+
+	static Button newsButton(int x, int y, int width) {
+		return Button.builder(Component.translatable("pretupid.title.read_news"), button -> NewsPage.openMenu())
+			.bounds(x + PADDING, y + MenuPanels.NEWS_BODY, width - 2 * PADDING, MenuPanels.BUTTON_HEIGHT)
+			.build();
 	}
 
 	void render(Gfx graphics, int alpha) {
@@ -97,74 +83,7 @@ final class TitleScreenPanels {
 			return;
 		}
 		Font font = Minecraft.getInstance().font;
-		renderAccount(graphics, font, alpha);
-		renderNews(graphics, font, alpha);
-	}
-
-	private static void panel(Gfx graphics, int x, int y, int w, int h, int alpha) {
-		Draw.rect(graphics, x, y, w, h, Colors.multiplyAlpha(PANEL_FILL, alpha / 255f));
-		Draw.border(graphics, x, y, w, h, Colors.multiplyAlpha(PANEL_BORDER, alpha / 255f));
-	}
-
-	private void renderAccount(Gfx graphics, Font font, int alpha) {
-		PretupidClient client = PretupidClient.get();
-		panel(graphics, leftX, top, panelWidth, leftHeight, alpha);
-		int x = leftX + PADDING;
-		int y = top + PADDING;
-		String name = Minecraft.getInstance().getUser().getName();
-		Draw.text(graphics, font, Draw.ellipsize(font, Component.literal(name), panelWidth - 2 * PADDING), x, y, Colors.withAlpha(0xFFFFFF, alpha));
-		boolean online = client.session().status() == AuthSession.Status.ONLINE;
-		int dot = online ? Theme.success() : Theme.textDim();
-		Draw.rect(graphics, x, y + 13, 4, 4, Colors.withAlpha(dot, alpha));
-		Component status = Component.translatable(online ? "pretupid.title.connected" : "pretupid.title.offline");
-		Draw.text(graphics, font, Draw.ellipsize(font, status, panelWidth - 2 * PADDING - 8), x + 8, y + 11, Colors.withAlpha(0xA3ABB9, alpha));
-		y += 26;
-		List<SocialService.Friend> friends = client.social().friends().stream().filter(SocialService.Friend::online).toList();
-		Component heading = Component.translatable("pretupid.title.friends_heading", friends.size());
-		Draw.text(graphics, font, heading, x, y, Colors.withAlpha(0xFFFFFF, alpha));
-		y += 12;
-		if (friends.isEmpty()) {
-			Draw.text(graphics, font, Draw.ellipsize(font, Component.translatable("pretupid.title.no_friends_online"), panelWidth - 2 * PADDING), x, y, Colors.withAlpha(0x7B8494, alpha));
-			return;
-		}
-		for (int i = 0; i < Math.min(MAX_FRIENDS, friends.size()); i++) {
-			SocialService.Friend friend = friends.get(i);
-			String line = friend.server() == null || friend.server().isBlank() ? friend.name() : friend.name() + " · " + friend.server();
-			Draw.rect(graphics, x, y + 3, 3, 3, Colors.withAlpha(Theme.success(), alpha));
-			Draw.text(graphics, font, Draw.ellipsize(font, Component.literal(line), panelWidth - 2 * PADDING - 6), x + 6, y, Colors.withAlpha(0xD0D4DC, alpha));
-			y += 10;
-		}
-	}
-
-	private void renderNews(Gfx graphics, Font font, int alpha) {
-		NewsService news = PretupidClient.get().news();
-		panel(graphics, rightX, top, panelWidth, rightHeight, alpha);
-		int x = rightX + PADDING;
-		int y = top + PADDING;
-		int width = panelWidth - 2 * PADDING;
-		List<NewsService.Post> posts = news.posts();
-		if (posts.isEmpty()) {
-			Component empty = Component.translatable(news.loading() ? "pretupid.title.news_loading" : "pretupid.title.news_empty");
-			Draw.text(graphics, font, Draw.ellipsize(font, empty, width), x, y, Colors.withAlpha(0xA3ABB9, alpha));
-			return;
-		}
-		NewsService.Post post = posts.getFirst();
-		int unread = news.unreadCount();
-		Component label = unread > 0
-			? Component.translatable("pretupid.title.news_new", unread)
-			: Component.translatable("pretupid.title.news_latest");
-		Draw.text(graphics, font, label, x, y, Colors.withAlpha(unread > 0 ? Theme.accent() : 0xA3ABB9, alpha));
-		y += 12;
-		List<FormattedCharSequence> title = font.split(Component.literal(post.title()), width);
-		for (int i = 0; i < Math.min(TITLE_LINES, title.size()); i++) {
-			Draw.text(graphics, font, title.get(i), x, y, Colors.withAlpha(0xFFFFFF, alpha), true);
-			y += 10;
-		}
-		y = top + PADDING + 12 + TITLE_LINES * 10 + 4;
-		List<FormattedCharSequence> summary = font.split(Component.literal(post.summary()), width);
-		for (int i = 0; i < Math.min(SUMMARY_LINES, summary.size()); i++) {
-			Draw.text(graphics, font, summary.get(i), x, y, Colors.withAlpha(0xA3ABB9, alpha), false);
-			y += 10;
-		}
+		MenuPanels.account(graphics, font, leftX, top, panelWidth, alpha);
+		MenuPanels.news(graphics, font, rightX, top, panelWidth, alpha);
 	}
 }

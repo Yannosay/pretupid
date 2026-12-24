@@ -22,7 +22,11 @@ public abstract class PlatformScreen extends Screen {
 
 	@Override
 	public final void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-		renderScreen(Gfx.of(graphics), mouseX, mouseY, partialTick);
+		Gfx gfx = Gfx.of(graphics);
+		gfx.nextStratum();
+		renderBackground(graphics, mouseX, mouseY, partialTick);
+		gfx.nextStratum();
+		renderScreen(gfx, mouseX, mouseY, partialTick);
 	}
 
 	@Override

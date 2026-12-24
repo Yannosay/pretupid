@@ -18,6 +18,7 @@ import net.pretupid.client.ui.Theme;
 import net.pretupid.client.ui.UiContext;
 import net.pretupid.client.ui.Widgets;
 import net.pretupid.client.ui.screen.ClientMenuScreen;
+import net.pretupid.client.ui.screen.MenuEditorScreen;
 import net.pretupid.client.ui.screen.MenuPage;
 import net.pretupid.client.util.PlatformOpener;
 
@@ -37,7 +38,7 @@ public final class ClientSettingsPage implements MenuPage {
 		return List.of(
 			new Section("interface", List.of(settings.menuTheme, settings.accent, settings.moduleText, settings.animations, settings.animationSpeed, settings.uiSounds, settings.menuBlur, settings.toggleToasts)),
 			new Section("hud_editor", List.of(settings.hudEditorKey, settings.hudEditorToolbar)),
-			new Section("integration", List.of(settings.enhancedTitleScreen, settings.titleScreenPanels, settings.serverCompatibility, settings.newsButton, settings.titleScreenButton, settings.pauseScreenButton, settings.hideHudInDebug)),
+			new Section("integration", List.of(settings.enhancedTitleScreen, settings.titleScreenPanels, settings.serverCompatibility, settings.newsButton, settings.menuEditButton, settings.titleScreenButton, settings.pauseScreenButton, settings.hideHudInDebug)),
 			new Section("social", List.of(settings.sharePresence, settings.chatEmojis, settings.showOtherBadges, settings.tabListBadges, settings.showCosmetics, settings.allowFriendRequests,
 				settings.shareServerWithFriends, settings.friendNotifications)),
 			new Section("updates", List.of(settings.updateChecks)),
@@ -55,7 +56,7 @@ public final class ClientSettingsPage implements MenuPage {
 		for (Section section : sections) {
 			contentHeight += 14 + section.settings().size() * Widgets.ROW_HEIGHT + 8;
 		}
-		contentHeight += 26 + 14 + 22 + 8 + 14 + 40;
+		contentHeight += 26 + 14 + 22 + 22 + 8 + 14 + 40;
 		scroll.begin(ui, "client_settings", x, y, w, h, contentHeight);
 		int rowY = y - scroll.offset();
 		int rowWidth = w - 6;
@@ -104,6 +105,9 @@ public final class ClientSettingsPage implements MenuPage {
 					resetArmedAt = System.currentTimeMillis();
 				}
 			});
+		rowY += 22;
+		Widgets.button(ui, "settings.edit_menu", x + 4, rowY, buttonWidth, 18, Component.translatable("pretupid.settings.edit_menu"), Widgets.ButtonStyle.SECONDARY,
+			() -> Platform.setScreen(new MenuEditorScreen(screen)));
 		rowY += 30;
 		Widgets.sectionHeader(ui, Component.translatable("pretupid.settings.section.about"), x, rowY + 2, rowWidth);
 		rowY += 14;

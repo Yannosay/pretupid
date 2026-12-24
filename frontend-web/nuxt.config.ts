@@ -33,7 +33,8 @@ export default defineNuxtConfig({
   },
   alias: {
     '@shared': sharedAssetsRoot,
-    '@ui': path.resolve(packagesRoot, 'ui')
+    '@ui': path.resolve(packagesRoot, 'ui'),
+    '@client-menu': path.resolve(projectRoot, '..', 'pretupid-client', 'src', 'main', 'resources', 'assets', 'pretupid', 'menu')
   },
   css: ['~/assets/styles/main.scss'],
   typescript: {
@@ -59,6 +60,13 @@ export default defineNuxtConfig({
     public: {
       repository: 'Yannosay/pretupid',
       siteUrl: 'https://pretupid.yannosay.com'
+    }
+  },
+  hooks: {
+    'build:manifest'(manifest) {
+      for (const [source, entry] of Object.entries(manifest)) {
+        if (/node_modules\/three\/|minecraft\/panorama\//.test(source)) entry.prefetch = false
+      }
     }
   },
   vite: {

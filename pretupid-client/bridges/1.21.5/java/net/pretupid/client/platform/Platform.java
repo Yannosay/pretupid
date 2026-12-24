@@ -228,4 +228,11 @@ public final class Platform {
 	public static net.minecraft.world.phys.Vec3 cameraPosition() {
 		return camera().getPosition();
 	}
+
+	static void clearDepth() {
+		var depth = Minecraft.getInstance().getMainRenderTarget().getDepthTexture();
+		if (depth != null) {
+			com.mojang.blaze3d.systems.RenderSystem.getDevice().createCommandEncoder().clearDepthTexture(depth, 1.0);
+		}
+	}
 }

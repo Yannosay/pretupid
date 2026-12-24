@@ -1,10 +1,28 @@
 <template>
   <NuxtLayout>
-    <NuxtPage />
+    <NuxtPage :transition="transition" />
   </NuxtLayout>
 </template>
 
 <script setup lang="ts">
+import { applyPageDirection } from '@ui/pageTransition'
+
+const PAGE_ORDER = ['/', '/features', '/security', '/news', '/download', '/about', '/contact', '/privacy', '/terms']
+const pageTransition = usePageTransition()
+const transition = computed(() =>
+  pageTransition.value === 'none'
+    ? false
+    : {
+        name: `page-${pageTransition.value}`,
+        mode: 'out-in' as const,
+        onBeforeEnter: () => window.scrollTo({ top: 0, behavior: 'instant' })
+      }
+)
+
+useRouter().beforeEach((to, from) => {
+  if (import.meta.client && to.path !== from.path) applyPageDirection(from.path, to.path, PAGE_ORDER)
+})
+
 useHead({
   htmlAttrs: {
     lang: 'en'

@@ -1,0 +1,1028 @@
+[
+	{
+		"id": "standard",
+		"background": {
+			"vignette": 45,
+			"effect": "FIREFLIES",
+			"effect_color": "#FFFFF2D6",
+			"effect_amount": 36
+		},
+		"elements": [
+			{
+				"type": "LOGO",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "START",
+					"offsetX": 0,
+					"offsetY": 30
+				}
+			},
+			{
+				"type": "SPLASH",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "START",
+					"offsetX": 123,
+					"offsetY": 65
+				}
+			},
+			{
+				"type": "ACCOUNT",
+				"position": {
+					"anchorX": "START",
+					"anchorY": "START",
+					"offsetX": 10,
+					"offsetY": 94
+				},
+				"width": 150
+			},
+			{
+				"type": "NEWS",
+				"position": {
+					"anchorX": "END",
+					"anchorY": "START",
+					"offsetX": 10,
+					"offsetY": 94
+				},
+				"width": 150
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "CENTER",
+					"offsetX": 0,
+					"offsetY": -18
+				},
+				"action": "SINGLEPLAYER",
+				"width": 200,
+				"height": 20
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "CENTER",
+					"offsetX": 0,
+					"offsetY": 6
+				},
+				"action": "MULTIPLAYER",
+				"width": 200,
+				"height": 20
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "CENTER",
+					"offsetX": 0,
+					"offsetY": 30
+				},
+				"action": "REALMS",
+				"width": 200,
+				"height": 20
+			},
+			{
+				"type": "ICONS",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "CENTER",
+					"offsetX": 0,
+					"offsetY": 58
+				}
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "CENTER",
+					"offsetX": -51,
+					"offsetY": 86
+				},
+				"action": "OPTIONS",
+				"width": 98,
+				"height": 20
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "CENTER",
+					"offsetX": 51,
+					"offsetY": 86
+				},
+				"action": "QUIT",
+				"width": 98,
+				"height": 20
+			},
+			{
+				"type": "VERSION",
+				"position": {
+					"anchorX": "START",
+					"anchorY": "END",
+					"offsetX": 2,
+					"offsetY": 2
+				}
+			}
+		]
+	},
+	{
+		"id": "classic",
+		"background": {
+			"backdrop": "BLOCK",
+			"block": "block/dirt",
+			"tint": "#BF000000"
+		},
+		"elements": [
+			{
+				"type": "LOGO",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "START",
+					"offsetX": 0,
+					"offsetY": 30
+				}
+			},
+			{
+				"type": "SPLASH",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "START",
+					"offsetX": 112,
+					"offsetY": 65
+				}
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "CENTER",
+					"offsetX": 0,
+					"offsetY": -26
+				},
+				"action": "SINGLEPLAYER",
+				"width": 200,
+				"height": 20,
+				"button_style": "CLASSIC",
+				"fill": "#FF6F6F6F",
+				"color": "#FFE0E0E0"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "CENTER",
+					"offsetX": 0,
+					"offsetY": -2
+				},
+				"action": "MULTIPLAYER",
+				"width": 200,
+				"height": 20,
+				"button_style": "CLASSIC",
+				"fill": "#FF6F6F6F",
+				"color": "#FFE0E0E0"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "CENTER",
+					"offsetX": 0,
+					"offsetY": 22
+				},
+				"action": "MODS",
+				"width": 200,
+				"height": 20,
+				"button_style": "CLASSIC",
+				"fill": "#FF6F6F6F",
+				"color": "#FFE0E0E0"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "CENTER",
+					"offsetX": -51,
+					"offsetY": 58
+				},
+				"action": "OPTIONS",
+				"width": 98,
+				"height": 20,
+				"button_style": "CLASSIC",
+				"fill": "#FF6F6F6F",
+				"color": "#FFE0E0E0"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "CENTER",
+					"offsetX": 51,
+					"offsetY": 58
+				},
+				"action": "QUIT",
+				"width": 98,
+				"height": 20,
+				"button_style": "CLASSIC",
+				"fill": "#FF6F6F6F",
+				"color": "#FFE0E0E0"
+			},
+			{
+				"type": "ICONS",
+				"position": {
+					"anchorX": "END",
+					"anchorY": "END",
+					"offsetX": 6,
+					"offsetY": 16
+				}
+			},
+			{
+				"type": "VERSION",
+				"position": {
+					"anchorX": "START",
+					"anchorY": "START",
+					"offsetX": 2,
+					"offsetY": 2
+				},
+				"color": "#FF8A8A8A"
+			}
+		]
+	},
+	{
+		"id": "console",
+		"background": {
+			"vignette": 20
+		},
+		"elements": [
+			{
+				"type": "LOGO",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "START",
+					"offsetX": 0,
+					"offsetY": 20
+				},
+				"scale": 1.2
+			},
+			{
+				"type": "SPLASH",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "START",
+					"offsetX": 140,
+					"offsetY": 62
+				}
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "CENTER",
+					"offsetX": 0,
+					"offsetY": -24
+				},
+				"action": "SINGLEPLAYER",
+				"width": 240,
+				"height": 22,
+				"button_style": "CLASSIC",
+				"fill": "#FF8E8E8E",
+				"color": "#FFFFFFFF"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "CENTER",
+					"offsetX": 0,
+					"offsetY": 2
+				},
+				"action": "MULTIPLAYER",
+				"width": 240,
+				"height": 22,
+				"button_style": "CLASSIC",
+				"fill": "#FF8E8E8E",
+				"color": "#FFFFFFFF"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "CENTER",
+					"offsetX": 0,
+					"offsetY": 28
+				},
+				"action": "SKINS",
+				"width": 240,
+				"height": 22,
+				"button_style": "CLASSIC",
+				"fill": "#FF8E8E8E",
+				"color": "#FFFFFFFF"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "CENTER",
+					"offsetX": 0,
+					"offsetY": 54
+				},
+				"action": "OPTIONS",
+				"width": 240,
+				"height": 22,
+				"button_style": "CLASSIC",
+				"fill": "#FF8E8E8E",
+				"color": "#FFFFFFFF"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "CENTER",
+					"offsetX": 0,
+					"offsetY": 80
+				},
+				"action": "QUIT",
+				"width": 240,
+				"height": 22,
+				"button_style": "CLASSIC",
+				"fill": "#FF8E8E8E",
+				"color": "#FFFFFFFF"
+			},
+			{
+				"type": "ICONS",
+				"position": {
+					"anchorX": "END",
+					"anchorY": "END",
+					"offsetX": 6,
+					"offsetY": 16
+				}, "vertical": true
+			},
+			{
+				"type": "VERSION",
+				"position": {
+					"anchorX": "START",
+					"anchorY": "END",
+					"offsetX": 2,
+					"offsetY": 2
+				}
+			}
+		]
+	},
+	{
+		"id": "horror",
+		"background": {
+			"tint": "#B8120305",
+			"vignette": 100,
+			"flicker": true,
+			"effect": "FOG",
+			"effect_color": "#FF7A2B2B",
+			"effect_amount": 70
+		},
+		"elements": [
+			{
+				"type": "SPRITE",
+				"position": {
+					"anchorX": "END",
+					"anchorY": "CENTER",
+					"offsetX": 70,
+					"offsetY": 6
+				},
+				"sprite": "item/spider_eye",
+				"scale": 6,
+				"opacity": 45,
+				"motion": "PULSE"
+			},
+			{
+				"type": "LOGO",
+				"position": {
+					"anchorX": "START",
+					"anchorY": "START",
+					"offsetX": 28,
+					"offsetY": 30
+				},
+				"color": "#FFC22A2A",
+				"scale": 0.95,
+				"motion": "SHAKE"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "START",
+					"anchorY": "CENTER",
+					"offsetX": 24,
+					"offsetY": -18
+				},
+				"action": "SINGLEPLAYER",
+				"width": 150,
+				"height": 18,
+				"button_style": "PLAIN",
+				"color": "#FFD2BDBD"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "START",
+					"anchorY": "CENTER",
+					"offsetX": 24,
+					"offsetY": 2
+				},
+				"action": "MULTIPLAYER",
+				"width": 150,
+				"height": 18,
+				"button_style": "PLAIN",
+				"color": "#FFD2BDBD"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "START",
+					"anchorY": "CENTER",
+					"offsetX": 24,
+					"offsetY": 22
+				},
+				"action": "OPTIONS",
+				"width": 150,
+				"height": 18,
+				"button_style": "PLAIN",
+				"color": "#FFD2BDBD"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "START",
+					"anchorY": "CENTER",
+					"offsetX": 24,
+					"offsetY": 42
+				},
+				"action": "PRETUPID",
+				"width": 150,
+				"height": 18,
+				"button_style": "PLAIN",
+				"color": "#FFD2BDBD"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "START",
+					"anchorY": "CENTER",
+					"offsetX": 24,
+					"offsetY": 62
+				},
+				"action": "QUIT",
+				"width": 150,
+				"height": 18,
+				"button_style": "PLAIN",
+				"color": "#FFD2BDBD"
+			},
+			{
+				"type": "ICONS",
+				"position": {
+					"anchorX": "END",
+					"anchorY": "END",
+					"offsetX": 6,
+					"offsetY": 16
+				}
+			},
+			{
+				"type": "VERSION",
+				"position": {
+					"anchorX": "START",
+					"anchorY": "END",
+					"offsetX": 2,
+					"offsetY": 2
+				},
+				"color": "#FF7E5A5A"
+			}
+		]
+	},
+	{
+		"id": "cute",
+		"background": {
+			"backdrop": "COLOR",
+			"top": "#FFFFD3E6",
+			"bottom": "#FFCBBCFF",
+			"effect": "HEARTS",
+			"effect_color": "#FFFF6FA8",
+			"effect_amount": 28
+		},
+		"elements": [
+			{
+				"type": "SPRITE",
+				"position": {
+					"anchorX": "START",
+					"anchorY": "CENTER",
+					"offsetX": 46,
+					"offsetY": -18
+				},
+				"sprite": "item/cake",
+				"scale": 4,
+				"tilt": -8,
+				"motion": "FLOAT"
+			},
+			{
+				"type": "SPRITE",
+				"position": {
+					"anchorX": "END",
+					"anchorY": "CENTER",
+					"offsetX": 46,
+					"offsetY": -34
+				},
+				"sprite": "item/cookie",
+				"scale": 3.5,
+				"tilt": 10,
+				"motion": "SWAY"
+			},
+			{
+				"type": "SPRITE",
+				"position": {
+					"anchorX": "END",
+					"anchorY": "CENTER",
+					"offsetX": 78,
+					"offsetY": 48
+				},
+				"sprite": "block/pink_tulip",
+				"scale": 4,
+				"motion": "SWAY"
+			},
+			{
+				"type": "SPRITE",
+				"position": {
+					"anchorX": "START",
+					"anchorY": "CENTER",
+					"offsetX": 78,
+					"offsetY": 56
+				},
+				"sprite": "item/sweet_berries",
+				"scale": 3,
+				"motion": "FLOAT"
+			},
+			{
+				"type": "LOGO",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "START",
+					"offsetX": 0,
+					"offsetY": 34
+				},
+				"logo_style": "TEXT",
+				"color": "#FFFF7FB2",
+				"motion": "FLOAT"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "CENTER",
+					"offsetX": 0,
+					"offsetY": -26
+				},
+				"action": "SINGLEPLAYER",
+				"width": 180,
+				"height": 22,
+				"sprite": "item/apple",
+				"button_style": "SLAB",
+				"fill": "#FFFF9CC4",
+				"color": "#FF5B1F3F"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "CENTER",
+					"offsetX": 0,
+					"offsetY": 0
+				},
+				"action": "MULTIPLAYER",
+				"width": 180,
+				"height": 22,
+				"sprite": "item/cookie",
+				"button_style": "SLAB",
+				"fill": "#FFFF9CC4",
+				"color": "#FF5B1F3F"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "CENTER",
+					"offsetX": 0,
+					"offsetY": 26
+				},
+				"action": "COSMETICS",
+				"width": 180,
+				"height": 22,
+				"sprite": "item/name_tag",
+				"button_style": "SLAB",
+				"fill": "#FFFF9CC4",
+				"color": "#FF5B1F3F"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "CENTER",
+					"offsetX": -46,
+					"offsetY": 52
+				},
+				"action": "OPTIONS",
+				"width": 88,
+				"height": 22,
+				"button_style": "SLAB",
+				"fill": "#FFFF9CC4",
+				"color": "#FF5B1F3F"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "CENTER",
+					"offsetX": 46,
+					"offsetY": 52
+				},
+				"action": "QUIT",
+				"width": 88,
+				"height": 22,
+				"button_style": "SLAB",
+				"fill": "#FFFF9CC4",
+				"color": "#FF5B1F3F"
+			},
+			{
+				"type": "ICONS",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "CENTER",
+					"offsetX": 0,
+					"offsetY": 82
+				}
+			},
+			{
+				"type": "VERSION",
+				"position": {
+					"anchorX": "START",
+					"anchorY": "END",
+					"offsetX": 2,
+					"offsetY": 2
+				},
+				"color": "#FFFFFFFF"
+			}
+		]
+	},
+	{
+		"id": "minimal",
+		"background": {
+			"backdrop": "COLOR",
+			"top": "#FF1C1A28",
+			"bottom": "#FF0D0C13",
+			"effect": "STARS",
+			"effect_color": "#FFB9BDFF",
+			"effect_amount": 60
+		},
+		"elements": [
+			{
+				"type": "LOGO",
+				"position": {
+					"anchorX": "START",
+					"anchorY": "START",
+					"offsetX": 24,
+					"offsetY": 28
+				},
+				"logo_style": "PRETUPID",
+				"scale": 0.75
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "START",
+					"anchorY": "CENTER",
+					"offsetX": 20,
+					"offsetY": -10
+				},
+				"action": "SINGLEPLAYER",
+				"width": 150,
+				"height": 18,
+				"button_style": "PLAIN",
+				"color": "#FFE4E1F0"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "START",
+					"anchorY": "CENTER",
+					"offsetX": 20,
+					"offsetY": 10
+				},
+				"action": "MULTIPLAYER",
+				"width": 150,
+				"height": 18,
+				"button_style": "PLAIN",
+				"color": "#FFE4E1F0"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "START",
+					"anchorY": "CENTER",
+					"offsetX": 20,
+					"offsetY": 30
+				},
+				"action": "REJOIN",
+				"width": 150,
+				"height": 18,
+				"button_style": "PLAIN",
+				"color": "#FFE4E1F0"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "START",
+					"anchorY": "CENTER",
+					"offsetX": 20,
+					"offsetY": 50
+				},
+				"action": "OPTIONS",
+				"width": 150,
+				"height": 18,
+				"button_style": "PLAIN",
+				"color": "#FFE4E1F0"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "START",
+					"anchorY": "CENTER",
+					"offsetX": 20,
+					"offsetY": 70
+				},
+				"action": "QUIT",
+				"width": 150,
+				"height": 18,
+				"button_style": "PLAIN",
+				"color": "#FFE4E1F0"
+			},
+			{
+				"type": "ICONS",
+				"position": {
+					"anchorX": "END",
+					"anchorY": "END",
+					"offsetX": 6,
+					"offsetY": 16
+				}
+			},
+			{
+				"type": "VERSION",
+				"position": {
+					"anchorX": "START",
+					"anchorY": "END",
+					"offsetX": 2,
+					"offsetY": 2
+				},
+				"color": "#FF6E6A80"
+			}
+		]
+	},
+	{
+		"id": "frost",
+		"background": {
+			"backdrop": "COLOR",
+			"top": "#FF0B1B31",
+			"bottom": "#FF5B8CB5",
+			"vignette": 25,
+			"effect": "SNOW",
+			"effect_color": "#FFFFFFFF",
+			"effect_amount": 120
+		},
+		"elements": [
+			{
+				"type": "LOGO",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "START",
+					"offsetX": 0,
+					"offsetY": 30
+				},
+				"color": "#FFD8F1FF"
+			},
+			{
+				"type": "SPLASH",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "START",
+					"offsetX": 123,
+					"offsetY": 65
+				},
+				"color": "#FFFFFFFF"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "CENTER",
+					"offsetX": 0,
+					"offsetY": -28
+				},
+				"action": "SINGLEPLAYER",
+				"width": 200,
+				"height": 20,
+				"button_style": "GLASS",
+				"fill": "#FF4F86B4",
+				"color": "#FFFFFFFF"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "CENTER",
+					"offsetX": 0,
+					"offsetY": -4
+				},
+				"action": "MULTIPLAYER",
+				"width": 200,
+				"height": 20,
+				"button_style": "GLASS",
+				"fill": "#FF4F86B4",
+				"color": "#FFFFFFFF"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "CENTER",
+					"offsetX": 0,
+					"offsetY": 20
+				},
+				"action": "REALMS",
+				"width": 200,
+				"height": 20,
+				"button_style": "GLASS",
+				"fill": "#FF4F86B4",
+				"color": "#FFFFFFFF"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "CENTER",
+					"offsetX": -51,
+					"offsetY": 44
+				},
+				"action": "OPTIONS",
+				"width": 98,
+				"height": 20,
+				"button_style": "GLASS",
+				"fill": "#FF4F86B4",
+				"color": "#FFFFFFFF"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "CENTER",
+					"offsetX": 51,
+					"offsetY": 44
+				},
+				"action": "QUIT",
+				"width": 98,
+				"height": 20,
+				"button_style": "GLASS",
+				"fill": "#FF4F86B4",
+				"color": "#FFFFFFFF"
+			},
+			{
+				"type": "ICONS",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "CENTER",
+					"offsetX": 0,
+					"offsetY": 74
+				}
+			},
+			{
+				"type": "VERSION",
+				"position": {
+					"anchorX": "START",
+					"anchorY": "END",
+					"offsetX": 2,
+					"offsetY": 2
+				}
+			}
+		]
+	},
+	{
+		"id": "nether",
+		"background": {
+			"backdrop": "BLOCK",
+			"block": "block/netherrack",
+			"tint": "#9A1A0404",
+			"vignette": 80,
+			"effect": "EMBERS",
+			"effect_color": "#FFFF7A2E",
+			"effect_amount": 90
+		},
+		"elements": [
+			{
+				"type": "LOGO",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "START",
+					"offsetX": 0,
+					"offsetY": 30
+				},
+				"color": "#FFFFC08A"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "CENTER",
+					"offsetX": 0,
+					"offsetY": -28
+				},
+				"action": "SINGLEPLAYER",
+				"width": 200,
+				"height": 20,
+				"button_style": "OUTLINE",
+				"fill": "#FFE0762A",
+				"color": "#FFFFE7CF"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "CENTER",
+					"offsetX": 0,
+					"offsetY": -4
+				},
+				"action": "MULTIPLAYER",
+				"width": 200,
+				"height": 20,
+				"button_style": "OUTLINE",
+				"fill": "#FFE0762A",
+				"color": "#FFFFE7CF"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "CENTER",
+					"offsetX": 0,
+					"offsetY": 20
+				},
+				"action": "MODS",
+				"width": 200,
+				"height": 20,
+				"button_style": "OUTLINE",
+				"fill": "#FFE0762A",
+				"color": "#FFFFE7CF"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "CENTER",
+					"offsetX": -51,
+					"offsetY": 44
+				},
+				"action": "OPTIONS",
+				"width": 98,
+				"height": 20,
+				"button_style": "OUTLINE",
+				"fill": "#FFE0762A",
+				"color": "#FFFFE7CF"
+			},
+			{
+				"type": "BUTTON",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "CENTER",
+					"offsetX": 51,
+					"offsetY": 44
+				},
+				"action": "QUIT",
+				"width": 98,
+				"height": 20,
+				"button_style": "OUTLINE",
+				"fill": "#FFE0762A",
+				"color": "#FFFFE7CF"
+			},
+			{
+				"type": "ICONS",
+				"position": {
+					"anchorX": "CENTER",
+					"anchorY": "CENTER",
+					"offsetX": 0,
+					"offsetY": 74
+				}
+			},
+			{
+				"type": "VERSION",
+				"position": {
+					"anchorX": "START",
+					"anchorY": "END",
+					"offsetX": 2,
+					"offsetY": 2
+				},
+				"color": "#FFC99A7D"
+			}
+		]
+	}
+]
