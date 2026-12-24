@@ -20,9 +20,12 @@ let disposed = false
 let cleanup: (() => void) | null = null
 
 onMounted(async () => {
-  const three = await import('three')
   const element = canvas.value
-  if (disposed || !element) return
+  if (!element) return
+  await nearViewport(element)
+  if (disposed) return
+  const three = await import('three')
+  if (disposed) return
   let renderer: InstanceType<typeof three.WebGLRenderer>
   try {
     renderer = new three.WebGLRenderer({ canvas: element, antialias: false, powerPreference: 'low-power' })

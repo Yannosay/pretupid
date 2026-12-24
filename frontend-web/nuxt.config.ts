@@ -62,6 +62,13 @@ export default defineNuxtConfig({
       siteUrl: 'https://pretupid.yannosay.com'
     }
   },
+  hooks: {
+    'build:manifest'(manifest) {
+      for (const [source, entry] of Object.entries(manifest)) {
+        if (/node_modules\/three\/|minecraft\/panorama\//.test(source)) entry.prefetch = false
+      }
+    }
+  },
   vite: {
     resolve: {
       dedupe: ['vue']

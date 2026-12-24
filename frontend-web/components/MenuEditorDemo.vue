@@ -283,6 +283,9 @@ watch([menu, hovered], wake, { deep: true })
 
 onMounted(async () => {
   reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (!stage.value) return
+  await nearViewport(stage.value)
+  if (disposed) return
   const loaded = await loadMenuAssets()
   const context = canvas.value?.getContext('2d')
   if (disposed || !context || !stage.value) return
