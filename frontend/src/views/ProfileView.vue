@@ -2,6 +2,10 @@
   <div class="profile-view">
     <header class="page-header">
       <h1 class="page-header__title">Skins</h1>
+      <button v-if="authStore.authenticated" class="btn btn--ghost btn--small" :disabled="profileStore.loading" @click="loadProfileData">
+        <AppIcon name="refresh" :size="14" />
+        Refresh
+      </button>
     </header>
 
     <div v-if="!authStore.authenticated" class="profile-view__auth">
@@ -12,66 +16,63 @@
     </div>
 
     <template v-else>
-      <div v-if="profileStore.error" class="profile-view__notice profile-view__notice--danger">{{ profileStore.error }}</div>
-      <div v-if="profileStore.success" class="profile-view__notice profile-view__notice--success">{{ profileStore.success }}</div>
+      <div v-if="profileStore.error && !importModalOpen" class="profile-view__notice">{{ profileStore.error }}</div>
 
       <div class="profile-view__grid">
-        <section class="profile-stage">
-          <SkinPreview3D
-            :skin-url="previewSkinUrl"
-            :cape-url="profileStore.activeCape?.data_url ?? null"
-            :width="320"
-            :height="440"
-          >
-            <template #backdrop>
-              <PixelScenery
-                :seed="authStore.profile?.id ?? 'skins'"
-                :moving="settingsStore.settings.sceneryMotion"
-                :fade="false"
-                class="profile-stage__scenery"
-              />
-              <span class="profile-stage__ground" />
-              <span class="profile-stage__nametag">{{ authStore.profile?.name }}</span>
-            </template>
-          </SkinPreview3D>
+        <section class="stage" aria-label="Preview">
+          <div class="stage__view">
+            <SkinPreview3D
+              ref="preview"
+              :skin-url="previewSkinUrl"
+              :cape-url="profileStore.activeCape?.data_url ?? null"
+              :model="activeSlot?.model_type ?? null"
+              :animation="animation"
+              :facing="facing"
+            />
+            <div class="stage__camera">
+              <button class="icon-btn" title="Turn around" aria-label="Turn around" @click="facing = facing === 'front' ? 'back' : 'front'">
+                <AppIcon name="turn" :size="16" />
+              </button>
+              <button class="icon-btn" title="Reset view" aria-label="Reset view" @click="resetView">
+                <AppIcon name="history" :size="16" />
+              </button>
+            </div>
+          </div>
 
-          <div class="profile-stage__actions">
-            <button class="btn" :disabled="!activeSlot || profileStore.applying" @click="handleApplyActive">
-              {{ profileStore.applying ? 'Applying...' : 'Apply to Minecraft' }}
-            </button>
-            <button class="btn btn--ghost" :disabled="!activeSlot || profileStore.exporting" @click="handleExportActive">
-              <AppIcon name="download" :size="14" />
-              {{ profileStore.exporting ? 'Exporting...' : 'Export PNG' }}
+          <div class="stage__panel">
+            <div class="stage__identity">
+              <span class="stage__name">{{ authStore.profile?.name }}</span>
+              <button class="btn btn--ghost btn--small" @click="copyUuid">
+                <AppIcon :name="copied ? 'check' : 'copy'" :size="13" />
+                {{ copied ? 'Copied' : 'Copy UUID' }}
+              </button>
+            </div>
+            <div class="segmented stage__animations">
+              <button
+                v-for="option in ANIMATIONS"
+                :key="option.value"
+                class="segmented__option"
+                :class="{ 'segmented__option--active': animation === option.value }"
+                :aria-pressed="animation === option.value"
+                @click="animation = option.value"
+              >
+                {{ option.label }}
+              </button>
+            </div>
+            <button class="btn btn--large stage__apply" :disabled="!activeSlot || profileStore.applying" @click="handleApplyActive">
+              {{ profileStore.applying ? 'Applying' : 'Apply to Minecraft' }}
             </button>
           </div>
         </section>
 
         <div class="profile-view__side">
-          <section class="profile-card">
-            <img
-              class="profile-card__avatar"
-              :src="`https://mc-heads.net/avatar/${authStore.profile?.id}/100`"
-              :alt="authStore.profile?.name"
-            />
-            <div class="profile-card__info">
-              <span class="profile-card__name">{{ authStore.profile?.name }}</span>
-              <button class="profile-card__uuid" :title="copied ? 'Copied' : 'Copy UUID'" @click="copyUuid">
-                <span>{{ authStore.profile?.id }}</span>
-                <AppIcon :name="copied ? 'check' : 'copy'" :size="12" />
-              </button>
-            </div>
-            <button class="btn btn--ghost btn--small" @click="refreshProfile">Refresh</button>
-          </section>
-
           <section class="profile-view__panel">
-            <div class="profile-view__panel-header">
-              <div>
-                <h3>Wardrobe</h3>
-                <span class="profile-view__panel-hint">{{ profileStore.skinSlots.length }} of {{ MAX_SLOTS }} slots, drag to reorder</span>
-              </div>
-            </div>
+            <header class="profile-view__panel-header">
+              <h2>Wardrobe</h2>
+              <span>{{ profileStore.skinSlots.length }} of {{ MAX_SLOTS }}</span>
+            </header>
 
-            <div v-if="profileStore.loading" class="pixel-loader">
+            <div v-if="profileStore.loading && !profileStore.skinSlots.length" class="pixel-loader">
               Loading skins
               <span class="pixel-loader__dots">
                 <span class="pixel-loader__dot"></span>
@@ -107,14 +108,11 @@
           </section>
 
           <section class="profile-view__panel">
-            <div class="profile-view__panel-header">
-              <div>
-                <h3>Minecraft Capes</h3>
-                <span class="profile-view__panel-hint">Capes on your Microsoft account. Everyone sees the one you equip.</span>
-              </div>
-            </div>
+            <header class="profile-view__panel-header">
+              <h2>Minecraft capes</h2>
+            </header>
 
-            <div v-if="profileStore.capeError" class="profile-view__notice profile-view__notice--danger">{{ profileStore.capeError }}</div>
+            <div v-if="profileStore.capeError" class="profile-view__notice">{{ profileStore.capeError }}</div>
 
             <div v-if="profileStore.capesLoading && !profileStore.capesLoaded" class="pixel-loader">
               Loading capes
@@ -189,23 +187,28 @@ import SkinSlotCard from '@/components/SkinSlotCard.vue'
 import SkinImportModal from '@/components/SkinImportModal.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import AppIcon from '@/components/AppIcon.vue'
-import PixelScenery from '@ui/PixelScenery.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useProfileStore } from '@/stores/profile'
 import { useNotificationsStore } from '@/stores/notifications'
-import { useSettingsStore } from '@/stores/settings'
 import type { SkinModelType } from '@/types/profile'
 
 const MAX_SLOTS = 5
+const ANIMATIONS = [
+  { value: 'idle', label: 'Idle' },
+  { value: 'walk', label: 'Walk' },
+  { value: 'fly', label: 'Fly' }
+] as const
 
 const authStore = useAuthStore()
 const profileStore = useProfileStore()
 const notifications = useNotificationsStore()
-const settingsStore = useSettingsStore()
 const importModalOpen = ref(false)
 const draggedSlotId = ref<string | null>(null)
 const pendingDelete = ref<string | null>(null)
 const copied = ref(false)
+const animation = ref<(typeof ANIMATIONS)[number]['value']>('idle')
+const facing = ref<'front' | 'back'>('front')
+const preview = ref<InstanceType<typeof SkinPreview3D> | null>(null)
 
 const activeSlot = computed(() => profileStore.activeSlot)
 
@@ -242,8 +245,9 @@ async function copyUuid() {
   }
 }
 
-async function refreshProfile() {
-  await loadProfileData()
+function resetView() {
+  facing.value = 'front'
+  preview.value?.resetCamera()
 }
 
 function finishImport() {
@@ -273,6 +277,7 @@ async function handleEquipCape(capeId: string | null) {
   if (current === capeId) return
   const saved = await profileStore.equipCape(capeId)
   if (saved) {
+    facing.value = capeId ? 'back' : 'front'
     notifications.notifySuccess(
       capeId ? 'Cape equipped' : 'Cape hidden',
       'Players see the change after they reload your skin.'
@@ -282,7 +287,9 @@ async function handleEquipCape(capeId: string | null) {
 
 async function handleApplyActive() {
   if (!activeSlot.value) return
-  await profileStore.applyActive()
+  if (await profileStore.applyActive()) {
+    notifications.notifySuccess('Skin applied', 'Players see it after they rejoin.')
+  }
 }
 
 async function handleExportSlot(slotId: string) {
@@ -291,12 +298,6 @@ async function handleExportSlot(slotId: string) {
     notifications.notifySuccess('Skin exported', `Saved to ${savedPath}`, 7000)
   } else if (profileStore.error) {
     notifications.notifyError('Export failed', profileStore.error)
-  }
-}
-
-async function handleExportActive() {
-  if (activeSlot.value) {
-    await handleExportSlot(activeSlot.value.id)
   }
 }
 
@@ -350,85 +351,78 @@ onMounted(loadProfileData)
 
 .profile-view__notice {
   padding: 0.75rem 1rem;
-  border: 1px solid;
+  color: var(--danger);
+  background-color: color-mix(in srgb, var(--danger) 12%, transparent);
   border-radius: var(--edge-radius);
-
-  &--danger {
-    color: var(--danger);
-    border-color: var(--danger);
-    background-color: color-mix(in srgb, var(--danger) 10%, transparent);
-  }
-
-  &--success {
-    color: var(--success);
-    border-color: var(--success);
-    background-color: color-mix(in srgb, var(--success) 10%, transparent);
-  }
 }
 
 .profile-view__grid {
   display: grid;
-  grid-template-columns: 362px minmax(0, 1fr);
+  grid-template-columns: clamp(280px, 34%, 400px) minmax(0, 1fr);
   gap: 1.25rem;
   align-items: start;
 }
 
-.profile-stage {
+.stage {
   position: sticky;
   top: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 1rem;
-  padding: 1.25rem 1.25rem 1rem;
   background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
   border-radius: var(--edge-radius);
+  overflow: hidden;
+}
 
-  :deep(.skin-preview__stage) {
-    background-color: #0b1020;
+.stage__view {
+  position: relative;
+  height: clamp(210px, calc(100vh - 25rem), 620px);
+  background-color: var(--well-bg);
+}
+
+.stage__camera {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  display: flex;
+  gap: 0.35rem;
+}
+
+.stage__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1rem;
+}
+
+.stage__identity {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.stage__name {
+  min-width: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stage__animations {
+  display: flex;
+
+  .segmented__option {
+    flex: 1;
+    justify-content: center;
+    text-align: center;
   }
 }
 
-.profile-stage__scenery {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-}
-
-.profile-stage__ground {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 86px;
-  z-index: 0;
-  background:
-    linear-gradient(180deg, #6aa84f 0 8px, #4f8a37 8px 14px, transparent 14px),
-    repeating-linear-gradient(90deg, #7a5638 0 16px, #6a4a30 16px 32px);
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.18);
-}
-
-.profile-stage__nametag {
-  position: absolute;
-  top: 16px;
-  left: 50%;
-  z-index: 2;
-  transform: translateX(-50%);
-  padding: 0.2rem 0.55rem;
-  font-family: var(--font-ui);
-  font-size: 0.8rem;
-  color: #ffffff;
-  white-space: nowrap;
-  background-color: rgba(0, 0, 0, 0.4);
-  pointer-events: none;
-}
-
-.profile-stage__actions {
-  display: flex;
-  flex-wrap: wrap;
+.stage__apply {
+  width: 100%;
   justify-content: center;
-  gap: 0.6rem;
 }
 
 .profile-view__side {
@@ -438,90 +432,33 @@ onMounted(loadProfileData)
   min-width: 0;
 }
 
-.profile-card {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 1rem 1.25rem;
-  background-color: var(--bg-secondary);
-  border: 1px solid transparent;
-  border-radius: var(--edge-radius);
-}
-
-.profile-card__avatar {
-  width: 52px;
-  height: 52px;
-  flex-shrink: 0;
-  image-rendering: pixelated;
-}
-
-.profile-card__info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-}
-
-.profile-card__name {
-  font-family: var(--font-ui);
-  font-size: 1.15rem;
-  color: var(--text-primary);
-}
-
-.profile-card__uuid {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  align-self: flex-start;
-  max-width: 100%;
-  padding: 0;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  color: var(--text-secondary);
-  background: none;
-  border: none;
-  cursor: pointer;
-
-  span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  &:hover {
-    color: var(--accent);
-  }
-}
-
 .profile-view__panel {
-  background-color: var(--bg-secondary);
-  border: 1px solid transparent;
-  border-radius: var(--edge-radius);
   padding: 1.25rem;
+  background-color: var(--bg-secondary);
+  border-radius: var(--edge-radius);
 }
 
 .profile-view__panel-header {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 1rem;
   margin-bottom: 1rem;
-}
 
-.profile-view__panel h3 {
-  font-size: 1.1rem;
-  margin: 0 0 0.25rem;
-}
+  h2 {
+    margin: 0;
+    font-size: 1.1rem;
+  }
 
-.profile-view__panel-hint {
-  font-size: 0.85rem;
-  color: var(--text-secondary);
+  span {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+  }
 }
 
 .wardrobe {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 0.75rem;
 }
 
@@ -617,12 +554,12 @@ onMounted(loadProfileData)
   line-height: 1.2;
 }
 
-@media (max-width: 1000px) {
+@media (max-width: 820px) {
   .profile-view__grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .profile-stage {
+  .stage {
     position: static;
   }
 }

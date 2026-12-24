@@ -1,44 +1,25 @@
 <template>
-  <div class="skin-preview">
-    <div
-      class="skin-preview__stage"
-      :class="{ 'skin-preview__stage--plain': compact, 'skin-preview__stage--grabbing': dragging }"
-      :style="{ width: `${width}px`, height: `${height}px` }"
-      @pointerdown="onPointerDown"
-      @mousedown.prevent
-      @dragstart.prevent
-      @selectstart.prevent
-      @contextmenu.prevent
-    >
-      <slot name="backdrop" />
-      <canvas ref="canvasRef" class="skin-preview__canvas" draggable="false"></canvas>
-    </div>
-
-    <div v-if="!compact" class="skin-preview__controls">
-      <button
-        v-for="animation in animations"
-        :key="animation.type"
-        type="button"
-        class="btn btn--small"
-        :class="[
-          'skin-preview__control',
-          activeAnimation === animation.type ? 'btn--active' : 'btn--ghost'
-        ]"
-        @click.stop="applyAnimation(animation.type)"
-      >
-        {{ animation.label }}
-      </button>
-
-      <button type="button" class="btn btn--ghost btn--small" @click.stop="resetCamera">
-        Reset
-      </button>
-    </div>
+  <div
+    ref="stageRef"
+    class="skin-preview"
+    :class="{ 'skin-preview--compact': compact, 'skin-preview--grabbing': dragging }"
+    :style="compact ? { width: `${width}px`, height: `${height}px` } : undefined"
+    @pointerdown="onPointerDown"
+    @mousedown.prevent
+    @dragstart.prevent
+    @selectstart.prevent
+    @contextmenu.prevent
+  >
+    <canvas ref="canvasRef" class="skin-preview__canvas" draggable="false"></canvas>
   </div>
 </template>
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { SkinViewer, IdleAnimation, WalkingAnimation, FlyingAnimation } from 'skinview3d'
+import { useSettingsStore } from '@/stores/settings'
+import type { SkinModelType } from '@/types/profile'
+import { createGrassPlatform, type GrassPlatform } from '@/utils/grassPlatform'
 
 type AnimationType = 'idle' | 'walk' | 'fly'
 
@@ -49,61 +30,88 @@ const props = withDefaults(
     width?: number
     height?: number
     compact?: boolean
+    model?: SkinModelType | null
+    animation?: AnimationType
+    facing?: 'front' | 'back'
   }>(),
-  { width: 300, height: 480, compact: false, capeUrl: null }
+  { width: 300, height: 480, compact: false, capeUrl: null, model: null, animation: 'idle', facing: 'front' }
 )
 
 const DEFAULT_SKIN_URL = 'https://mc-heads.net/skin/MHF_Steve'
-const CAMERA_POSITIONS: Record<AnimationType, [number, number, number]> = {
-  idle: [36, 16, 36],
-  walk: [34, 14, 34],
-  fly: [34, 24, 34]
-}
+const COMPACT_CAMERA: [number, number, number] = [36, 16, 36]
+const CAMERA_DIRECTION: [number, number, number] = [0.5, 0.3, 0.81]
+const CAMERA_TARGET_Y = -8
+const VIEW_HEIGHT = 58
+const VIEW_WIDTH = 34
+const FEET_Y = -16
+const TURN_MS = 320
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
-const activeAnimation = ref<AnimationType>('idle')
+const stageRef = ref<HTMLElement | null>(null)
 const dragging = ref(false)
-
-const animations: { type: AnimationType; label: string }[] = [
-  { type: 'idle', label: 'Idle' },
-  { type: 'walk', label: 'Walk' },
-  { type: 'fly', label: 'Fly' }
-]
+const settingsStore = useSettingsStore()
 
 let viewer: SkinViewer | null = null
+let platform: GrassPlatform | null = null
+let resizeObserver: ResizeObserver | null = null
+let turnFrame = 0
 let loadGeneration = 0
 
-function placeCamera(type: AnimationType) {
+function placeCamera() {
   if (!viewer) return
-  const [x, y, z] = CAMERA_POSITIONS[type]
-  viewer.camera.position.set(x, y, z)
-  viewer.controls.target.set(0, 0, 0)
-  viewer.camera.lookAt(0, 0, 0)
+  if (props.compact) {
+    viewer.controls.target.set(0, 0, 0)
+    viewer.camera.position.set(...COMPACT_CAMERA)
+  } else {
+    const halfFov = (viewer.camera.fov * Math.PI) / 360
+    const distance = Math.max(VIEW_HEIGHT, VIEW_WIDTH / viewer.camera.aspect) / 2 / Math.tan(halfFov)
+    const [x, y, z] = CAMERA_DIRECTION
+    viewer.controls.target.set(0, CAMERA_TARGET_Y, 0)
+    viewer.camera.position.set(x * distance, CAMERA_TARGET_Y + y * distance, z * distance)
+  }
   viewer.controls.update()
 }
 
-function applyAnimation(type: AnimationType) {
+function playAnimation(type: AnimationType) {
   if (!viewer) return
-  activeAnimation.value = type
-  if (type === 'walk') {
-    viewer.animation = new WalkingAnimation()
-  } else if (type === 'fly') {
-    viewer.animation = new FlyingAnimation()
-  } else {
-    viewer.animation = new IdleAnimation()
-  }
-  placeCamera(type)
+  if (type === 'walk') viewer.animation = new WalkingAnimation()
+  else if (type === 'fly') viewer.animation = new FlyingAnimation()
+  else viewer.animation = new IdleAnimation()
 }
 
-function resetCamera() {
-  placeCamera(activeAnimation.value)
+function turn() {
+  cancelAnimationFrame(turnFrame)
+  if (!viewer) return
+  const wrapper = viewer.playerWrapper
+  const from = wrapper.rotation.y
+  const to = props.facing === 'back' ? Math.PI : 0
+  if (settingsStore.settings.motion === 'reduced') {
+    wrapper.rotation.y = to
+    return
+  }
+  const startedAt = performance.now()
+  const step = (now: number) => {
+    const progress = Math.min(1, Math.max(0, now - startedAt) / TURN_MS)
+    wrapper.rotation.y = from + (to - from) * (1 - (1 - progress) ** 3)
+    if (progress < 1) turnFrame = requestAnimationFrame(step)
+  }
+  turnFrame = requestAnimationFrame(step)
 }
+
+function fitStage() {
+  const stage = stageRef.value
+  if (!viewer || !stage || !stage.clientWidth || !stage.clientHeight) return
+  viewer.setSize(stage.clientWidth, stage.clientHeight)
+  placeCamera()
+}
+
+defineExpose({ resetCamera: placeCamera })
 
 async function loadSkin(url: string) {
   if (!viewer) return
   const generation = ++loadGeneration
   try {
-    await viewer.loadSkin(url || DEFAULT_SKIN_URL, { model: 'auto-detect' })
+    await viewer.loadSkin(url || DEFAULT_SKIN_URL, { model: props.model === 'slim' ? 'slim' : props.model === 'classic' ? 'default' : 'auto-detect' })
   } catch {
     if (viewer && generation === loadGeneration && url !== DEFAULT_SKIN_URL) {
       await viewer.loadSkin(DEFAULT_SKIN_URL, { model: 'auto-detect' }).catch(() => undefined)
@@ -145,14 +153,28 @@ onMounted(() => {
   viewer.controls.enableZoom = !props.compact
   viewer.controls.enablePan = false
   viewer.controls.enableRotate = true
-  applyAnimation('idle')
+  if (!props.compact) {
+    viewer.controls.minDistance = 35
+    viewer.controls.maxDistance = 130
+    viewer.controls.maxPolarAngle = Math.PI * 0.6
+    platform = createGrassPlatform(FEET_Y)
+    viewer.scene.add(platform.mesh)
+    if (stageRef.value) {
+      resizeObserver = new ResizeObserver(fitStage)
+      resizeObserver.observe(stageRef.value)
+    }
+    fitStage()
+  } else {
+    placeCamera()
+  }
+  playAnimation(props.animation)
   void loadSkin(props.skinUrl)
   void loadCape(props.capeUrl)
 })
 
 watch(
-  () => props.skinUrl,
-  (url) => void loadSkin(url)
+  () => [props.skinUrl, props.model] as const,
+  ([url]) => void loadSkin(url)
 )
 
 watch(
@@ -160,14 +182,15 @@ watch(
   (url) => void loadCape(url)
 )
 
-watch(
-  () => [props.width, props.height] as const,
-  ([width, height]) => viewer?.setSize(width, height)
-)
+watch(() => props.animation, playAnimation)
+watch(() => props.facing, turn)
 
 onBeforeUnmount(() => {
   loadGeneration++
   onPointerEnd()
+  cancelAnimationFrame(turnFrame)
+  resizeObserver?.disconnect()
+  platform?.dispose()
   viewer?.dispose()
   viewer = null
 })
@@ -175,18 +198,9 @@ onBeforeUnmount(() => {
 
 <style scoped lang="scss">
 .skin-preview {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1rem;
-}
-
-.skin-preview__stage {
   position: relative;
-  margin: 0 auto;
-  background-color: var(--bg-tertiary);
-  border: 1px solid transparent;
-  border-radius: var(--edge-radius);
+  width: 100%;
+  height: 100%;
   overflow: hidden;
   cursor: grab;
   user-select: none;
@@ -195,28 +209,15 @@ onBeforeUnmount(() => {
   touch-action: none;
 }
 
-.skin-preview__stage--plain {
-  background-color: transparent;
-  border-color: transparent;
-}
-
-.skin-preview__stage--grabbing {
+.skin-preview--grabbing {
   cursor: grabbing;
 }
 
 .skin-preview__canvas {
-  position: relative;
-  z-index: 1;
+  position: absolute;
+  inset: 0;
   display: block;
   max-width: none;
-  pointer-events: auto;
   -webkit-user-drag: none;
-}
-
-.skin-preview__controls {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.5rem;
 }
 </style>

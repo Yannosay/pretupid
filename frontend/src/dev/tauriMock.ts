@@ -4,6 +4,7 @@ import type { SkinSlotDto } from '@/types/profile'
 
 const PROFILE = { id: 'c06f89064c8a49119c29ea1dbd1aab82', name: 'Steve' }
 const STEVE = 'https://mc-heads.net/skin/MHF_Steve'
+const ALEX = 'https://mc-heads.net/skin/MHF_Alex'
 const MODRINTH = 'https://api.modrinth.com/v2'
 
 function iso(daysAgo: number): string {
@@ -93,6 +94,21 @@ const skinSlots: SkinSlotDto[] = [
     updated_at: iso(10),
     preview_path: STEVE,
     data_url: STEVE
+  },
+  {
+    id: 'slot-2',
+    profile_id: PROFILE.id,
+    slot_number: 2,
+    name: 'Alex',
+    file_name: 'alex.png',
+    original_file_name: null,
+    model_type: 'slim',
+    source: 'url',
+    is_active: false,
+    created_at: iso(9),
+    updated_at: iso(9),
+    preview_path: ALEX,
+    data_url: ALEX
   }
 ]
 
@@ -333,7 +349,7 @@ async function handle(cmd: string, args: Args): Promise<unknown> {
     case 'lookup_player_skin':
       return { url: `https://mc-heads.net/skin/${args.username}`, model_type: 'classic' }
     case 'list_skin_slots':
-      return skinSlots
+      return skinSlots.map((slot) => ({ ...slot }))
     case 'get_current_skin':
       return { preview_path: STEVE, model_type: 'classic', data_url: STEVE }
     case 'set_active_skin_slot':

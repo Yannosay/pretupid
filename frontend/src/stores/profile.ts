@@ -18,7 +18,6 @@ export const useProfileStore = defineStore('profile', () => {
   const exporting = ref(false)
   const applying = ref(false)
   const error = ref<string | null>(null)
-  const success = ref<string | null>(null)
   const capes = ref<MinecraftCapeDto[]>([])
   const capesLoaded = ref(false)
   const capesLoading = ref(false)
@@ -131,7 +130,6 @@ export const useProfileStore = defineStore('profile', () => {
 
     importing.value = true
     error.value = null
-    success.value = null
 
     try {
       const base64 = await fileToBase64(file)
@@ -144,7 +142,6 @@ export const useProfileStore = defineStore('profile', () => {
         base64
       )
       await load(profileId.value)
-      success.value = 'Skin imported successfully.'
     } catch (e) {
       error.value = String(e)
     } finally {
@@ -161,7 +158,6 @@ export const useProfileStore = defineStore('profile', () => {
 
     importing.value = true
     error.value = null
-    success.value = null
 
     try {
       await profileApi.importSkinFromUrl(
@@ -172,7 +168,6 @@ export const useProfileStore = defineStore('profile', () => {
         url
       )
       await load(profileId.value)
-      success.value = 'Skin imported successfully.'
     } catch (e) {
       error.value = String(e)
     } finally {
@@ -189,12 +184,10 @@ export const useProfileStore = defineStore('profile', () => {
 
     importing.value = true
     error.value = null
-    success.value = null
 
     try {
       await profileApi.importSkinFromUsername(profileId.value, nextSlotNumber(), name, username)
       await load(profileId.value)
-      success.value = 'Skin imported successfully.'
       return true
     } catch (e) {
       error.value = String(e)
@@ -211,7 +204,6 @@ export const useProfileStore = defineStore('profile', () => {
     try {
       await profileApi.deleteSkinSlot(slotId)
       await load(profileId.value)
-      success.value = 'Skin slot removed.'
     } catch (e) {
       error.value = String(e)
     }
@@ -241,19 +233,19 @@ export const useProfileStore = defineStore('profile', () => {
     }
   }
 
-  async function applyActive() {
+  async function applyActive(): Promise<boolean> {
     const slot = activeSlot.value
-    if (!slot) return
+    if (!slot) return false
 
     applying.value = true
     error.value = null
-    success.value = null
 
     try {
       await profileApi.applySkinToMinecraft(slot.id)
-      success.value = 'Skin applied to Minecraft account.'
+      return true
     } catch (e) {
       error.value = String(e)
+      return false
     } finally {
       applying.value = false
     }
@@ -303,7 +295,6 @@ export const useProfileStore = defineStore('profile', () => {
     exporting,
     applying,
     error,
-    success,
     activeSlot,
     previewUrl,
     currentPreviewUrl,
