@@ -695,7 +695,7 @@ onBeforeUnmount(() => {
   height: calc(100% + 40rem);
   transform: translateX(-50%);
   image-rendering: pixelated;
-  opacity: 0.6;
+  opacity: 0.45;
   filter: saturate(1.5) brightness(1.35);
   mask-image: linear-gradient(transparent, #000 45%, #000 65%, transparent);
   pointer-events: none;

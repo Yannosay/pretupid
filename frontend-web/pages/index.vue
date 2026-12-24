@@ -228,6 +228,10 @@ const faqItems = [
     text-align: center;
   }
 
+  .section-text {
+    color: var(--text-primary);
+  }
+
   .section-title {
     font-size: clamp(2.5rem * var(--pixel-scale), 6vw * var(--pixel-scale), 5.5rem * var(--pixel-scale));
   }
