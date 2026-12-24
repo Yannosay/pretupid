@@ -4,7 +4,9 @@ import buttonHighlighted from '@shared/minecraft/gui/button_highlighted.png'
 import edition from '@shared/minecraft/gui/edition.webp'
 import friends from '@shared/minecraft/gui/friends.png'
 import language from '@shared/minecraft/gui/language.png'
+import minceraft from '@shared/minecraft/gui/minceraft.webp'
 import minecraft from '@shared/minecraft/gui/minecraft.webp'
+import realms from '@shared/minecraft/gui/realms.webp'
 import accented from '@shared/minecraft/font/accented.png'
 import ascii from '@shared/minecraft/font/ascii.png'
 import glyphs from '@shared/minecraft/font/glyphs.json'
@@ -12,17 +14,27 @@ import apple from '@shared/minecraft/item/apple.png'
 import cake from '@shared/minecraft/item/cake.png'
 import cookie from '@shared/minecraft/item/cookie.png'
 import diamond from '@shared/minecraft/item/diamond.png'
+import diamondSword from '@shared/minecraft/item/diamond_sword.png'
+import enderPearl from '@shared/minecraft/item/ender_pearl.png'
+import goldenApple from '@shared/minecraft/item/golden_apple.png'
 import nameTag from '@shared/minecraft/item/name_tag.png'
 import spiderEye from '@shared/minecraft/item/spider_eye.png'
 import sweetBerries from '@shared/minecraft/item/sweet_berries.png'
+import totem from '@shared/minecraft/item/totem_of_undying.png'
+import diamondOre from '@shared/minecraft/block/diamond_ore.png'
 import dirt from '@shared/minecraft/block/dirt.png'
 import netherrack from '@shared/minecraft/block/netherrack.png'
 import pinkTulip from '@shared/minecraft/block/pink_tulip.png'
+import poppy from '@shared/minecraft/block/poppy.png'
 import tnt from '@shared/minecraft/block/tnt_side.png'
+import speed from '@shared/minecraft/effect/speed.png'
+import heart from '@shared/minecraft/hud/heart_full.png'
+import pointer from '@shared/minecraft/painting/pointer.png'
+import wanderer from '@shared/minecraft/painting/wanderer.png'
 import pretupid from '@shared/branding/pretupid_logo_512x.png'
 import { loadImage } from '@ui/blockTextures'
 
-const GUI = { accessibility, button, buttonHighlighted, edition, friends, language, minecraft, pretupid }
+const GUI = { accessibility, button, buttonHighlighted, edition, friends, language, minceraft, minecraft, pretupid, realms }
 const SPRITES: Record<string, string> = {
   'item/diamond': diamond,
   'item/cake': cake,
@@ -31,10 +43,20 @@ const SPRITES: Record<string, string> = {
   'item/name_tag': nameTag,
   'item/sweet_berries': sweetBerries,
   'item/spider_eye': spiderEye,
+  'item/diamond_sword': diamondSword,
+  'item/golden_apple': goldenApple,
+  'item/ender_pearl': enderPearl,
+  'item/totem_of_undying': totem,
+  'block/diamond_ore': diamondOre,
   'block/pink_tulip': pinkTulip,
+  'block/poppy': poppy,
   'block/tnt_side': tnt,
   'block/dirt': dirt,
-  'block/netherrack': netherrack
+  'block/netherrack': netherrack,
+  'painting/pointer': pointer,
+  'painting/wanderer': wanderer,
+  'gui/sprites/hud/heart/full': heart,
+  'mob_effect/speed': speed
 }
 const SPACE_WIDTH = 4
 
