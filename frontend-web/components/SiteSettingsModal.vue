@@ -70,6 +70,24 @@
         />
       </div>
 
+      <div class="modal__section">
+        <h3 class="modal__section-title">Page transitions</h3>
+        <div class="segmented" role="radiogroup" aria-label="Page transitions">
+          <button
+            v-for="option in PAGE_TRANSITIONS"
+            :key="option.value"
+            type="button"
+            role="radio"
+            class="segmented__option"
+            :class="{ 'segmented__option--active': transition === option.value }"
+            :aria-checked="transition === option.value"
+            @click="setTransition(option.value)"
+          >
+            {{ option.label }}
+          </button>
+        </div>
+      </div>
+
       <button type="button" class="btn modal__sync" @click="syncToApp">Send to launcher</button>
     </div>
   </div>
@@ -80,6 +98,7 @@ import { vBackdropClose } from '@ui/backdropClose'
 import { onMounted, ref } from 'vue'
 import ColorPicker from '@ui/ColorPicker.vue'
 import RangeSlider from '@ui/RangeSlider.vue'
+import { isPageTransition, PAGE_TRANSITIONS, type PageTransition } from '@ui/pageTransition'
 import { useLauncherBridge } from '~/composables/useLauncherBridge'
 
 defineProps<{
@@ -111,6 +130,7 @@ const DEFAULT_RADIUS = 0
 const selectedTheme = ref(DEFAULT_PALETTE)
 const accent = ref(DEFAULT_ACCENT)
 const customOpen = ref(false)
+const transition = usePageTransition()
 const cornerRadius = ref(DEFAULT_RADIUS)
 const presetColors = [DEFAULT_ACCENT, '#4a9eff', '#45c46b', '#f2b83b', '#ff7a6b', '#f07fb4']
 const STORAGE_KEY = 'pretupid-site-settings'
@@ -130,9 +150,11 @@ function apply() {
     root.dataset.palette = selectedTheme.value
   }
 
+  root.dataset.transition = transition.value
+
   localStorage.setItem(
     STORAGE_KEY,
-    JSON.stringify({ palette: selectedTheme.value, accent: accent.value, cornerRadius: cornerRadius.value, version: SETTINGS_VERSION })
+    JSON.stringify({ palette: selectedTheme.value, accent: accent.value, cornerRadius: cornerRadius.value, transition: transition.value, version: SETTINGS_VERSION })
   )
 }
 
@@ -143,6 +165,11 @@ function chooseTheme(id: string) {
 
 function setAccent(color: string) {
   accent.value = color
+  apply()
+}
+
+function setTransition(value: PageTransition) {
+  transition.value = value
   apply()
 }
 
@@ -184,6 +211,7 @@ onMounted(() => {
         if (THEMES.some((option) => option.id === palette)) selectedTheme.value = palette
         if (/^#[0-9a-f]{6}$/i.test(parsed.accent)) accent.value = parsed.accent
       }
+      if (isPageTransition(parsed.transition)) transition.value = parsed.transition
       const radius = current ? Number(parsed.cornerRadius) : DEFAULT_RADIUS
       if (Number.isFinite(radius)) cornerRadius.value = Math.min(MAX_RADIUS, Math.max(0, Math.round(radius)))
     } catch {
@@ -302,6 +330,10 @@ onMounted(() => {
   overflow: hidden;
   border: 1px solid var(--border-color);
   border-radius: calc(var(--edge-radius) * 0.6);
+}
+
+.segmented {
+  align-self: flex-start;
 }
 
 .color-presets {

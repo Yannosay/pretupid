@@ -33,7 +33,8 @@ export default defineNuxtConfig({
   },
   alias: {
     '@shared': sharedAssetsRoot,
-    '@ui': path.resolve(packagesRoot, 'ui')
+    '@ui': path.resolve(packagesRoot, 'ui'),
+    '@client-menu': path.resolve(projectRoot, '..', 'pretupid-client', 'src', 'main', 'resources', 'assets', 'pretupid', 'menu')
   },
   css: ['~/assets/styles/main.scss'],
   typescript: {

@@ -170,7 +170,7 @@ export const featureGroups: FeatureGroup[] = [
       {
         icon: 'palette',
         title: 'Your colours',
-        description: 'Seven themes, any accent colour, your own background picture, square to round corners, interface size and navigation on top or at the side.',
+        description: 'Seven themes, any accent colour, your own background picture, square to round corners, interface size, blur, slide or fade page transitions, and navigation on top or at the side.',
         highlight: true
       },
       {
@@ -215,6 +215,12 @@ export const featureGroups: FeatureGroup[] = [
         icon: 'bolt',
         title: 'Performance',
         description: 'Entity culling skips mobs, chests and signs hidden behind walls. Add a particle limiter, lighter video settings and lower FPS in the background. A built-in benchmark shows the difference on your own PC.'
+      },
+      {
+        icon: 'layers',
+        title: 'Main menu editor',
+        description: 'Drag the logo, buttons and panels where you want them, change the background, and add your own buttons, texts, pictures, items and effects. Start from eight presets like Classic, Horror or Cute, and share your menu as a code.',
+        highlight: true
       },
       {
         icon: 'layers',
