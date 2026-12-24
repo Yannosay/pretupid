@@ -28,7 +28,7 @@ onMounted(async () => {
   if (disposed) return
   let renderer: InstanceType<typeof three.WebGLRenderer>
   try {
-    renderer = new three.WebGLRenderer({ canvas: element, antialias: false, powerPreference: 'low-power' })
+    renderer = new three.WebGLRenderer({ canvas: element, antialias: false, preserveDrawingBuffer: true, powerPreference: 'low-power' })
   } catch {
     return
   }

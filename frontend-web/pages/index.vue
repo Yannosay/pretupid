@@ -19,11 +19,11 @@
       </div>
     </section>
 
-    <section class="home__section" aria-labelledby="menu-editor-title">
+    <section class="home__section home__theatre" aria-labelledby="menu-editor-title">
       <header class="section-head">
         <h2 id="menu-editor-title" class="section-title">Build your own main menu</h2>
         <p class="section-text">
-          Pretupid Client comes with a main menu editor. Try it here: drag anything around, then paste the code into the editor in the game.
+          Pretupid Client comes with a main menu editor. Try it here: drag, stretch and rotate anything, then paste the code into the editor in the game.
         </p>
       </header>
       <ClientOnly>
@@ -55,7 +55,7 @@
       </header>
       <div class="home__gallery-grid">
         <figure v-for="shot in screenshots" :key="shot.src" class="home__figure">
-          <img :src="shot.src" :alt="shot.alt" width="1728" height="1080" loading="lazy" class="home__shot home__shot--window" />
+          <div class="home__screen"><img :src="shot.src" :alt="shot.alt" width="1728" height="1080" loading="lazy" class="home__shot" :style="{ '--focus': shot.focus }" /></div>
           <figcaption class="home__caption">
             <strong>{{ shot.title }}</strong>
             <span>{{ shot.text }}</span>
@@ -128,12 +128,14 @@ const screenshots = [
     src: '/screenshots/launcher-browse.webp',
     alt: 'Browsing Modrinth mods inside Pretupid Launcher',
     title: 'Browse Modrinth',
+    focus: '32% 72%',
     text: 'Mods, modpacks, resource packs and shaders install straight into an instance, with their dependencies.'
   },
   {
     src: '/screenshots/launcher-library.webp',
     alt: 'The instance library in Pretupid Launcher',
     title: 'Your library',
+    focus: '24% 52%',
     text: 'Every instance with its loader, version and playtime, ready to launch in one click.'
   }
 ]
@@ -218,6 +220,19 @@ const faqItems = [
   background-color: var(--bg-secondary);
 }
 
+.home__theatre {
+  isolation: isolate;
+
+  .section-head {
+    align-items: center;
+    text-align: center;
+  }
+
+  .section-title {
+    font-size: clamp(2.5rem * var(--pixel-scale), 6vw * var(--pixel-scale), 5.5rem * var(--pixel-scale));
+  }
+}
+
 .home__spotlight {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
@@ -253,23 +268,43 @@ const faqItems = [
   color: var(--text-secondary);
 }
 
-.home__shot {
-  display: block;
+.home__screen {
+  overflow: hidden;
   background-color: var(--bg-secondary);
-  width: 100%;
-  height: auto;
   border-radius: var(--edge-radius);
   box-shadow: 8px 8px 0 var(--shadow-color);
 }
 
+.home__shot {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .home__demo,
-    .home__gallery .home__shot {
+    .home__demo {
       animation: home-shot linear both;
       animation-timeline: view();
       animation-range: entry 0% cover 30%;
     }
+
+    .home__screen {
+      view-timeline: --home-screen block;
+    }
+
+    .home__shot {
+      transform-origin: var(--focus);
+      animation: home-pull-back linear both;
+      animation-timeline: --home-screen;
+      animation-range: cover 5% cover 42%;
+    }
+  }
+}
+
+@keyframes home-pull-back {
+  from {
+    transform: scale(2.4);
   }
 }
 
@@ -292,6 +327,11 @@ const faqItems = [
 .home__gallery-grid {
   display: grid;
   gap: 4.5rem;
+}
+
+.home__gallery {
+  width: min(100vw - 6rem, 84rem);
+  margin-inline: calc(50% - min(50vw - 3rem, 42rem));
 }
 
 .home__figure {
@@ -383,7 +423,12 @@ const faqItems = [
     padding: 1.5rem;
   }
 
-  .home__shot--window {
+  .home__gallery {
+    width: 100%;
+    margin-inline: 0;
+  }
+
+  .home__shot {
     height: 30rem;
     object-fit: cover;
     object-position: left top;
